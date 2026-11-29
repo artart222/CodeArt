@@ -1,0 +1,80 @@
+# Contributing to CodeArt
+
+Thanks for helping improve CodeArt! Bug reports, docs fixes, and pull requests are all welcome.
+
+- Questions and chat: [Discord](https://discord.gg/mhy9aK9Qzp)
+- Bugs and feature ideas: [issues](https://github.com/artart222/CodeArt/issues) (please use the templates)
+
+## Development setup
+
+You need **Neovim 0.12+**, `git`, `ripgrep`, `fd`, a C compiler, and **`tree-sitter-cli` ≥ 0.26.1** (from your OS package manager or cargo, not npm). See [docs/installation.md](docs/installation.md).
+
+Work on a separate copy so your everyday config is not touched. `NVIM_APPNAME` gives it its own config, data, state, and cache folders:
+
+```bash
+git clone https://github.com/<your-username>/CodeArt ~/.config/codeart-dev
+NVIM_APPNAME=codeart-dev nvim
+```
+
+On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `user_settings.example.lua`. That file is ignored by git, so you can change your own settings freely while developing.
+
+## Where things live
+
+| Path | What it is |
+| --- | --- |
+| `init.lua` | Entry point: version check, settings loader, then `settings`, `maps`, `plugins`, `theme` |
+| `lua/codeart/defaults.lua` | Built-in default settings |
+| `lua/codeart/user_config.lua` | Loads `codeart_settings.lua`, merges it over the defaults, handles migration |
+| `user_settings.example.lua` | Template copied to `codeart_settings.lua` on first start |
+| `lua/user_settings.lua` | **Legacy 2.1 file. Do not edit**: it must stay unchanged until v3.0 so `git pull` keeps working for users who edited it (CI checks this) |
+| `lua/plugins.lua` | lazy.nvim plugin specs |
+| `lua/plugins/*.lua` | One setup file per plugin |
+| `lua/maps.lua`, `lua/plugins/which-key.lua` | Keymaps |
+| `docs/` | Documentation (synced to the GitHub wiki) |
+
+When you add a user option, give it a default in `lua/codeart/defaults.lua` and a commented example in `user_settings.example.lua`. Plugin setup files read options with `require("user_settings").config`, which returns the merged settings.
+
+## Code style
+
+Lua is formatted with [StyLua](https://github.com/JohnnyMorganz/StyLua) **2.5.2** (the version CI uses), configured in `stylua.toml` (2 spaces, double quotes).
+
+```bash
+stylua .          # format
+stylua --check .  # what CI runs
+```
+
+## Testing your change
+
+Run what CI runs, in an isolated config (replace the path with your clone):
+
+```bash
+export NVIM_APPNAME=codeart-dev
+nvim --headless -c "Lazy! sync" -c qa                     # plugins install without errors
+nvim --headless README.md -c "lua vim.wait(3000)" -c qa   # startup and opening a file work
+```
+
+Then open Neovim normally and check the feature you changed, plus `:checkhealth` for related plugins. If your change touches settings loading, also test a fresh start with `codeart_settings.lua` deleted.
+
+`:Lazy sync` updates `lazy-lock.json`. Only commit lockfile changes when your PR is meant to update plugin versions.
+
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+feat: add rust language defaults
+fix(lsp): stop double formatting with conform
+docs: explain codeart_settings.lua
+chore(ci): test on latest stable Neovim
+```
+
+Common types: `feat`, `fix`, `docs`, `refactor`, `perf`, `chore`, `ci`. Add `!` after the type (for example `feat!:`) and a `BREAKING CHANGE:` line in the body for breaking changes. Keep commits small and focused.
+
+## Pull requests
+
+1. Fork the repo and create a branch from `main`.
+2. Make your change, run `stylua --check .` and the tests above.
+3. Update `README.md`, `docs/`, and `CHANGELOG.md` (under the newest "Unreleased" section) if behavior changes.
+4. Open a pull request and fill in the template.
+
+By contributing, you agree that your contributions are licensed under the [GPL-3.0](LICENSE) license of this project.
