@@ -175,9 +175,15 @@ function M.highlight(highlight_group, colors, opts)
   -- end
 
   -- Adding new color if they excist.
+  -- Without termguicolors, synIDattr() returns cterm colors (e.g. "203"), which
+  -- nvim_set_hl() rejects as gui `bg`/`fg`, so map them to ctermbg/ctermfg.
+  -- Empty strings (attribute not set) are skipped.
+  local use_gui = vim.opt.termguicolors:get()
   for k, v in pairs(colors) do
-    if colors[k] == "NONE" then
+    if v == "NONE" or v == "" then
       options[k] = nil
+    elseif not use_gui and (k == "bg" or k == "fg") then
+      options[k == "bg" and "ctermbg" or "ctermfg"] = tonumber(v) or v
     else
       options[k] = v
     end
@@ -191,14 +197,6 @@ function M.highlight(highlight_group, colors, opts)
   end
 
   -- Applying colors and options.
-  -- FIXME:
-  -- Error detected while processing ColorScheme Autocommands for "*":
-  -- Error executing lua callback: /home/artin/.config/nvim/lua/utils.lua:132: Invalid highlight color: '203'
-  -- stack traceback:
-  --         [C]: in function 'nvim_set_hl'
-  --         /home/artin/.config/nvim/lua/utils.lua:132: in function 'highlight'
-  --         /home/artin/.config/nvim/lua/theme.lua:25: in function </home/artin/.config/nvim/lua/theme.lua:10>
-  -- Press ENTER or type command to continue
   vim.api.nvim_set_hl(0, highlight_group, options)
 end
 
