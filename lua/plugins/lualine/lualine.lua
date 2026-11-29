@@ -103,7 +103,6 @@ local lualine_config = {
   },
 }
 
--- TODO: make better user settings file.
 if config.lualine then
   lualine_config = vim.tbl_deep_extend("force", lualine_config, config.lualine)
 end

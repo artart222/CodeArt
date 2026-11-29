@@ -23,7 +23,6 @@ local onedark_config = {
   },
 }
 
--- TODO: make better user settings file.
 local config = require("user_settings").config
 if config.onedark then
   onedark_config = vim.tbl_deep_extend("force", onedark_config, config.onedark)

@@ -2,7 +2,6 @@ local comment_setup = require("utils").safe_require("Comment")
 if not comment_setup then
   return
 end
--- TODO: Complete this file
 
 local comment_config = {
   padding = true,

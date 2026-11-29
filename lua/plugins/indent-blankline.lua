@@ -28,10 +28,6 @@ else
 end
 
 local blankline_config = {
-  -- show_trailing_blankline_indent = false,
-  -- indent_blankline_use_treesitter = true,
-  -- show_first_indent_level = true, --TODO: complete this config.
-  -- show_current_context = true,
   indent = { char = vim.g.indent_blankline_char },
   whitespace = { remove_blankline_trail = true },
   scope = { show_start = false, show_end = false, char = vim.g.indent_blankline_char },
