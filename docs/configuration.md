@@ -1,6 +1,17 @@
 # Configuration
 
-Edit **`lua/user_settings.lua`**. Prefer that file so `:CodeArtUpdate` can still fast-forward the rest of the config.
+Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/.config/nvim/codeart_settings.lua`).
+
+- It is created from `user_settings.example.lua` on first start and is ignored by git, so `:CodeArtUpdate` never conflicts with it.
+- It is deep-merged over the built-in defaults in `lua/codeart/defaults.lua` (`vim.tbl_deep_extend("force", ...)`), so it only needs the values you change. A partial file is fine.
+- Nested tables (`disable_plugins`, `config.*`) merge key by key. Lists (`additional_plugins`, `extra_which_keys`) and functions (`config.lsp`, `config.other_configs`) replace the default.
+- Do not edit `lua/user_settings.lua` or `lua/codeart/defaults.lua`. The old `lua/user_settings.lua` stays in the repo unchanged until v3.0 only so `git pull` keeps working for people who edited it.
+
+### Coming from CodeArt 2.1 with an edited `lua/user_settings.lua`
+
+On the first start of 2.2, CodeArt notices the edits and asks whether to copy them into `codeart_settings.lua`. Until you answer, your old file keeps being used. If you say no, CodeArt starts from the example and does not ask again; run `:CodeArtMigrateSettings` any time to copy the edits later (an existing `codeart_settings.lua` is backed up first). After migrating, restore the tracked file with `git checkout -- lua/user_settings.lua`.
+
+The examples below use the same `M` table layout as `codeart_settings.lua`.
 
 ## Disable plugins
 

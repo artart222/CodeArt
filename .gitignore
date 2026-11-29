@@ -1,3 +1,5 @@
 plugin
 .ci-xdg/
 .audit/
+/codeart_settings.lua
+/codeart_settings.lua.bak-*

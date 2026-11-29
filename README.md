@@ -64,7 +64,7 @@ powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\
 #### 🌲💺Σ🖥️ Install lsp and treesitter:
 
 - You can install lsp for a language with `:LspInstall <language>`
-- Install treesitter parsers with `:TSInstall <language>`, or set `config.treesitter.ensure_installed` in `user_settings.lua`. Update with `:TSUpdate`.
+- Install treesitter parsers with `:TSInstall <language>`, or set `config.treesitter.ensure_installed` in `codeart_settings.lua`. Update with `:TSUpdate`.
 
 #### These NeoVim configurations use many nerd fonts icons. JetBrains Mono will be installed by default. If you have problem for fonts and see weird icons you must change your terminal font.
 
@@ -74,7 +74,11 @@ powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\
 
 `:CodeArtUpdate` updates **CodeArt config and plugins only** (`git pull --ff-only` + `:Lazy sync`). It does **not** upgrade Neovim. Install or upgrade Neovim with your OS package manager (Homebrew, apt, pacman, winget, etc.).
 
-#### Very important note: put customizations in `lua/user_settings.lua`. Local edits outside that file (or an uncommitted dirty tree) can block `git pull --ff-only`. Stash/commit or back up your changes before updating.
+#### Very important note: put customizations in `codeart_settings.lua` (next to `init.lua`). It is created from `user_settings.example.lua` on first start, ignored by git, and merged over the defaults, so it only needs what you change. Local edits to tracked files (or an uncommitted dirty tree) can block `git pull --ff-only`.
+
+### Migrating to CodeArt 2.2 (new settings file)
+
+If you edited `lua/user_settings.lua`, CodeArt asks on first start whether to copy your edits into `codeart_settings.lua` (your old file keeps working until you answer). You can also run `:CodeArtMigrateSettings` later. Afterwards run `git -C ~/.config/nvim checkout -- lua/user_settings.lua` so updates fast-forward cleanly. See [Configuration](docs/configuration.md).
 
 - Run `:CodeArtUpdate` inside NeoVim
 - Restart NeoVim
@@ -85,7 +89,7 @@ If CodeArt reports that your Neovim is too old after an update, upgrade Neovim f
 
 ### Migrating from CodeArt 1.x
 
-If you customized `user_settings.lua`:
+If you customized `user_settings.lua` in 1.x (apply these renames in `codeart_settings.lua`):
 
 - `config.null_ls` → `config.conform` and `config.lint` tables
 - `config.cmp` → `config.blink`

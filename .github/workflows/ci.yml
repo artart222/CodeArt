@@ -66,6 +66,18 @@ jobs:
             -c qa
         timeout-minutes: 15
 
+      - name: User settings (codeart_settings.lua)
+        run: |
+          rm -f codeart_settings.lua
+          nvim --headless \
+            -c "lua local uc = require('codeart.user_config'); assert(uc.legacy_status() == 'unchanged', 'lua/user_settings.lua must stay unchanged until v3.0 (or update LEGACY_SHA256)')" \
+            -c "lua assert(vim.uv.fs_stat(vim.fn.stdpath('config') .. '/codeart_settings.lua'), 'codeart_settings.lua was not created')" \
+            -c "lua for k in pairs(require('codeart.defaults').disable_plugins) do assert(require('user_settings').disable_plugins[k] ~= nil, 'merged settings missing default: ' .. k) end" \
+            -c qa
+          git check-ignore -q codeart_settings.lua || { echo "codeart_settings.lua is not git-ignored"; exit 1; }
+          if git status --porcelain | grep -q codeart_settings; then git status --porcelain; exit 1; fi
+        timeout-minutes: 5
+
       - name: Smoke open a file
         run: |
           nvim --headless README.md \

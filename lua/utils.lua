@@ -19,7 +19,7 @@ function M.notify_neovim_too_old()
   local v = vim.version()
   vim.notify(
     string.format(
-      "CodeArt 2.1 requires Neovim 0.12+. You have: %d.%d.%d\nUpgrade Neovim with your OS package manager, then reopen Neovim.",
+      "CodeArt requires Neovim 0.12+. You have: %d.%d.%d\nUpgrade Neovim with your OS package manager, then reopen Neovim.",
       v.major,
       v.minor,
       v.patch
@@ -103,10 +103,10 @@ function M.map(mode, lhs, rhs, opts)
   vim.keymap.set(mode, lhs, rhs, options)
 end
 
--- Append which-key v3 mapping specs for user_settings.extra_which_keys.
+-- Append which-key v3 mapping specs for extra_which_keys (in codeart_settings.lua).
 -- mappings: list of specs, e.g. { { "<leader>ff", ":Telescope find_files<CR>", desc = "Find File" } }
 -- options: optional parse opts (mode, etc.)
--- maps_list: usually require("user_settings").extra_which_keys
+-- maps_list: usually M.extra_which_keys inside codeart_settings.lua
 function M.wk_add(mappings, options, maps_list)
   table.insert(maps_list, { mappings, options })
 end
@@ -237,8 +237,9 @@ function M.update()
   else
     vim.notify(
       "Update failed: git pull --ff-only could not update the config.\n"
-        .. "Local changes (often lua/user_settings.lua) usually block this.\n"
-        .. "Stash or commit your changes, or back up user_settings.lua and try again.",
+        .. "Local changes to tracked files usually block this. Your settings belong in\n"
+        .. "codeart_settings.lua (ignored by git). If lua/user_settings.lua still has edits,\n"
+        .. "run :CodeArtMigrateSettings, then `git checkout -- lua/user_settings.lua` and try again.",
       vim.log.levels.ERROR,
       { title = "CodeArt" }
     )

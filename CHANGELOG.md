@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.2.0] - Unreleased
+
+### Added
+
+- **`codeart_settings.lua`** in the config root (next to `init.lua`) is the new user settings file. It is ignored by git, so `:CodeArtUpdate` never conflicts with your settings.
+- It is created from the tracked template **`user_settings.example.lua`** on first start, and deep-merged over the new built-in defaults in **`lua/codeart/defaults.lua`** (`vim.tbl_deep_extend("force", ...)`), so partial files work. Lists and functions replace the default.
+- **Migration prompt:** if `lua/user_settings.lua` was edited, CodeArt keeps using it and asks once after startup whether to copy the edits into `codeart_settings.lua`. Saying no creates the file from the example and is remembered in `stdpath("state")/codeart/`.
+- **`:CodeArtMigrateSettings`** copies edits from `lua/user_settings.lua` into `codeart_settings.lua` at any time (backs up an existing file first).
+
+### Changed
+
+- `require("user_settings")` now returns the merged settings table (set up by `lua/codeart/user_config.lua` before anything else loads). Existing modules need no changes.
+- `:CodeArtUpdate` failure message points to the new settings file.
+
+### Deprecated
+
+- Editing **`lua/user_settings.lua`**. It stays in the repo **unchanged** until v3.0 so `git pull --ff-only` keeps working for users who edited it; it will be removed in v3.0. After migrating, restore it with `git checkout -- lua/user_settings.lua`.
+
+### Not breaking
+
+- Unedited installs behave exactly as 2.1 (defaults mirror the old file). Edited installs keep their settings until they answer the prompt.
+
 ## [2.1.0] - 2026-08-06
 
 ### Breaking changes

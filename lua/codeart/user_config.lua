@@ -1,0 +1,228 @@
+-- Loads the user's CodeArt settings and exposes them as `require("user_settings")`.
+--
+-- Lookup (first match wins):
+--   1. <config>/codeart_settings.lua   (git-ignored, the file users edit)
+--   2. <config>/lua/user_settings.lua  (legacy 2.1 file, only while a migration
+--                                      prompt is pending for edited copies)
+--   3. created from <config>/user_settings.example.lua on first start
+-- The chosen file is deep-merged over lua/codeart/defaults.lua.
+--
+-- The legacy lua/user_settings.lua stays tracked and UNCHANGED until v3.0:
+-- touching it upstream would make `git pull --ff-only` fail for users who
+-- edited it. LEGACY_SHA256 below must match that committed file.
+
+local M = {}
+
+local uv = vim.uv
+
+-- sha256 of the shipped lua/user_settings.lua (CodeArt 2.1), LF line endings.
+M.LEGACY_SHA256 = "2cbc0b4b3f1a1b61a0397eea5d871477a7050642033d1ad5e7ca8c2f84879283"
+
+M.root = vim.fn.stdpath("config")
+M.user_file = vim.fs.joinpath(M.root, "codeart_settings.lua")
+M.example_file = vim.fs.joinpath(M.root, "user_settings.example.lua")
+M.legacy_file = vim.fs.joinpath(M.root, "lua", "user_settings.lua")
+M.state_dir = vim.fs.joinpath(vim.fn.stdpath("state"), "codeart")
+M.declined_marker = vim.fs.joinpath(M.state_dir, "settings_migration_declined")
+
+-- Filled by setup().
+M.values = nil
+M.source = nil
+M.pending_migration = false
+
+local function notify(msg, level)
+  vim.notify(msg, level or vim.log.levels.INFO, { title = "CodeArt" })
+end
+
+local function exists(path)
+  return uv.fs_stat(path) ~= nil
+end
+
+local function read_file(path)
+  local fd = io.open(path, "rb")
+  if not fd then
+    return nil
+  end
+  local content = fd:read("*a")
+  fd:close()
+  return content
+end
+
+local function write_file(path, content)
+  local fd, err = io.open(path, "wb")
+  if not fd then
+    return false, err
+  end
+  fd:write(content)
+  fd:close()
+  return true
+end
+
+local function copy_file(src, dst)
+  local content = read_file(src)
+  if not content then
+    return false, "cannot read " .. src
+  end
+  return write_file(dst, content)
+end
+
+---Return "missing", "unchanged" or "modified" for the legacy lua/user_settings.lua.
+---Compares against the hash of the shipped file, so it works without git and
+---also catches edits the user committed locally.
+function M.legacy_status()
+  local content = read_file(M.legacy_file)
+  if not content then
+    return "missing"
+  end
+  content = content:gsub("\r\n", "\n")
+  if vim.fn.sha256(content) == M.LEGACY_SHA256 then
+    return "unchanged"
+  end
+  return "modified"
+end
+
+---Load a settings file. Returns a table ({} on error, with a notification).
+function M.load_file(path)
+  local ok, result = pcall(dofile, path)
+  if not ok then
+    notify("Error in " .. path .. ":\n" .. tostring(result) .. "\nUsing CodeArt defaults.", vim.log.levels.ERROR)
+    return {}
+  end
+  if result == nil then
+    return {}
+  end
+  if type(result) ~= "table" then
+    notify(path .. " must return a table (got " .. type(result) .. "). Using CodeArt defaults.", vim.log.levels.ERROR)
+    return {}
+  end
+  return result
+end
+
+---Deep-merge user settings over a fresh copy of the defaults.
+function M.merge(user)
+  return vim.tbl_deep_extend("force", vim.deepcopy(require("codeart.defaults")), user or {})
+end
+
+---Create codeart_settings.lua from the example. Returns true on success.
+function M.create_from_example()
+  if exists(M.user_file) then
+    return true
+  end
+  local ok, err = copy_file(M.example_file, M.user_file)
+  if not ok then
+    notify("Could not create " .. M.user_file .. ": " .. tostring(err), vim.log.levels.ERROR)
+    return false
+  end
+  notify("Created " .. M.user_file .. ". Put your CodeArt settings there.")
+  return true
+end
+
+---Copy the edited legacy lua/user_settings.lua into codeart_settings.lua.
+---An existing codeart_settings.lua is backed up first.
+function M.migrate()
+  if M.legacy_status() ~= "modified" then
+    notify("Nothing to migrate: lua/user_settings.lua matches the shipped default.")
+    return false
+  end
+  if exists(M.user_file) then
+    local backup = M.user_file .. ".bak-" .. os.date("%Y%m%d-%H%M%S")
+    local ok, err = copy_file(M.user_file, backup)
+    if not ok then
+      notify("Could not back up " .. M.user_file .. ": " .. tostring(err), vim.log.levels.ERROR)
+      return false
+    end
+    notify("Backed up your current settings to " .. backup)
+  end
+  local ok, err = copy_file(M.legacy_file, M.user_file)
+  if not ok then
+    notify("Could not write " .. M.user_file .. ": " .. tostring(err), vim.log.levels.ERROR)
+    return false
+  end
+  os.remove(M.declined_marker)
+  M.pending_migration = false
+  notify(
+    "Copied your edits from lua/user_settings.lua to codeart_settings.lua.\n"
+      .. "Restart Neovim to apply. You can now restore the tracked file with:\n"
+      .. "  git -C "
+      .. M.root
+      .. " checkout -- lua/user_settings.lua"
+  )
+  return true
+end
+
+---User said no: start from the example and do not ask again.
+function M.decline()
+  vim.fn.mkdir(M.state_dir, "p")
+  write_file(M.declined_marker, os.date("%Y-%m-%d %H:%M:%S") .. "\n")
+  M.pending_migration = false
+  if M.create_from_example() then
+    notify(
+      "Your edits in lua/user_settings.lua were left untouched and are no longer used after a restart.\n"
+        .. "Run :CodeArtMigrateSettings any time to copy them into codeart_settings.lua."
+    )
+  end
+end
+
+function M.prompt()
+  vim.ui.select({
+    "Yes, copy my edits into codeart_settings.lua",
+    "No, start from the example (ask me never again)",
+  }, {
+    prompt = "CodeArt: settings now live in codeart_settings.lua. Your lua/user_settings.lua has edits. Copy them?",
+  }, function(_, idx)
+    if idx == 1 then
+      M.migrate()
+    elseif idx == 2 then
+      M.decline()
+    else
+      notify("Settings migration skipped for now. CodeArt will ask again next start (or run :CodeArtMigrateSettings).")
+    end
+  end)
+end
+
+---Decide which file to load. Returns the path, or nil to use defaults only.
+function M.resolve_source()
+  if exists(M.user_file) then
+    return M.user_file
+  end
+  if M.legacy_status() == "modified" and not exists(M.declined_marker) then
+    -- Keep using the user's edited legacy file this session; ask after startup.
+    M.pending_migration = true
+    return M.legacy_file
+  end
+  if M.create_from_example() then
+    return M.user_file
+  end
+  return nil
+end
+
+function M.setup()
+  M.pending_migration = false
+  M.source = M.resolve_source()
+  M.values = M.merge(M.source and M.load_file(M.source) or {})
+  -- Every `require("user_settings")` in CodeArt now gets the merged table.
+  package.loaded["user_settings"] = M.values
+
+  vim.api.nvim_create_user_command("CodeArtMigrateSettings", function()
+    M.migrate()
+  end, { nargs = 0, desc = "Copy edits from lua/user_settings.lua into codeart_settings.lua" })
+
+  if M.pending_migration then
+    vim.api.nvim_create_autocmd("VimEnter", {
+      once = true,
+      callback = function()
+        vim.schedule(function()
+          -- No UI (headless/scripts): never block on a prompt.
+          if #vim.api.nvim_list_uis() == 0 then
+            return
+          end
+          M.prompt()
+        end)
+      end,
+    })
+  end
+
+  return M.values
+end
+
+return M

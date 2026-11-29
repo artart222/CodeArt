@@ -20,6 +20,6 @@ Common groups (when the related plugin is enabled):
 
 Dashboard shortcuts match these maps (e.g. New File → `SPC b n`).
 
-Exact maps depend on which plugins you disable in `user_settings.lua`. Explore with which-key or read `lua/plugins/which-key.lua`.
+Exact maps depend on which plugins you disable in `codeart_settings.lua`. Explore with which-key or read `lua/plugins/which-key.lua`.
 
 Add your own maps with `extra_which_keys` — see [Configuration](configuration.md).

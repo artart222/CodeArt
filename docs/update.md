@@ -20,9 +20,11 @@ If CodeArt reports that Neovim is too old after an update, upgrade Neovim first,
 
 ## Customizations and dirty trees
 
-Put customizations in `lua/user_settings.lua`.
+Put customizations in `codeart_settings.lua` (config root, ignored by git). See [Configuration](configuration.md).
 
-Local edits **outside** that file (or an uncommitted dirty git tree) can block `git pull --ff-only`. Stash, commit, or back up changes before updating.
+If you edited `lua/user_settings.lua` before 2.2, run `:CodeArtMigrateSettings` (CodeArt also offers this on first start), then `git checkout -- lua/user_settings.lua` so `git pull --ff-only` works.
+
+Local edits to tracked files (or an uncommitted dirty git tree) can block `git pull --ff-only`. Stash, commit, or back up changes before updating.
 
 ## Migrating from older CodeArt
 

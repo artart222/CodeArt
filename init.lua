@@ -5,6 +5,10 @@ if not utils.has_minimum_version() then
   return
 end
 
+-- Load codeart_settings.lua merged over the defaults before anything reads
+-- require("user_settings").
+require("codeart.user_config").setup()
+
 require("settings")
 require("maps")
 require("plugins")
