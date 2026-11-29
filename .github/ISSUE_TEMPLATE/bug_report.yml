@@ -1,0 +1,78 @@
+name: Bug report
+description: Something in CodeArt is broken or behaves unexpectedly.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please check existing issues first and make sure you are on the latest CodeArt (`:CodeArtUpdate`).
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem, including any error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open `nvim foo.py`
+        2. Press `<leader>...`
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: nvim-version
+    attributes:
+      label: "Output of `nvim --version`"
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: codeart-version
+    attributes:
+      label: CodeArt version or commit
+      description: "Run `git -C ~/.config/nvim log -1 --oneline` (Windows: `git -C $HOME\\AppData\\Local\\nvim log -1 --oneline`)."
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: Relevant `:checkhealth` output
+      description: "For example `:checkhealth lazy`, `:checkhealth nvim-treesitter` or `:checkhealth vim.lsp`."
+      render: text
+  - type: textarea
+    id: settings
+    attributes:
+      label: Your codeart_settings.lua (if changed)
+      description: Paste the parts of `codeart_settings.lua` (next to `init.lua`) that you changed. Remove anything private.
+      render: lua
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I ran `:Lazy sync` and restarted Neovim, and the problem is still there.
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and chat (Discord)
+    url: https://discord.gg/mhy9aK9Qzp
+    about: Ask usage questions and chat with other CodeArt users.
+  - name: Documentation
+    url: https://github.com/artart222/CodeArt/blob/main/docs/README.md
+    about: Installation, configuration, keymaps, LSP and treesitter.
