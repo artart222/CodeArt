@@ -8,9 +8,19 @@
 - It is created from the tracked template **`user_settings.example.lua`** on first start, and deep-merged over the new built-in defaults in **`lua/codeart/defaults.lua`** (`vim.tbl_deep_extend("force", ...)`), so partial files work. Lists and functions replace the default.
 - **Migration prompt:** if `lua/user_settings.lua` was edited, CodeArt keeps using it and asks once after startup whether to copy the edits into `codeart_settings.lua`. Saying no creates the file from the example and is remembered in `stdpath("state")/codeart/`.
 - **`:CodeArtMigrateSettings`** copies edits from `lua/user_settings.lua` into `codeart_settings.lua` at any time (backs up an existing file first).
+- **GitHub issue forms** (bug report, feature request) and a **pull request template**.
+- **`CONTRIBUTING.md`**: development setup, StyLua, how to test, and Conventional Commits.
+- **`SUPPORT.md`** and **`.github/FUNDING.yml`**: the Sponsor button links to crypto donation addresses (USDT on TRC20, BTC, ETH), since GitHub Sponsors is not available in Iran. `CODEOWNERS` protects these files.
+- **CI** also runs on the latest **stable** Neovim, next to the pinned minimum v0.12.0.
+
+### Fixed
+
+- `Invalid highlight color` errors on every colorscheme change when `termguicolors` is off: `utils.highlight()` now maps cterm colors to `ctermbg`/`ctermfg`.
 
 ### Changed
 
+- **README**: new Configuration and Support sections, updated Debian/Ubuntu note, correct Enfocado and bufferline links, Catppuccin mentioned, release badge.
+- Removed resolved and stale TODO comments.
 - `require("user_settings")` now returns the merged settings table (set up by `lua/codeart/user_config.lua` before anything else loads). Existing modules need no changes.
 - `:CodeArtUpdate` failure message points to the new settings file.
 
