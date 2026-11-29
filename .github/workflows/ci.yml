@@ -18,7 +18,13 @@ jobs:
           args: --check .
 
   neovim:
+    name: neovim (${{ matrix.neovim }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # v0.12.0: minimum supported version. stable: latest Neovim release.
+        neovim: [v0.12.0, stable]
     env:
       CODEART_ROOT: ${{ github.workspace }}
       XDG_CONFIG_HOME: ${{ github.workspace }}/.ci-xdg/config
@@ -31,7 +37,7 @@ jobs:
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
-          version: v0.12.0
+          version: ${{ matrix.neovim }}
 
       - name: Install system dependencies
         run: |
