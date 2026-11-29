@@ -4,13 +4,19 @@
   <a href="#screenshots">:camera_flash: Screenshots</a>
   <a href="#installation">:construction: Installation</a>
   <a href="#update">⬆️📅 How to update CodeArt</a>
+  <a href="#configuration">:gear: Configuration</a>
   <a href="#features">:sparkles: Important features</a>
   <a href="docs/README.md">:book: Docs</a>
+  <a href="#support">:heart: Support</a>
 </h3>
 
 <div align="center">
   <a href="https://github.com/artart222/CodeArt/blob/main/LICENSE">
     <img src="https://img.shields.io/github/license/artart222/CodeArt?color=important&style=flat-square" alt="License">
+  </a>
+
+  <a href="https://github.com/artart222/CodeArt/releases">
+    <img src="https://img.shields.io/github/v/release/artart222/CodeArt?style=flat-square" alt="Latest release">
   </a>
 
   <img src="https://img.shields.io/github/repo-size/artart222/CodeArt?style=flat-square" alt="Repo size">
@@ -42,11 +48,7 @@ chmod +x ~/.config/nvim/installer/linux-mac.sh
 exec ~/.config/nvim/installer/linux-mac.sh
 ```
 
-**_If you have debian, after the instalation finished you must [add debian testing repos](https://serverfault.com/a/550856) and after that run_**:
-
-```bash
-sudo apt update; sudo apt install neovim
-```
+**_Debian and Ubuntu stable releases usually ship a Neovim older than 0.12. If `nvim --version` shows an older version, install a current build from the [official Neovim releases](https://github.com/neovim/neovim/releases) (tarball or AppImage)._**
 
 **_Requires Neovim 0.12+ and [`tree-sitter-cli`](https://github.com/tree-sitter/tree-sitter/tree/master/crates/cli) ≥ 0.26.1 (install via your OS package manager, e.g. `brew install tree-sitter-cli` — not npm). After installation, open Neovim and run `:Lazy sync`, then reopen Neovim. Upgrade Neovim with your OS package manager if needed — CodeArt will refuse to load on older versions._**
 
@@ -66,7 +68,35 @@ powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\
 - You can install lsp for a language with `:LspInstall <language>`
 - Install treesitter parsers with `:TSInstall <language>`, or set `config.treesitter.ensure_installed` in `codeart_settings.lua`. Update with `:TSUpdate`.
 
-#### These NeoVim configurations use many nerd fonts icons. JetBrains Mono will be installed by default. If you have problem for fonts and see weird icons you must change your terminal font.
+#### These NeoVim configurations use many Nerd Font icons. The installers download JetBrains Mono Nerd Font. If you see weird icons, set your terminal font to a Nerd Font.
+
+<a id="configuration"></a>
+
+## :gear: Configuration
+
+Your settings live in **`codeart_settings.lua`** in the Neovim config folder, next to `init.lua` (`~/.config/nvim/codeart_settings.lua` on Linux and macOS, `$HOME\AppData\Local\nvim\codeart_settings.lua` on Windows).
+
+- It is created from `user_settings.example.lua` the first time you start CodeArt.
+- It is ignored by git, so `:CodeArtUpdate` never conflicts with your changes.
+- It is merged over the built-in defaults, so it only needs the values you want to change:
+
+```lua
+local M = {}
+
+M.disable_plugins = {
+  catppuccin = false, -- enable the catppuccin colorschemes
+}
+
+M.config = {
+  other_configs = function()
+    vim.cmd("colorscheme tokyonight")
+  end,
+}
+
+return M
+```
+
+See [docs/configuration.md](docs/configuration.md) for every option.
 
 <a id="update"></a>
 
@@ -110,7 +140,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 
 <div align="center">
 
-[Enfocado](https://github.com/wuelnerdotexe/vim-enfocado)
+[Enfocado](https://github.com/artart222/nvim-enfocado) (default)
 ![Screenshot8](/utils/media/Screenshot8.png "Screenshots8")
 [Tokyonight](https://github.com/folke/tokyonight.nvim) with storm style
 ![Screenshot2](/utils/media/Screenshot2.png "Screenshots2")
@@ -137,16 +167,19 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 [Onedark](https://github.com/navarasu/onedark.nvim) with warmer style
 ![Screenshot13](/utils/media/Screenshot14.png "Screenshots14")
 
+
+[Catppuccin](https://github.com/catppuccin/nvim) is also included with all four of its flavors. It is disabled by default; enable it with `catppuccin = false` under `M.disable_plugins` in `codeart_settings.lua`.
+
 </div>
 
 <a id="features"></a>
 
 ## :sparkles: Features:
 
-- 😴 Lazy load plugins!. With lazy loading NeoVim starts up very fast. It took me around 20 miliseconds on a virtual machine with 4GB ram and 2 Cores
+- 😴 Lazy load plugins!. With lazy loading NeoVim starts up very fast. It took me around 20 milliseconds on a virtual machine with 4GB ram and 2 Cores
   ![LazyLoad](/utils/media/LazyLoad.png "LazyLoad")
 
-- Σ🖥️ Native LSP code completion support with documentation
+- Σ🖥️ LSP code completion with documentation via [blink.cmp](https://github.com/saghen/blink.cmp), formatting with [conform.nvim](https://github.com/stevearc/conform.nvim) and linting with [nvim-lint](https://github.com/mfussenegger/nvim-lint)
   ![CodeCompletion](/utils/media/CodeCompletion.png "CodeCompletion")
 
 - 🌲💺 [Treesitter](https://github.com/nvim-treesitter/nvim-treesitter) based code highlighting
@@ -171,5 +204,17 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 - 🤔🔑 [Whichkey](https://github.com/folke/which-key.nvim)
   ![Wichkey](/utils/media/Wichkey.png "Wichkey")
 
-- ┇ [Status line](https://github.com/nvim-lualine/lualine.nvim) with git and lsp indicator + File manager and [bufferline](https://github.com/akinsho/nvim-bufferline.lua) lsp indicator
+- ┇ [Status line](https://github.com/nvim-lualine/lualine.nvim) with git and lsp indicator + File manager and [bufferline](https://github.com/akinsho/bufferline.nvim) lsp indicator
   ![StatusLine](/utils/media/StatusLine.png "StatusLine")
+
+<a id="contributing"></a>
+
+## :handshake: Contributing
+
+Bug reports, ideas, and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and use the issue templates. For questions, join the [Discord server](https://discord.gg/mhy9aK9Qzp).
+
+<a id="support"></a>
+
+## :heart: Support
+
+If CodeArt is useful to you, you can support its development with a crypto donation (USDT on TRC20, BTC, or ETH). GitHub Sponsors is not available to developers in Iran, so the addresses are listed in [SUPPORT.md](SUPPORT.md). Starring the repo and sharing it helps a lot too.
