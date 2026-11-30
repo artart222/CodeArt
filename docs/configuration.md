@@ -97,6 +97,8 @@ end
 
 Optional themes load via Lazy `colorscheme = "..."` triggers (e.g. `:colorscheme tokyonight`).
 
+Bundled themes: `enfocado` (default), `tokyonight` (+ `-night`, `-storm`, `-moon`, `-day`), `nightfly`, `moonfly`, `nordic`, `onedark` and `catppuccin` (disabled by default). Since 2.3, `nordic` ([nordic.nvim](https://github.com/AlexvZyl/nordic.nvim)) replaces `nord`; `colorscheme nord` still works and loads `nordic` with a one-time notice, and `disable_plugins.nord` is read as `disable_plugins.nordic`.
+
 ## Extra plugins
 
 `M.additional_plugins` accepts Lazy.nvim specs (string or table):

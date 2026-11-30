@@ -29,6 +29,7 @@ On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `u
 | `lua/user_settings.lua` | **Legacy 2.1 file. Do not edit**: it must stay unchanged until v3.0 so `git pull` keeps working for users who edited it (CI checks this) |
 | `lua/plugins.lua` | lazy.nvim plugin specs |
 | `lua/plugins/*.lua` | One setup file per plugin |
+| `lua/codeart/compat.lua`, `colors/nord.lua` | Map settings of replaced plugins onto their successors (one-time notices) |
 | `lua/maps.lua`, `lua/plugins/which-key.lua` | Keymaps |
 | `docs/` | Documentation (synced to the GitHub wiki) |
 

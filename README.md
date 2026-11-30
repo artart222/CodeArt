@@ -152,7 +152,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 ![Screenshot5](/utils/media/Screenshot5.png "Screenshots5")
 [Moonfly](https://github.com/bluz71/vim-moonfly-colors)
 ![Screenshot6](/utils/media/Screenshot6.png "Screenshots6")
-[Nord](https://github.com/shaunsingh/nord.nvim)
+[Nordic](https://github.com/AlexvZyl/nordic.nvim) (screenshot shows the older Nord theme it replaced)
 ![Screenshot7](/utils/media/Screenshot7.png "Screenshots7")
 [Onedark](https://github.com/navarasu/onedark.nvim) with dark style
 ![Screenshot9](/utils/media/Screenshot9.png "Screenshots9")

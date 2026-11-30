@@ -11,6 +11,7 @@
   - New `disable_plugins.ts_comments` and `config.ts_comments` (ts-comments.nvim options).
 
 - **Saving into a new folder:** replaced **mkdir.nvim** with a small built-in `BufWritePre`/`FileWritePre` autocmd (`lua/settings.lua`) that creates missing parent directories on `:w`. Remote and plugin buffers (`scp://`, `oil://`, `fugitive://`, ...) are skipped. The `disable_plugins.mkdir` flag works as before.
+- **Themes:** replaced **shaunsingh/nord.nvim** with **[nordic.nvim](https://github.com/AlexvZyl/nordic.nvim)** (`colorscheme nordic`), lazy-loaded like the other themes. The flag is now `disable_plugins.nordic`. `colorscheme nord` keeps working: it loads `nordic` with a one-time notice (unless you installed a `nord` theme yourself), and `disable_plugins.nord` is applied to `nordic` (one-time notice if it was `true`).
 
 ### Removed
 

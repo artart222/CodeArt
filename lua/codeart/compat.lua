@@ -2,7 +2,7 @@
 -- one-time notice when the user explicitly relied on the removed plugin.
 local M = {}
 
-local function notify_once(key, msg)
+function M.notify_once(key, msg)
   local dir = vim.fs.joinpath(vim.fn.stdpath("state"), "codeart", "notices")
   local marker = vim.fs.joinpath(dir, key)
   if vim.uv.fs_stat(marker) then
@@ -31,7 +31,7 @@ function M.apply(values, user)
     if user_disable.comment == true and user_disable.ts_comments == nil then
       disable.ts_comments = true
     end
-    notify_once(
+    M.notify_once(
       "comment-nvim-removed",
       "CodeArt 2.3 replaced Comment.nvim with Neovim's built-in commenting (gc/gcc).\n"
         .. "`disable_plugins.comment = true` now turns off CodeArt's comment keymaps "
@@ -43,7 +43,7 @@ function M.apply(values, user)
     if user_disable.ts_context_commentstring == true and user_disable.ts_comments == nil then
       disable.ts_comments = true
     end
-    notify_once(
+    M.notify_once(
       "ts-context-commentstring-removed",
       "CodeArt 2.3 replaced nvim-ts-context-commentstring with ts-comments.nvim.\n"
         .. "Use `disable_plugins.ts_comments` and `config.ts_comments` instead of the "
@@ -51,6 +51,20 @@ function M.apply(values, user)
     )
   end
   disable.ts_context_commentstring = nil
+
+  -- 2.3: shaunsingh/nord.nvim -> AlexvZyl/nordic.nvim (colors/nord.lua maps the
+  -- `nord` colorscheme name). The old flag carries over unless nordic is set.
+  if user_disable.nord ~= nil and user_disable.nordic == nil then
+    disable.nordic = user_disable.nord
+  end
+  if user_disable.nord == true then
+    M.notify_once(
+      "nord-flag-renamed",
+      "CodeArt 2.3 replaced nord.nvim with nordic.nvim.\n"
+        .. "`disable_plugins.nord` is now `disable_plugins.nordic`; your setting was applied to nordic."
+    )
+  end
+  disable.nord = nil
 end
 
 return M

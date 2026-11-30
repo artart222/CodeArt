@@ -51,9 +51,9 @@ local plugins = {
     enabled = not disable_plugins.moonfly,
   },
   {
-    "shaunsingh/nord.nvim",
-    colorscheme = "nord",
-    enabled = not disable_plugins.nord,
+    "AlexvZyl/nordic.nvim",
+    colorscheme = "nordic",
+    enabled = not disable_plugins.nordic,
   },
   {
     "navarasu/onedark.nvim",
