@@ -77,7 +77,7 @@ M.disable_plugins = {
   comment = false, -- CodeArt comment keymaps: gco, gcO, gcA, gb, gbc, <leader>/
   ts_comments = false,
   vim_matchup = false,
-  vim_resize = false,
+  resize = false, -- edge-aware split resizing
 }
 
 M.additional_plugins = {
@@ -122,6 +122,13 @@ M.config = {
     prefix = "",
     inline = false,
     hl = "LspSignatureActiveParameter",
+  },
+
+  -- Edge-aware split resize. keys: "ctrl_arrows" (default) or "shift_hjkl".
+  resize = {
+    keys = "ctrl_arrows",
+    step_h = 3,
+    step_v = 1,
   },
 
   other_configs = function()

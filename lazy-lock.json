@@ -45,7 +45,6 @@
   "vim-matchup": { "branch": "master", "commit": "5e3c4a3274a9766aee520caebb52572c007fc4f8" },
   "vim-moonfly-colors": { "branch": "master", "commit": "261664f92ed51cf0c077555b2d4b2530307eac17" },
   "vim-nightfly-guicolors": { "branch": "master", "commit": "66050453bf40ac7eddc7a84dd15291db85fefc43" },
-  "vim-resize": { "branch": "master", "commit": "84b0a11c9126f1536aad9c35ebba1a96c5fd0ce4" },
   "vscode.nvim": { "branch": "main", "commit": "aa1102a7e15195c9cca22730b09224a7f7745ba8" },
   "which-key.nvim": { "branch": "main", "commit": "3aab2147e74890957785941f0c1ad87d0a44c15a" }
 }

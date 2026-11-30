@@ -54,7 +54,7 @@ local neo_tree_config = {
       mappings = {
         ["<C-h>"] = "toggle_hidden",
         ["H"] = function()
-          vim.cmd("call ResizeLeft(3)")
+          require("codeart.resize").left(3)
         end,
       },
     },

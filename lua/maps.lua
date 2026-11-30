@@ -18,12 +18,13 @@ map("n", "<A-k>", "<C-w><C-k>")
 map("n", "<A-l>", "<C-w><C-l>")
 map("n", "<A-h>", "<C-w><C-h>")
 
--- Buffer resizing.
-if is_plugin_installed("vim-resize") and not disabled_plugins.vim_resize then
-  map("n", "<S-h>", ":call ResizeLeft(3)<CR><Esc>")
-  map("n", "<S-l>", ":call ResizeRight(3)<CR><Esc>")
-  map("n", "<S-k>", ":call ResizeUp(1)<CR><Esc>")
-  map("n", "<S-j>", ":call ResizeDown(1)<CR><Esc>")
+-- Edge-aware split resizing (replaces vim-resize). Defaults to <C-arrows>
+-- in normal and terminal mode; set config.resize.keys = "shift_hjkl" to
+-- restore Shift+h/j/k/l. H, J, K and L are stock Vim motions by default.
+if not disabled_plugins.resize then
+  require("codeart.resize").setup(require("user_settings").config.resize)
+else
+  require("codeart.resize").define_shims()
 end
 
 -- Buffer switching.
@@ -42,10 +43,6 @@ map("t", "<A-h>", "<c-\\><c-n><c-w>h")
 map("t", "<A-j>", "<c-\\><c-n><c-w>j")
 map("t", "<A-k>", "<c-\\><c-n><c-w>k")
 map("t", "<A-l>", "<c-\\><c-n><c-w>l")
-map("t", "<S-h>", "<c-\\><C-n>:call ResizeLeft(3)<CR>")
-map("t", "<S-j>", "<c-\\><C-n>:call ResizeDown(1)<CR>")
-map("t", "<S-k>", "<c-\\><C-n>:call ResizeUp(1)<CR>")
-map("t", "<S-l>", "<c-\\><C-n>:call ResizeRight(3)<CR>")
 
 -- ToggleTerm.
 if is_plugin_installed("toggleterm.nvim") and not disabled_plugins.toggleterm then

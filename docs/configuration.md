@@ -32,6 +32,8 @@ M.disable_plugins = {
 
 blink.cmp's signature help is on by default (it replaced lsp_signature.nvim in 2.3). `<leader>ls` still shows `vim.lsp.buf.signature_help()`. `<C-k>` toggles the floating signature in insert mode and takes over `i_CTRL-K` digraphs while blink is enabled. The end-of-line parameter hint is also on by default (`disable_plugins.signature_hint = true` turns it off). Options live under `config.blink.signature` and `config.signature_hint` (`prefix`, `inline`, `hl`). `disable_plugins.lsp_signature` is read as `disable_plugins.signature_hint`, and if it was `true` blink signature is also turned off.
 
+Split resizing is built in (it replaced vim-resize in 2.3). The default keys are `<C-Left>`, `<C-Right>`, `<C-Up>` and `<C-Down>` in normal and terminal mode, so `H`, `J`, `K` and `L` are stock Vim motions. On macOS, Ctrl+Left/Right switch Spaces by default; set `config.resize.keys = "shift_hjkl"` to restore the old Shift+h/j/k/l maps. `disable_plugins.resize = true` turns the maps off. `disable_plugins.vim_resize` is read as `disable_plugins.resize`. Options live under `config.resize` (`keys`, `step_h`, `step_v`).
+
 ## Plugin options (`M.config`)
 
 Most plugin setups **deep-merge** your table into CodeArt defaults (`vim.tbl_deep_extend("force", ...)`):

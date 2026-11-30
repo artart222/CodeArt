@@ -146,6 +146,24 @@ function M.apply(values, user)
     )
   end
   disable.lsp_signature = nil
+
+  -- 2.3: artart222/vim-resize -> built-in edge-aware resize maps.
+  -- The default was on (vim_resize = false). Only notify when the user
+  -- turned the plugin off.
+  if user_disable.vim_resize ~= nil and user_disable.resize == nil then
+    disable.resize = user_disable.vim_resize
+  end
+  if user_disable.vim_resize == true then
+    M.notify_once(
+      "vim-resize-flag-renamed",
+      "CodeArt 2.3 replaced vim-resize with a built-in resize module.\n"
+        .. "`disable_plugins.vim_resize` is now `disable_plugins.resize`; "
+        .. "your setting was applied (resize maps stay off). "
+        .. "The default keys are now <C-Left/Right/Up/Down>; set "
+        .. '`config.resize.keys = "shift_hjkl"` for the old Shift+h/j/k/l maps.'
+    )
+  end
+  disable.vim_resize = nil
 end
 
 return M

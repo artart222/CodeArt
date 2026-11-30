@@ -536,17 +536,6 @@ local plugins = {
     end,
     enabled = not disable_plugins.vim_matchup,
   },
-
-  {
-    "artart222/vim-resize",
-    event = {
-      "FuncUndefined ResizeDown",
-      "FuncUndefined ResizeUp",
-      "FuncUndefined ResizeLeft",
-      "FuncUndefined ResizeRight",
-    },
-    enabled = not disable_plugins.vim_resize,
-  },
 }
 
 local lazy_config = {

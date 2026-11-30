@@ -85,7 +85,7 @@ M.disable_plugins = {
   -- comment = false, -- CodeArt comment keymaps: gco, gcO, gcA, gb, gbc, <leader>/
   -- ts_comments = false,
   -- vim_matchup = false,
-  -- vim_resize = false,
+  -- resize = false, -- edge-aware split resizing
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list
@@ -151,6 +151,15 @@ M.config = {
   --   prefix = "",
   --   inline = false,
   --   hl = "LspSignatureActiveParameter",
+  -- },
+
+  -- Edge-aware split resize. Default keys are <C-Left/Right/Up/Down>.
+  -- On macOS, Ctrl+Left/Right switch Spaces by default; use "shift_hjkl"
+  -- to restore the old Shift+h/j/k/l maps (this remaps H/J/K/L).
+  -- resize = {
+  --   keys = "ctrl_arrows",
+  --   step_h = 3,
+  --   step_v = 1,
   -- },
 
   -- lsp = function()
