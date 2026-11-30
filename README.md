@@ -34,6 +34,10 @@
   </a>
 </div>
 
+<p align="center">
+  <img src="docs/assets/demo.gif" alt="CodeArt demo: dashboard, Telescope file search, neo-tree, LSP completion with signature help and the parameter hint, theme picker, zen mode" width="900">
+</p>
+
 <a id="installation"></a>
 
 ## :construction: Install CodeArt easily
@@ -152,7 +156,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 ![Screenshot5](/utils/media/Screenshot5.png "Screenshots5")
 [Moonfly](https://github.com/bluz71/vim-moonfly-colors)
 ![Screenshot6](/utils/media/Screenshot6.png "Screenshots6")
-[Nordic](https://github.com/AlexvZyl/nordic.nvim) (screenshot shows the older Nord theme it replaced)
+[Nordic](https://github.com/AlexvZyl/nordic.nvim)
 ![Screenshot7](/utils/media/Screenshot7.png "Screenshots7")
 [Onedark](https://github.com/navarasu/onedark.nvim) with dark style
 ![Screenshot9](/utils/media/Screenshot9.png "Screenshots9")
