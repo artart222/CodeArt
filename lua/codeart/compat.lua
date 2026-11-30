@@ -110,6 +110,42 @@ function M.apply(values, user)
     )
   end
   disable.neoscroll = nil
+
+  -- 2.3: lsp_signature.nvim -> blink.cmp signature + built-in parameter hint.
+  -- The default was on (lsp_signature = false). Only notify when the user
+  -- turned the plugin off, or when they set config.lsp_signature.
+  if user_disable.lsp_signature ~= nil and user_disable.signature_hint == nil then
+    disable.signature_hint = user_disable.lsp_signature
+  end
+  if user_disable.lsp_signature == true then
+    -- They opted out of the signature UI: also turn off blink's float unless
+    -- they already set config.blink.signature.enabled.
+    local user_blink = type(user_config.blink) == "table" and user_config.blink or {}
+    local user_sig = type(user_blink.signature) == "table" and user_blink.signature or {}
+    if user_sig.enabled == nil then
+      values.config.blink = values.config.blink or {}
+      values.config.blink.signature = values.config.blink.signature or {}
+      values.config.blink.signature.enabled = false
+    end
+    M.notify_once(
+      "lsp-signature-flag-renamed",
+      "CodeArt 2.3 replaced lsp_signature.nvim with blink.cmp signature help\n"
+        .. "and a built-in end-of-line parameter hint.\n"
+        .. "`disable_plugins.lsp_signature` is now `disable_plugins.signature_hint` "
+        .. "(blink signature is also off); your setting was applied."
+    )
+  end
+  if user_config.lsp_signature ~= nil then
+    M.notify_once(
+      "lsp-signature-config-removed",
+      "CodeArt 2.3 replaced lsp_signature.nvim with blink.cmp signature help\n"
+        .. "and a built-in parameter hint.\n"
+        .. "`config.lsp_signature` is no longer used. Use `config.blink.signature` "
+        .. "for the floating signature window and `config.signature_hint` for the "
+        .. "end-of-line hint."
+    )
+  end
+  disable.lsp_signature = nil
 end
 
 return M

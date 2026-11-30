@@ -54,6 +54,15 @@ local blink_config = {
   },
   snippets = { preset = "luasnip" },
   fuzzy = { implementation = "prefer_rust" },
+  -- Floating signature help (replaces lsp_signature.nvim). <C-k> toggles it
+  -- in insert mode (this takes over i_CTRL-K digraphs while blink is on).
+  signature = {
+    enabled = true,
+    window = {
+      show_documentation = true,
+      border = "single",
+    },
+  },
 }
 
 local config = require("user_settings").config

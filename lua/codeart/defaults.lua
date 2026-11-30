@@ -65,7 +65,7 @@ M.disable_plugins = {
   outline = false,
   trouble = false,
   surround = false,
-  lsp_signature = false,
+  signature_hint = false, -- eol virtual-text hint for the active LSP parameter
   toggleterm = false,
   fugitive = false,
   gitsigns = false,
@@ -114,6 +114,15 @@ M.config = {
     -- vim.lsp.config("lua_ls", {})
     -- vim.lsp.enable("lua_ls")
   end,
+
+  -- End-of-line hint for the active parameter (works without blink.cmp).
+  -- The floating signature window is config.blink.signature.
+  signature_hint = {
+    enabled = true,
+    prefix = "",
+    inline = false,
+    hl = "LspSignatureActiveParameter",
+  },
 
   other_configs = function()
     vim.cmd("colorscheme enfocado")

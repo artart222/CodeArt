@@ -30,6 +30,8 @@ M.disable_plugins = {
 
 `smooth_scroll = false` turns on snacks.nvim smooth scrolling. Options live under `config.snacks.scroll` (including `hide_cursor`, which is on by default and needs `termguicolors`).
 
+blink.cmp's signature help is on by default (it replaced lsp_signature.nvim in 2.3). `<leader>ls` still shows `vim.lsp.buf.signature_help()`. `<C-k>` toggles the floating signature in insert mode and takes over `i_CTRL-K` digraphs while blink is enabled. The end-of-line parameter hint is also on by default (`disable_plugins.signature_hint = true` turns it off). Options live under `config.blink.signature` and `config.signature_hint` (`prefix`, `inline`, `hl`). `disable_plugins.lsp_signature` is read as `disable_plugins.signature_hint`, and if it was `true` blink signature is also turned off.
+
 ## Plugin options (`M.config`)
 
 Most plugin setups **deep-merge** your table into CodeArt defaults (`vim.tbl_deep_extend("force", ...)`):

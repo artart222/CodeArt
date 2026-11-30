@@ -73,7 +73,7 @@ M.disable_plugins = {
   -- outline = false,
   -- trouble = false,
   -- surround = false,
-  -- lsp_signature = false,
+  -- signature_hint = false, -- eol virtual-text hint for the active LSP parameter
   -- toggleterm = false,
   -- fugitive = false,
   -- gitsigns = false,
@@ -134,6 +134,23 @@ M.config = {
   --       duration = { step = 5, total = 15 },
   --     },
   --   },
+  -- },
+
+  -- blink.cmp. Signature help is on by default. <C-k> toggles the floating
+  -- window in insert mode (this takes over i_CTRL-K digraphs).
+  -- blink = {
+  --   signature = {
+  --     enabled = true,
+  --     window = { show_documentation = true, border = "single" },
+  --   },
+  -- },
+
+  -- End-of-line hint for the active parameter (independent of blink.cmp).
+  -- signature_hint = {
+  --   enabled = true,
+  --   prefix = "",
+  --   inline = false,
+  --   hl = "LspSignatureActiveParameter",
   -- },
 
   -- lsp = function()

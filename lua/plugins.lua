@@ -408,11 +408,6 @@ local plugins = {
   },
 
   {
-    "ray-x/lsp_signature.nvim",
-    enabled = not disable_plugins.lsp_signature,
-  },
-
-  {
     "lewis6991/gitsigns.nvim",
     event = { "BufAdd", "BufRead", "BufNewFile" },
     cmd = "Gitsigns",

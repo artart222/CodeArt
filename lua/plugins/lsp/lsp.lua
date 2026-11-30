@@ -26,12 +26,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
     local bufnr = args.buf
 
-    if require("utils").is_plugin_installed("lsp_signature.nvim") then
-      require("lsp_signature").on_attach({
-        hint_prefix = "",
-      }, bufnr)
-    end
-
     if lsp_utils.has_conform_formatter(bufnr) then
       client.server_capabilities.documentFormattingProvider = false
       client.server_capabilities.documentRangeFormattingProvider = false

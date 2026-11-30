@@ -124,6 +124,11 @@ if not disable_plugins.mkdir then
   })
 end
 
+-- Active-parameter virtual-text hint (replaces lsp_signature.nvim's hint).
+if not disable_plugins.signature_hint then
+  require("codeart.signature_hint").setup(require("user_settings").config.signature_hint)
+end
+
 -- Set or unset line number, relativenumber and cursorline in different buffers.
 -- If buffer is terminal start in insertmode.
 -- FIX: This doesn't work in ToggleTerm and it works in normal terminals if
