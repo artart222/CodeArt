@@ -24,6 +24,8 @@ M.disable_plugins = {
 }
 ```
 
+`mkdir = true` turns off the built-in autocmd that creates missing parent directories when you save a file (e.g. `:w new/dir/file.lua`). It replaced mkdir.nvim in 2.3, with the same flag and behavior.
+
 ## Plugin options (`M.config`)
 
 Most plugin setups **deep-merge** your table into CodeArt defaults (`vim.tbl_deep_extend("force", ...)`):

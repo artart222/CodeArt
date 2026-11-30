@@ -487,15 +487,6 @@ local plugins = {
     enabled = not disable_plugins.todo_comments,
   },
 
-  {
-    "jghauser/mkdir.nvim",
-    event = { "FileWritePre", "BufWritePre" },
-    config = function()
-      require("mkdir")
-    end,
-    enabled = not disable_plugins.mkdir,
-  },
-
   -- Treesitter-aware commentstrings for Neovim's built-in gc/gcc (and CodeArt's gb/gbc).
   {
     "folke/ts-comments.nvim",

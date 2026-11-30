@@ -107,6 +107,23 @@ autocmd("FileType", {
   end,
 })
 
+-- Create missing parent directories when saving a file (replaces mkdir.nvim).
+-- Skips remote and plugin buffers such as scp://, oil:// or fugitive://.
+if not disable_plugins.mkdir then
+  autocmd({ "BufWritePre", "FileWritePre" }, {
+    group = vim.api.nvim_create_augroup("CodeArtMkdir", { clear = true }),
+    callback = function(args)
+      if args.match:match("^%a[%w+.-]*://") then
+        return
+      end
+      local dir = vim.fs.dirname(vim.fn.fnamemodify(args.match, ":p"))
+      if dir and vim.fn.isdirectory(dir) == 0 then
+        vim.fn.mkdir(dir, "p")
+      end
+    end,
+  })
+end
+
 -- Set or unset line number, relativenumber and cursorline in different buffers.
 -- If buffer is terminal start in insertmode.
 -- FIX: This doesn't work in ToggleTerm and it works in normal terminals if

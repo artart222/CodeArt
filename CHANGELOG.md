@@ -10,6 +10,8 @@
   - `disable_plugins.comment = true` now turns off those extra keymaps and ts-comments.nvim (built-in `gc`/`gcc` stay). A one-time notice explains this if you set it.
   - New `disable_plugins.ts_comments` and `config.ts_comments` (ts-comments.nvim options).
 
+- **Saving into a new folder:** replaced **mkdir.nvim** with a small built-in `BufWritePre`/`FileWritePre` autocmd (`lua/settings.lua`) that creates missing parent directories on `:w`. Remote and plugin buffers (`scp://`, `oil://`, `fugitive://`, ...) are skipped. The `disable_plugins.mkdir` flag works as before.
+
 ### Removed
 
 - `disable_plugins.ts_context_commentstring`, `config.comment` and `config.ts_context_commentstring`. If you set `ts_context_commentstring = true`, ts-comments.nvim is disabled instead and a one-time notice is shown.
