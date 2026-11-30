@@ -287,13 +287,6 @@ if is_plugin_installed("nvim-dap") or is_plugin_installed("nvim-dap-ui") then
   which_key.add(debug_maps)
 end
 
-if is_plugin_installed("Comment.nvim") and not disable_plugins.comment then
-  which_key.add({
-    { "<leader>/", "gcc", desc = "Comment line", mode = "n" },
-    { "<leader>/", "gc", desc = "Comment selection", mode = "v" },
-  })
-end
-
 if require("user_settings").extra_which_keys then
   for _, v in ipairs(require("user_settings").extra_which_keys) do
     which_key.add(v[1], v[2])

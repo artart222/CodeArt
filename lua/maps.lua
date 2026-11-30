@@ -7,6 +7,11 @@ local is_plugin_installed = require("utils").is_plugin_installed
 -- Map leader key to space.
 vim.g.mapleader = " "
 
+-- Comments: Neovim's built-in gc/gcc plus gco/gcO/gcA, gb/gbc and <leader>/.
+if not disabled_plugins.comment then
+  require("codeart.comment").setup()
+end
+
 -- Split navigations.
 map("n", "<A-j>", "<C-w><C-j>")
 map("n", "<A-k>", "<C-w><C-k>")

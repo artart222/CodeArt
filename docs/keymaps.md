@@ -15,8 +15,26 @@ Common groups (when the related plugin is enabled):
 | `<leader>d` | Debugging (DAP) |
 | `<leader>c` | Colorscheme |
 | `<leader>r` | Format (conform + LSP fallback, or LSP if conform disabled) |
-| `<leader>/` | Comment |
+| `<leader>/` | Toggle comment (line, or selection in visual mode) |
 | `<leader>?` | which-key buffer maps help |
+
+## Comments
+
+Line comments use Neovim's built-in commenting. [ts-comments.nvim](https://github.com/folke/ts-comments.nvim) picks the right comment style from treesitter, so embedded languages (JS in `<script>`, JSX in TSX, and so on) get their own syntax.
+
+| Keys | Mode | Action |
+|------|------|--------|
+| `gcc` | Normal | Toggle line comment (built-in) |
+| `gc{motion}` / `gc` | Normal / Visual | Toggle line comments over a motion or selection (built-in) |
+| `gco` / `gcO` | Normal | Add a comment on a new line below / above |
+| `gcA` | Normal | Add a comment at the end of the line |
+| `<leader>/` | Normal / Visual | Same as `gcc` / `gc` |
+| `gbc` | Normal | Toggle a block comment around the current line |
+| `gb{motion}` / `gb` | Normal / Visual | Toggle a block comment around a motion or selection (e.g. `gbiw`, `gbj`); `.` repeats it |
+
+Block comments use the language's markers, such as `/* */` (C, JS, CSS, ...), `{/* */}` (JSX), `<!-- -->` (HTML, Vue, Markdown) and `--[[ ]]` (Lua). Running `gb`/`gbc` again on a wrapped range removes the markers. Languages without block comments (Python, shell, ...) get line comments instead.
+
+Set `disable_plugins.comment = true` to turn off the extra maps above (`gco`, `gcO`, `gcA`, `gb`, `gbc`, `<leader>/`); built-in `gc`/`gcc` stay. `disable_plugins.ts_comments = true` turns off ts-comments.nvim.
 
 Dashboard shortcuts match these maps (e.g. New File → `SPC b n`).
 

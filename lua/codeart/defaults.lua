@@ -74,8 +74,8 @@ M.disable_plugins = {
   todo_comments = false,
   which_key = false,
   mkdir = false,
-  comment = false,
-  ts_context_commentstring = false,
+  comment = false, -- CodeArt comment keymaps: gco, gcO, gcA, gb, gbc, <leader>/
+  ts_comments = false,
   vim_matchup = false,
   vim_resize = false,
 }

@@ -199,7 +199,9 @@ end
 function M.setup()
   M.pending_migration = false
   M.source = M.resolve_source()
-  M.values = M.merge(M.source and M.load_file(M.source) or {})
+  M.user = M.source and M.load_file(M.source) or {}
+  M.values = M.merge(M.user)
+  require("codeart.compat").apply(M.values, M.user)
   -- Every `require("user_settings")` in CodeArt now gets the merged table.
   package.loaded["user_settings"] = M.values
 

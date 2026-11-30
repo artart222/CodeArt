@@ -1,0 +1,56 @@
+-- Maps settings of plugins that CodeArt replaced onto their successors, with a
+-- one-time notice when the user explicitly relied on the removed plugin.
+local M = {}
+
+local function notify_once(key, msg)
+  local dir = vim.fs.joinpath(vim.fn.stdpath("state"), "codeart", "notices")
+  local marker = vim.fs.joinpath(dir, key)
+  if vim.uv.fs_stat(marker) then
+    return
+  end
+  vim.fn.mkdir(dir, "p")
+  local fd = io.open(marker, "w")
+  if fd then
+    fd:write(os.date("%Y-%m-%d %H:%M:%S") .. "\n")
+    fd:close()
+  end
+  vim.schedule(function()
+    vim.notify(msg, vim.log.levels.WARN, { title = "CodeArt" })
+  end)
+end
+
+---@param values table merged settings (modified in place)
+---@param user table the user's own settings file, before merging
+function M.apply(values, user)
+  local disable = values.disable_plugins
+  local user_disable = type(user.disable_plugins) == "table" and user.disable_plugins or {}
+  local user_config = type(user.config) == "table" and user.config or {}
+
+  -- 2.3: Comment.nvim + nvim-ts-context-commentstring -> built-in gc/gcc + ts-comments.nvim.
+  if user_disable.comment == true or user_config.comment ~= nil then
+    if user_disable.comment == true and user_disable.ts_comments == nil then
+      disable.ts_comments = true
+    end
+    notify_once(
+      "comment-nvim-removed",
+      "CodeArt 2.3 replaced Comment.nvim with Neovim's built-in commenting (gc/gcc).\n"
+        .. "`disable_plugins.comment = true` now turns off CodeArt's comment keymaps "
+        .. "(gco, gcO, gcA, gb, gbc, <leader>/) and ts-comments.nvim; built-in gc/gcc stay.\n"
+        .. "`config.comment` (Comment.nvim options) is no longer used."
+    )
+  end
+  if user_disable.ts_context_commentstring == true or user_config.ts_context_commentstring ~= nil then
+    if user_disable.ts_context_commentstring == true and user_disable.ts_comments == nil then
+      disable.ts_comments = true
+    end
+    notify_once(
+      "ts-context-commentstring-removed",
+      "CodeArt 2.3 replaced nvim-ts-context-commentstring with ts-comments.nvim.\n"
+        .. "Use `disable_plugins.ts_comments` and `config.ts_comments` instead of the "
+        .. "`ts_context_commentstring` settings."
+    )
+  end
+  disable.ts_context_commentstring = nil
+end
+
+return M

@@ -201,6 +201,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 - :bookmark: [Symbol outline](https://github.com/hedyhli/outline.nvim)
   ![TagViewer](/utils/media/TagViewer.png "TagViewer")
 
+- 💬 Commenting with Neovim's built-in `gc`/`gcc`, treesitter-aware via [ts-comments.nvim](https://github.com/folke/ts-comments.nvim), plus `gco`/`gcO`/`gcA` and block comments with `gb`/`gbc` (see [Key maps](docs/keymaps.md#comments))
+
 - 🤔🔑 [Whichkey](https://github.com/folke/which-key.nvim)
   ![Wichkey](/utils/media/Wichkey.png "Wichkey")
 

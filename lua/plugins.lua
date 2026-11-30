@@ -496,27 +496,14 @@ local plugins = {
     enabled = not disable_plugins.mkdir,
   },
 
+  -- Treesitter-aware commentstrings for Neovim's built-in gc/gcc (and CodeArt's gb/gbc).
   {
-    "numToStr/Comment.nvim",
-    keys = {
-      { "gcc", mode = { "n", "x" } },
-      { "gbc", mode = { "n", "x" } },
-      { "gc", mode = { "n", "x" } },
-      { "gb", mode = { "n", "x" } },
-      { "<leader>/", mode = { "n", "x" } },
-    },
-    dependencies = { "nvim-ts-context-commentstring" },
+    "folke/ts-comments.nvim",
+    event = { "BufReadPost", "BufNewFile" },
     config = function()
-      require("plugins.comment")
+      require("plugins.ts-comments")
     end,
-    enabled = not disable_plugins.comment,
-  },
-  {
-    "JoosepAlviste/nvim-ts-context-commentstring",
-    config = function()
-      require("plugins.ts_context_commentstring")
-    end,
-    enabled = not disable_plugins.ts_context_commentstring,
+    enabled = not disable_plugins.ts_comments,
   },
 
   {

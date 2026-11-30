@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.3.0] - Unreleased
+
+### Changed
+
+- **Comments:** replaced **Comment.nvim** and **nvim-ts-context-commentstring** with Neovim's built-in commenting (`gc`, `gcc`) and **[ts-comments.nvim](https://github.com/folke/ts-comments.nvim)** for treesitter-aware comment strings (JSX, embedded languages).
+  - `gco`, `gcO`, `gcA` and `<leader>/` (normal and visual) work as before, now as CodeArt keymaps (`lua/codeart/comment.lua`).
+  - `gb{motion}`, visual `gb` and `gbc` toggle block comments (`/* */`, `{/* */}`, `<!-- -->`, `--[[ ]]`, ...) via the new `lua/codeart/block_comment.lua`; `.` repeats them. Languages without block comments fall back to line comments.
+  - `disable_plugins.comment = true` now turns off those extra keymaps and ts-comments.nvim (built-in `gc`/`gcc` stay). A one-time notice explains this if you set it.
+  - New `disable_plugins.ts_comments` and `config.ts_comments` (ts-comments.nvim options).
+
+### Removed
+
+- `disable_plugins.ts_context_commentstring`, `config.comment` and `config.ts_context_commentstring`. If you set `ts_context_commentstring = true`, ts-comments.nvim is disabled instead and a one-time notice is shown.
+
+
 ## [2.2.0] - Unreleased
 
 ### Added
