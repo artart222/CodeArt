@@ -86,6 +86,30 @@ function M.apply(values, user)
     )
   end
   disable.truezen = nil
+
+  -- 2.3: neoscroll.nvim -> snacks.nvim scroll (off by default, same as before).
+  -- The old flag carries over unless smooth_scroll is set. The legacy default
+  -- is neoscroll = true (disabled); only notify when the user opted in.
+  if user_disable.neoscroll ~= nil and user_disable.smooth_scroll == nil then
+    disable.smooth_scroll = user_disable.neoscroll
+  end
+  if user_disable.neoscroll == false then
+    M.notify_once(
+      "neoscroll-flag-renamed",
+      "CodeArt 2.3 replaced neoscroll.nvim with the scroll module of snacks.nvim.\n"
+        .. "`disable_plugins.neoscroll` is now `disable_plugins.smooth_scroll`; "
+        .. "your setting was applied (smooth scrolling stays on)."
+    )
+  end
+  if user_config.neoscroll ~= nil then
+    M.notify_once(
+      "neoscroll-config-removed",
+      "CodeArt 2.3 replaced neoscroll.nvim with snacks.nvim scroll.\n"
+        .. "`config.neoscroll` is no longer used. Use `config.snacks.scroll` for "
+        .. "scroll options (including `hide_cursor`)."
+    )
+  end
+  disable.neoscroll = nil
 end
 
 return M

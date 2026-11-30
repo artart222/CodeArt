@@ -91,9 +91,11 @@ local plugins = {
 
   {
     "folke/snacks.nvim",
-    -- Lazy-load on keymaps or the deprecated TZ* commands. Only the zen
-    -- module is enabled (zen mode + zoom); other snacks modules stay off.
+    -- Lazy-load on zen keymaps or the deprecated TZ* commands. When smooth
+    -- scrolling is on, also load on VeryLazy so scroll is ready before the
+    -- first WinScrolled. Zen is on by default; scroll stays off.
     lazy = true,
+    event = not disable_plugins.smooth_scroll and "VeryLazy" or nil,
     keys = {
       {
         "<leader>bm",
@@ -512,15 +514,6 @@ local plugins = {
     end,
     enabled = not disable_plugins.scrollview,
   },
-  {
-    "karb94/neoscroll.nvim",
-    event = { "BufAdd", "BufRead", "BufNewFile" },
-    config = function()
-      require("plugins.neoscroll")
-    end,
-    enabled = not disable_plugins.neoscroll,
-  },
-
   {
     "folke/todo-comments.nvim",
     event = { "BufAdd", "BufRead", "BufNewFile" },

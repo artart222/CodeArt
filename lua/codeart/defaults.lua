@@ -38,7 +38,7 @@ M.disable_plugins = {
   telescope = false,
 
   scrollview = false,
-  neoscroll = true,
+  smooth_scroll = true, -- snacks.nvim smooth scrolling (off by default)
 
   blink_cmp = false,
   luasnip = false,
@@ -51,7 +51,7 @@ M.disable_plugins = {
 
   better_escape = true,
 
-  snacks = false, -- zen mode and buffer zoom (snacks.nvim)
+  snacks = false, -- zen mode, buffer zoom, and optional smooth scrolling (snacks.nvim)
   neo_tree = false,
   treesitter = false,
   nvim_colorizer = false,

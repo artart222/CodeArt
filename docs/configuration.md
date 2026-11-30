@@ -26,7 +26,9 @@ M.disable_plugins = {
 
 `mkdir = true` turns off the built-in autocmd that creates missing parent directories when you save a file (e.g. `:w new/dir/file.lua`). It replaced mkdir.nvim in 2.3, with the same flag and behavior.
 
-`snacks = true` turns off snacks.nvim, which since 2.3 provides zen mode (`<leader>bz`) and buffer zoom (`<leader>bm`) in place of true-zen.nvim. Only the zen module is enabled; other snacks modules stay off unless you set them in `config.snacks`. `disable_plugins.truezen` is read as `disable_plugins.snacks`.
+`snacks = true` turns off snacks.nvim, which since 2.3 provides zen mode (`<leader>bz`) and buffer zoom (`<leader>bm`) in place of true-zen.nvim, and optional smooth scrolling in place of neoscroll.nvim. Zen is on by default; smooth scrolling is off (`disable_plugins.smooth_scroll = true`). `disable_plugins.truezen` is read as `disable_plugins.snacks`. `disable_plugins.neoscroll` is read as `disable_plugins.smooth_scroll`.
+
+`smooth_scroll = false` turns on snacks.nvim smooth scrolling. Options live under `config.snacks.scroll` (including `hide_cursor`, which is on by default and needs `termguicolors`).
 
 ## Plugin options (`M.config`)
 
