@@ -32,7 +32,9 @@ Line comments use Neovim's built-in commenting. [ts-comments.nvim](https://githu
 | `gbc` | Normal | Toggle a block comment around the current line |
 | `gb{motion}` / `gb` | Normal / Visual | Toggle a block comment around a motion or selection (e.g. `gbiw`, `gbj`); `.` repeats it |
 
-Block comments use the language's markers, such as `/* */` (C, JS, CSS, ...), `{/* */}` (JSX), `<!-- -->` (HTML, Vue, Markdown) and `--[[ ]]` (Lua). Running `gb`/`gbc` again on a wrapped range removes the markers. Languages without block comments (Python, shell, ...) get line comments instead.
+Block comments use the language's markers, such as `/* */` (C, JS, CSS, ...), `{/* */}` (JSX), `<!-- -->` (HTML, Vue, Markdown), `--[[ ]]` (Lua), `{- -}` (Haskell), `(* *)` (OCaml, F#), `#= =#` (Julia), `#[ ]#` (Nim), `<# #>` (PowerShell), `#| |#` (Racket, Common Lisp, Scheme) and `{ }` (Pascal). Running `gb`/`gbc` again on a wrapped range removes the markers. Languages without block comments (Python, shell, ...) get line comments instead.
+
+Ruby (`=begin`/`=end`) and MATLAB/Octave (`%{`/`%}`) markers must be on their own lines, so `gb` always works on whole lines there: it adds a marker line above and below the range (Ruby's at column 0, MATLAB's at the range's indent). Running it again inside the block, over the marker lines, or `gbc` on either marker line removes them.
 
 Set `disable_plugins.comment = true` to turn off the extra maps above (`gco`, `gcO`, `gcA`, `gb`, `gbc`, `<leader>/`); built-in `gc`/`gcc` stay. `disable_plugins.ts_comments = true` turns off ts-comments.nvim.
 
