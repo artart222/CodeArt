@@ -203,6 +203,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 
 - 💬 Commenting with Neovim's built-in `gc`/`gcc`, treesitter-aware via [ts-comments.nvim](https://github.com/folke/ts-comments.nvim), plus `gco`/`gcO`/`gcA` and block comments with `gb`/`gbc` (see [Key maps](docs/keymaps.md#comments))
 
+- 🧘 Zen mode and buffer zoom via [snacks.nvim](https://github.com/folke/snacks.nvim) (`<leader>bz` / `<leader>bm`; see [Key maps](docs/keymaps.md#zen-and-zoom))
+
 - 🤔🔑 [Whichkey](https://github.com/folke/which-key.nvim)
   ![Wichkey](/utils/media/Wichkey.png "Wichkey")
 

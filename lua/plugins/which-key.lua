@@ -63,8 +63,21 @@ if is_plugin_installed("bufferline.nvim") and not disable_plugins.nvim_bufferlin
   table.insert(buffer_maps, { "<leader>bh", ":BufferLineMovePrev<CR>", desc = "Move buffer Left" })
   table.insert(buffer_maps, { "<leader>bl", ":BufferLineMoveNext<CR>", desc = "Move Buffer Right" })
 end
-if is_plugin_installed("true-zen.nvim") and not disable_plugins.truezen then
-  table.insert(buffer_maps, { "<leader>bm", ":TZFocus<CR>", desc = "Maximize Current Buffer" })
+if is_plugin_installed("snacks.nvim") and not disable_plugins.snacks then
+  table.insert(buffer_maps, {
+    "<leader>bm",
+    function()
+      require("snacks").zen.zoom()
+    end,
+    desc = "Maximize Current Buffer",
+  })
+  table.insert(buffer_maps, {
+    "<leader>bz",
+    function()
+      require("snacks").zen()
+    end,
+    desc = "Zen Mode",
+  })
 end
 which_key.add(buffer_maps)
 

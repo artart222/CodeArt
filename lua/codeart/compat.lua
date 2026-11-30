@@ -65,6 +65,27 @@ function M.apply(values, user)
     )
   end
   disable.nord = nil
+
+  -- 2.3: true-zen.nvim -> snacks.nvim (zen + zoom). The old flag carries over
+  -- unless snacks is set. config.true_zen is no longer used.
+  if user_disable.truezen ~= nil and user_disable.snacks == nil then
+    disable.snacks = user_disable.truezen
+  end
+  if user_disable.truezen == true then
+    M.notify_once(
+      "truezen-flag-renamed",
+      "CodeArt 2.3 replaced true-zen.nvim with snacks.nvim (zen/zoom).\n"
+        .. "`disable_plugins.truezen` is now `disable_plugins.snacks`; your setting was applied to snacks."
+    )
+  end
+  if user_config.true_zen ~= nil then
+    M.notify_once(
+      "truezen-config-removed",
+      "CodeArt 2.3 replaced true-zen.nvim with snacks.nvim.\n"
+        .. "`config.true_zen` is no longer used. Use `config.snacks` for snacks.nvim options."
+    )
+  end
+  disable.truezen = nil
 end
 
 return M

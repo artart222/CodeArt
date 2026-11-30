@@ -59,7 +59,7 @@ M.disable_plugins = {
 
   -- better_escape = true,
 
-  -- truezen = false,
+  -- snacks = false, -- zen mode and buffer zoom (snacks.nvim)
   -- neo_tree = false,
   -- treesitter = false,
   -- nvim_colorizer = false,
@@ -120,6 +120,11 @@ M.config = {
   -- nvim-treesitter (main): opt-in parsers only (no defaults).
   -- treesitter = {
   --   ensure_installed = { "lua", "vim", "python" },
+  -- },
+
+  -- snacks.nvim. Only the zen module (zen mode + zoom) is enabled by default.
+  -- snacks = {
+  --   zen = { enabled = true },
   -- },
 
   -- lsp = function()

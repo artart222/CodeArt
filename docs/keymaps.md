@@ -6,7 +6,7 @@ Common groups (when the related plugin is enabled):
 
 | Keys | Group |
 |------|--------|
-| `<leader>b` | Buffer (e.g. `<leader>bn` new buffer) |
+| `<leader>b` | Buffer (e.g. `<leader>bn` new buffer, `<leader>bm` maximize / zoom, `<leader>bz` zen mode) |
 | `<leader>f` | Find / Telescope (`ff` file, `fd` directory, `fw` word, `fB` bookmarks) |
 | `<leader>g` | Git |
 | `<leader>l` | LSP |
@@ -17,6 +17,17 @@ Common groups (when the related plugin is enabled):
 | `<leader>r` | Format (conform + LSP fallback, or LSP if conform disabled) |
 | `<leader>/` | Toggle comment (line, or selection in visual mode) |
 | `<leader>?` | which-key buffer maps help |
+
+## Zen and zoom
+
+[snacks.nvim](https://github.com/folke/snacks.nvim) zen (replaces true-zen.nvim). Both maps toggle: press them again to leave the mode.
+
+| Keys | Action |
+|------|--------|
+| `<leader>bm` | Maximize / zoom the current buffer (`Snacks.zen.zoom()`) |
+| `<leader>bz` | Zen mode: centered, distraction-free editing (`Snacks.zen()`) |
+
+`:TZFocus` still zooms, and `:TZAtaraxis`, `:TZNarrow` and `:TZMinimalist` still enter zen mode, but they are deprecated and show a one-time notice. Set `disable_plugins.snacks = true` to turn this off. `disable_plugins.truezen` is read as `disable_plugins.snacks`.
 
 ## Comments
 

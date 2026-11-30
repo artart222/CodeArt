@@ -12,6 +12,7 @@
 
 - **Saving into a new folder:** replaced **mkdir.nvim** with a small built-in `BufWritePre`/`FileWritePre` autocmd (`lua/settings.lua`) that creates missing parent directories on `:w`. Remote and plugin buffers (`scp://`, `oil://`, `fugitive://`, ...) are skipped. The `disable_plugins.mkdir` flag works as before.
 - **Themes:** replaced **shaunsingh/nord.nvim** with **[nordic.nvim](https://github.com/AlexvZyl/nordic.nvim)** (`colorscheme nordic`), lazy-loaded like the other themes. The flag is now `disable_plugins.nordic`. `colorscheme nord` keeps working: it loads `nordic` with a one-time notice (unless you installed a `nord` theme yourself), and `disable_plugins.nord` is applied to `nordic` (one-time notice if it was `true`).
+- **Zen / zoom:** replaced **true-zen.nvim** with the zen module of **[snacks.nvim](https://github.com/folke/snacks.nvim)**. `<leader>bm` still maximizes the current buffer (`Snacks.zen.zoom()`); `<leader>bz` toggles zen mode (`Snacks.zen()`). Only the zen module is enabled. The flag is now `disable_plugins.snacks` (and optional `config.snacks`). `disable_plugins.truezen` is applied to `snacks` (one-time notice if it was `true`). `:TZFocus` (zoom) and `:TZAtaraxis` / `:TZNarrow` / `:TZMinimalist` (zen) still work as deprecated aliases, with a one-time notice.
 
 ### Removed
 

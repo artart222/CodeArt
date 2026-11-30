@@ -26,6 +26,8 @@ M.disable_plugins = {
 
 `mkdir = true` turns off the built-in autocmd that creates missing parent directories when you save a file (e.g. `:w new/dir/file.lua`). It replaced mkdir.nvim in 2.3, with the same flag and behavior.
 
+`snacks = true` turns off snacks.nvim, which since 2.3 provides zen mode (`<leader>bz`) and buffer zoom (`<leader>bm`) in place of true-zen.nvim. Only the zen module is enabled; other snacks modules stay off unless you set them in `config.snacks`. `disable_plugins.truezen` is read as `disable_plugins.snacks`.
+
 ## Plugin options (`M.config`)
 
 Most plugin setups **deep-merge** your table into CodeArt defaults (`vim.tbl_deep_extend("force", ...)`):

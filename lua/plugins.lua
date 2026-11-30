@@ -90,17 +90,60 @@ local plugins = {
   },
 
   {
-    "Pocco81/true-zen.nvim",
-    cmd = {
-      "TZFocus",
-      "TZAtaraxis",
-      "TZNarrow",
-      "TZMinimalist",
+    "folke/snacks.nvim",
+    -- Lazy-load on keymaps or the deprecated TZ* commands. Only the zen
+    -- module is enabled (zen mode + zoom); other snacks modules stay off.
+    lazy = true,
+    keys = {
+      {
+        "<leader>bm",
+        function()
+          require("snacks").zen.zoom()
+        end,
+        desc = "Maximize Current Buffer",
+      },
+      {
+        "<leader>bz",
+        function()
+          require("snacks").zen()
+        end,
+        desc = "Zen Mode",
+      },
     },
-    config = function()
-      require("plugins/true-zen")
+    init = function()
+      local function deprecate_tz(fn)
+        return function()
+          require("codeart.compat").notify_once(
+            "tz-commands-deprecated",
+            "CodeArt 2.3 replaced true-zen.nvim with snacks.nvim.\n"
+              .. ":TZFocus, :TZAtaraxis, :TZNarrow and :TZMinimalist are deprecated.\n"
+              .. "Use <leader>bm (zoom / maximize) or <leader>bz (zen mode) instead."
+          )
+          require("snacks")
+          fn()
+        end
+      end
+      vim.api.nvim_create_user_command(
+        "TZFocus",
+        deprecate_tz(function()
+          Snacks.zen.zoom()
+        end),
+        {}
+      )
+      for _, cmd in ipairs({ "TZAtaraxis", "TZNarrow", "TZMinimalist" }) do
+        vim.api.nvim_create_user_command(
+          cmd,
+          deprecate_tz(function()
+            Snacks.zen()
+          end),
+          {}
+        )
+      end
     end,
-    enabled = not disable_plugins.truezen,
+    config = function()
+      require("plugins.snacks")
+    end,
+    enabled = not disable_plugins.snacks,
   },
 
   {

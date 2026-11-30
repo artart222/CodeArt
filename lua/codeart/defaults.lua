@@ -51,7 +51,7 @@ M.disable_plugins = {
 
   better_escape = true,
 
-  truezen = false,
+  snacks = false, -- zen mode and buffer zoom (snacks.nvim)
   neo_tree = false,
   treesitter = false,
   nvim_colorizer = false,
