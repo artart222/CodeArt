@@ -38,3 +38,36 @@ powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\
 4. Install language tools as needed — see [LSP and Treesitter](lsp-treesitter.md)
 
 If icons look wrong, set your terminal font to a Nerd Font (e.g. JetBrains Mono Nerd Font).
+
+## Try CodeArt without replacing your config
+
+Neovim reads its config from `~/.config/$NVIM_APPNAME` (and keeps plugins, state and cache under the same name), so you can run CodeArt next to your current setup:
+
+```bash
+git clone https://github.com/artart222/CodeArt ~/.config/codeart
+NVIM_APPNAME=codeart nvim
+```
+
+On first start lazy.nvim installs the plugins. Run `:Lazy sync`, then restart. The requirements above still apply; the installer scripts are not needed for this, but you have to install Neovim, `tree-sitter-cli`, ripgrep, fd and a Nerd Font yourself.
+
+To make it permanent, add an alias such as `alias codeart='NVIM_APPNAME=codeart nvim'` to your shell config. On Windows (PowerShell), clone to `$HOME\AppData\Local\codeart` and run `$env:NVIM_APPNAME = "codeart"; nvim`.
+
+## Update
+
+Run `:CodeArtUpdate` inside Neovim. It updates CodeArt and its plugins (`git pull --ff-only` + `:Lazy sync`), not Neovim itself. See [Update](update.md).
+
+## Uninstall
+
+CodeArt has no uninstaller. Remove the config folder and the folders Neovim created for it:
+
+```bash
+# Linux and macOS (default install in ~/.config/nvim)
+rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
+```
+
+```powershell
+# Windows
+Remove-Item -Recurse -Force $HOME\AppData\Local\nvim, $HOME\AppData\Local\nvim-data
+```
+
+For an `NVIM_APPNAME=codeart` install, replace `nvim` with `codeart` in those paths. Back up `codeart_settings.lua` first if you want to keep your settings. Tools the installer scripts added (Neovim, ripgrep, fd, fonts, ...) are left in place; remove them with your package manager if you no longer need them.

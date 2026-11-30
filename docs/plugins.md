@@ -1,0 +1,98 @@
+# Plugins
+
+CodeArt's plugins are declared in `lua/plugins.lua`, managed by [lazy.nvim](https://github.com/folke/lazy.nvim), and lazy-loaded where possible. Their versions are pinned in `lazy-lock.json`. Each one can be turned off with the flag in the last column (set it to `true` under `M.disable_plugins`; see [Configuration](configuration.md#mdisable_plugins)).
+
+## UI
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [dashboard-nvim](https://github.com/nvimdev/dashboard-nvim) | Start screen | `dashboard` |
+| [neo-tree.nvim](https://github.com/nvim-neo-tree/neo-tree.nvim) | File tree | `neo_tree` |
+| [bufferline.nvim](https://github.com/akinsho/bufferline.nvim) | Buffer tabs | `nvim_bufferline` |
+| [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) | Status line | `lualine` |
+| [which-key.nvim](https://github.com/folke/which-key.nvim) | Key map hints | `which_key` |
+| [indent-blankline.nvim](https://github.com/lukas-reineke/indent-blankline.nvim) | Indent guides | `indent_blankline` |
+| [nvim-scrollview](https://github.com/dstein64/nvim-scrollview) | Scrollbar | `scrollview` |
+| [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) | File icons | `nvim_web_devicons` |
+| [nvim-colorizer.lua](https://github.com/NvChad/nvim-colorizer.lua) | Color code previews | `nvim_colorizer` |
+| [snacks.nvim](https://github.com/folke/snacks.nvim) | Zen mode, buffer zoom, optional smooth scrolling | `snacks` (scrolling: `smooth_scroll`, off by default) |
+| [todo-comments.nvim](https://github.com/folke/todo-comments.nvim) | Highlight and list TODO comments | `todo_comments` |
+
+## Finding things
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) | Fuzzy finder | `telescope` |
+| [telescope-fzf-native.nvim](https://github.com/nvim-telescope/telescope-fzf-native.nvim) | Faster sorting for Telescope | `telescope_fzf_native` |
+| [telescope_find_directories](https://github.com/artart222/telescope_find_directories) | Find directories (`<leader>fd`) | `telescope_find_directories` |
+
+## LSP, completion, formatting
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | Server configurations | `nvim_lspconfig` |
+| [mason.nvim](https://github.com/mason-org/mason.nvim) | Installs servers, formatters, linters, debuggers | `mason` |
+| [mason-lspconfig.nvim](https://github.com/mason-org/mason-lspconfig.nvim) | `:LspInstall`, enables installed servers | `mason_lspconfig` |
+| [blink.cmp](https://github.com/saghen/blink.cmp) | Completion and signature help | `blink_cmp` |
+| [LuaSnip](https://github.com/L3MON4D3/LuaSnip) | Snippet engine | `luasnip` |
+| [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) | Snippet collection | `friendly_snippets` |
+| [lspsaga.nvim](https://github.com/nvimdev/lspsaga.nvim) | LSP UI (code actions, hover, rename) | `lspsaga` |
+| [outline.nvim](https://github.com/hedyhli/outline.nvim) | Symbol outline | `outline` |
+| [trouble.nvim](https://github.com/folke/trouble.nvim) | Diagnostics list | `trouble` |
+| [conform.nvim](https://github.com/stevearc/conform.nvim) | Formatting | `conform` |
+| [nvim-lint](https://github.com/mfussenegger/nvim-lint) | Linting | `lint` |
+| [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main`) | Syntax highlighting and indent | `treesitter` |
+
+## Editing
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [ts-comments.nvim](https://github.com/folke/ts-comments.nvim) | Treesitter-aware comment strings | `ts_comments` |
+| [nvim-surround](https://github.com/kylechui/nvim-surround) | Add, change and delete surroundings | `surround` |
+| [nvim-autopairs](https://github.com/windwp/nvim-autopairs) | Auto-close brackets and quotes | `autopairs` |
+| [nvim-ts-autotag](https://github.com/windwp/nvim-ts-autotag) | Auto-close and rename HTML/JSX tags | `nvim_ts_autotag` |
+| [vim-matchup](https://github.com/andymass/vim-matchup) | Better `%` matching | `vim_matchup` |
+| [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | Leave insert mode with a two-key sequence such as `jk` (the plugin's defaults; off in CodeArt by default) | `better_escape` |
+
+## Git and terminal
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) | Git signs, hunks, blame | `gitsigns` |
+| [vim-fugitive](https://github.com/tpope/vim-fugitive) | Git commands | `fugitive` |
+| [toggleterm.nvim](https://github.com/akinsho/toggleterm.nvim) | Terminal windows | `toggleterm` |
+
+## Debugging
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [nvim-dap](https://github.com/mfussenegger/nvim-dap) | Debug Adapter Protocol client | `nvim_dap` |
+| [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | Debugger UI | `nvim_dap_ui` |
+| [mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim) | Install debug adapters with Mason | `mason_nvim_dap` |
+
+## Themes
+
+| Plugin | Colorscheme names | Flag |
+|--------|-------------------|------|
+| [nvim-enfocado](https://github.com/artart222/nvim-enfocado) | `enfocado` (default) | `nvim_enfocado` |
+| [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) | `tokyonight`, `tokyonight-night`, `-storm`, `-moon`, `-day` | `tokyonight` |
+| [vim-nightfly-guicolors](https://github.com/bluz71/vim-nightfly-guicolors) | `nightfly` | `nightfly` |
+| [vim-moonfly-colors](https://github.com/bluz71/vim-moonfly-colors) | `moonfly` | `moonfly` |
+| [nordic.nvim](https://github.com/AlexvZyl/nordic.nvim) | `nordic` (`nord` still works) | `nordic` |
+| [onedark.nvim](https://github.com/navarasu/onedark.nvim) | `onedark` | `onedark` |
+| [catppuccin](https://github.com/catppuccin/nvim) | `catppuccin` and its flavors (off by default) | `catppuccin` |
+
+`M.additional_plugins` adds [vscode.nvim](https://github.com/Mofiqul/vscode.nvim) (`colorscheme vscode`) by default; set it to `{}` to drop it.
+
+## Libraries
+
+[plenary.nvim](https://github.com/nvim-lua/plenary.nvim) (flag `plenary`), [nui.nvim](https://github.com/MunifTanjim/nui.nvim) (for neo-tree) and [nvim-nio](https://github.com/nvim-neotest/nvim-nio) (for nvim-dap-ui) are installed as dependencies.
+
+## Built in (no plugin)
+
+| Feature | Flag |
+|---------|------|
+| Comment keymaps `gco`, `gcO`, `gcA`, block comments `gb`/`gbc`, `<leader>/` (on top of Neovim's `gc`/`gcc`) | `comment` |
+| Create missing parent directories on save | `mkdir` |
+| End-of-line hint for the active LSP parameter | `signature_hint` |
+| Edge-aware split resizing (`<C-arrows>`) | `resize` |

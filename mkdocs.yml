@@ -1,0 +1,71 @@
+site_name: CodeArt
+site_description: A fast, batteries-included Neovim configuration written in Lua.
+site_url: https://artart222.github.io/CodeArt/
+repo_url: https://github.com/artart222/CodeArt
+repo_name: artart222/CodeArt
+edit_uri: edit/main/docs/
+copyright: CodeArt is released under the GPL-3.0 license.
+
+docs_dir: docs
+# docs/README.md is the GitHub wiki's home page (scripts/sync-wiki.sh);
+# announcements/ holds drafts that are not part of the site.
+exclude_docs: |
+  README.md
+  announcements/
+  requirements.txt
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: green
+      accent: light green
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: green
+      accent: light green
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: installation.md
+      - Update: update.md
+      - Migrating to 2.2 / 2.3: migration.md
+  - Using CodeArt:
+      - Configuration: configuration.md
+      - Key maps: keymaps.md
+      - LSP and Treesitter: lsp-treesitter.md
+      - Plugins: plugins.md
+  - Help:
+      - Troubleshooting and FAQ: troubleshooting.md
+      - Contributing and support: contributing.md

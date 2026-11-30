@@ -6,7 +6,7 @@
   <a href="#update">⬆️📅 How to update CodeArt</a>
   <a href="#configuration">:gear: Configuration</a>
   <a href="#features">:sparkles: Important features</a>
-  <a href="docs/README.md">:book: Docs</a>
+  <a href="https://artart222.github.io/CodeArt/">:book: Docs</a>
   <a href="#support">:heart: Support</a>
 </h3>
 
@@ -36,6 +36,10 @@
 
 <p align="center">
   <img src="docs/assets/demo.gif" alt="CodeArt demo: dashboard, Telescope file search, neo-tree, LSP completion with signature help and the parameter hint, theme picker, zen mode" width="900">
+</p>
+
+<p align="center">
+  :book: <b>Documentation: <a href="https://artart222.github.io/CodeArt/">artart222.github.io/CodeArt</a></b>
 </p>
 
 <a id="installation"></a>
