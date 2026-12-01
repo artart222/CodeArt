@@ -37,6 +37,23 @@ vim.diagnostic.config({
   virtual_text = false,
 })
 
+-- Language packs: server defaults, then enable pack servers that are on PATH
+-- but not from Mason (mason-lspconfig enables the Mason ones). config.lsp
+-- below runs afterwards, so vim.lsp.config/vim.lsp.enable there win.
+local packs = require("codeart.languages").get_tools()
+for server, cfg in pairs(packs.lsp_config) do
+  vim.lsp.config(server, cfg)
+end
+for _, server in ipairs(packs.lsp) do
+  local ok, cfg = pcall(function()
+    return vim.lsp.config[server]
+  end)
+  local cmd = ok and type(cfg) == "table" and cfg.cmd or nil
+  if type(cmd) == "table" and type(cmd[1]) == "string" and vim.fn.executable(cmd[1]) == 1 then
+    vim.lsp.enable(server)
+  end
+end
+
 if require("user_settings").config.lsp ~= nil then
   require("user_settings").config.lsp()
 end

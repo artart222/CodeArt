@@ -3,6 +3,12 @@ if not lint then
   return
 end
 
+-- Linters from the active language packs first, then user_settings.config.lint.
+local packs = require("codeart.languages").get_tools()
+if next(packs.linters_by_ft) then
+  lint.linters_by_ft = vim.tbl_deep_extend("force", lint.linters_by_ft or {}, packs.linters_by_ft)
+end
+
 local config = require("user_settings").config
 if config.lint then
   if config.lint.linters_by_ft and next(config.lint.linters_by_ft) then

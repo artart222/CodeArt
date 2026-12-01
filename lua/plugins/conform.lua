@@ -4,15 +4,20 @@ if not conform then
   return
 end
 
--- Opt-in only (no default formatters / format_on_save). Configure via user_settings.config.conform.
+-- Formatters come from the active language packs (lua/codeart/languages/);
+-- user_settings.config.conform is merged over them (a filetype's list there
+-- replaces the pack's list).
+local packs = require("codeart.languages").get_tools()
 local conform_config = {
-  formatters_by_ft = {},
-  formatters = {},
+  formatters_by_ft = vim.deepcopy(packs.formatters_by_ft),
+  formatters = vim.deepcopy(packs.formatters),
 }
 
 local config = require("user_settings").config
+local user_fts = {}
 if config.conform then
   conform_config = vim.tbl_deep_extend("force", conform_config, config.conform)
+  user_fts = config.conform.formatters_by_ft or {}
 end
 
 conform.setup(conform_config)
@@ -26,7 +31,8 @@ vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("CodeArtConformDeps", { clear = true }),
   callback = function(args)
     local formatters = conform_config.formatters_by_ft[args.match]
-    if not formatters then
+    -- Pack formatters are installed by Mason (:CodeArtLanguages shows them).
+    if not formatters or not user_fts[args.match] then
       return
     end
     for _, formatter in ipairs(formatters) do
