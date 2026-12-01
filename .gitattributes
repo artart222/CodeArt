@@ -1,0 +1,4 @@
+# lazy.nvim writes lazy-lock.json with LF. On Windows with core.autocrlf=true a
+# CRLF checkout made git report it as modified right after a fresh install,
+# and :CodeArtUpdate stops on local changes to tracked files.
+lazy-lock.json text eol=lf
