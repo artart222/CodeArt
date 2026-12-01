@@ -2,6 +2,45 @@
 
 ## [Unreleased]
 
+### BREAKING
+
+- **Modules moved under `lua/codeart/`:** CodeArt's top-level Lua modules were renamed so their generic names can't clash with other plugins. The old names are removed (no forwarding modules). Only code that `require`s them by the old name is affected, for example `require("utils").wk_add` in `codeart_settings.lua` or in your own language pack. Use the new names below; until then the load error names the module to use and CodeArt starts with its defaults. `:CodeArtMigrateSettings` rewrites the old names when it copies an edited 2.1 `lua/user_settings.lua`. See [Migrating](docs/migration.md#25-modules-moved-under-luacodeart-breaking).
+
+| Old `require` | New `require` | File |
+| --- | --- | --- |
+| `user_settings` | `codeart.settings` | merged settings (`lua/codeart/settings.lua`) |
+| `utils` | `codeart.utils` | `lua/utils.lua` → `lua/codeart/utils.lua` |
+| `settings` | `codeart.options` | `lua/settings.lua` → `lua/codeart/options.lua` |
+| `maps` | `codeart.maps` | `lua/maps.lua` → `lua/codeart/maps.lua` |
+| `theme` | `codeart.theme` | `lua/theme.lua` → `lua/codeart/theme.lua` |
+| `plugins` | `codeart.plugins` | `lua/plugins.lua` → `lua/codeart/plugins.lua` |
+| `plugins.<name>` | `codeart.plugins.<name>` | `lua/plugins/` → `lua/codeart/plugins/` |
+
+The legacy `lua/user_settings.lua` stays in the repo unchanged (input of `:CodeArtMigrateSettings`) until v3.0; it is no longer a module.
+
+### Added
+
+- **`:CodeArtSetup` wizard** (`lua/codeart/setup/`): asks for your languages, theme (previewed live in the Telescope or snacks picker; cancelling restores the old one), picker, file tree, optional plugins and format on save, shows the resulting `codeart_settings.lua` and writes it only after you confirm. An existing file is backed up to `codeart_settings.lua.bak` and only the changed keys are edited, in place, with Neovim's Lua parser: comments, functions and your own keys stay. Values it cannot edit in place go into a marked `CodeArtSetup` block that the file's `return` merges. It never runs by itself; the dashboard shows a hint while the settings file is missing or still the example. See [Setup wizard](docs/setup.md).
+- **`config.colorscheme`:** the theme to apply after `config.other_configs` (set by `:CodeArtSetup`). Unset keeps the 2.4 behaviour.
+- **`:CodeArtUpdate` updates everything** (`lua/codeart/update.lua`): after the fast-forward it installs the plugin versions pinned in `lazy-lock.json` (`:Lazy restore`, so the lockfile is not rewritten), upgrades the installed Mason packages and runs `:TSUpdate`, then shows one summary: old and new version, the commits pulled in, the breaking changes listed in this changelog, changed plugins, updated Mason tools, parsers and any step that failed.
+- **`:CodeArtUpdate check`** fetches and reports what an update would bring and what would stop it, without changing anything.
+- **`:checkhealth codeart`:**
+  - wrong value types in `codeart_settings.lua` (for example `languages = "python"` or `config.resize.step_h = "3"`), one error per setting
+  - a "Runtimes for your language packs" section that checks only what your packs need (Node.js/npm, Python, Go, cargo, Java 21+, dotnet) and names the packs that need each one
+  - "Clipboard" (the provider Neovim found; OSC 52 over SSH) and "Icons (Nerd Font)" sections
+  - install commands for your system (Homebrew, apt, pacman, dnf, zypper, apk or winget) next to every missing program (`lua/codeart/install_hints.lua`)
+  - tools skipped because a runtime is missing are summed up in one warning, and the Neovim section notes development builds and how to upgrade
+- **Tests** for the wizard (writing, cancelling at each question, preserving your own keys, the block fallback), the update flow (in temporary git repos, no network) and the new health checks: 75 settings tests in total.
+
+### Changed
+
+- **`:CodeArtUpdate` stops on local changes:** if tracked files have local changes, it now stops before updating, lists the files and explains the options, instead of stashing them and putting them back. The 2.3 behaviour is still there as **`:CodeArtUpdate stash`**. A changed `lazy-lock.json` gets a note that it usually comes from `:Lazy update` and can be restored.
+- **`:CodeArtUpdate` no longer runs `:Lazy sync`**, which updated plugins past the tested versions and left `lazy-lock.json` modified; it installs the pinned versions instead.
+
+### Documentation
+
+- New **Setup wizard** page (English and Persian), a Persian **troubleshooting** page, the new update flow on the Update pages, the health checks on the Troubleshooting page, a 2.5 section on the Migrating page, and a **Quick start** in the README (clone, `:CodeArtSetup`, start coding).
+
 ## [2.4.0] - 2026-12-01
 
 ### Added
