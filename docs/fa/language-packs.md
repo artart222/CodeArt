@@ -1,0 +1,124 @@
+# بسته‌های زبان
+
+هر بستهٔ زبان (language pack) با یک خط همهٔ چیزهایی را که یک زبان لازم دارد روشن می‌کند: سرور زبان (LSP)، قالب‌بند (formatter)، lint، پارسرهای treesitter و دیباگر. CodeArt ابزارها را با [Mason](https://github.com/mason-org/mason.nvim) در پس‌زمینه نصب می‌کند؛ پس کافی است کلون کنید، زبان‌هایتان را انتخاب کنید و کدنویسی را شروع کنید.
+
+```lua
+-- codeart_settings.lua (با :CodeArtConfig باز می‌شود)
+local M = {}
+
+M.languages = { "python", "web", "lua" }
+
+return M
+```
+
+Neovim را دوباره باز کنید. ابزارها و پارسرهای ناموجود چند لحظه بعد از شروع در پس‌زمینه نصب می‌شوند و وقتی کار تمام شد پیامی می‌بینید. پیشرفت نصب را در `:Mason` ببینید.
+
+- **پیش‌فرض:** `{ "lua" }`. ابزارهای این بسته (lua-language-server و stylua) به Node.js یا Python نیاز ندارند و هر کاربر CodeArt دست‌کم همین پیکربندی را با Lua ویرایش می‌کند.
+- مقدار `languages` جای فهرست پیش‌فرض را می‌گیرد؛ اگر Lua را هم می‌خواهید، `"lua"` را به فهرست خودتان اضافه کنید.
+- با `languages = {}` همهٔ بسته‌ها خاموش می‌شوند و CodeArt مثل نسخهٔ 2.3 رفتار می‌کند.
+- برای نام‌های ناشناخته بعد از شروع یک هشدار می‌بینید که برای غلط‌های تایپی پیشنهاد هم می‌دهد (`"pyhton"` ← `"python"`). نام‌های دیگر هم کار می‌کنند: `"c"`، `"typescript"`، `"sh"`، `"yml"` و ... (جدول «نام‌های دیگر» در پایین همین صفحه).
+
+## بسته‌های همراه CodeArt
+
+| بسته | سرور زبان | قالب‌بند | lint | دیباگر | پیش‌نیاز روی PATH |
+|------|-----------|----------|------|--------|-------------------|
+| `lua` | lua_ls | stylua ¹ | lua_ls | local-lua-debugger | برای دیباگ: Node.js و luajit (یا lua 5.1 تا 5.4) |
+| `python` | basedpyright و ruff | ruff format | ruff (سرور) | debugpy | Python |
+| `web` | vtsls، html، cssls، jsonls، eslint | prettier ² | eslint (سرور) | js-debug (Node.js) | Node.js / npm |
+| `go` | gopls | goimports و gofumpt | gopls | delve | Go |
+| `rust` | rust_analyzer | rustfmt ³ | rust-analyzer | codelldb | cargo (rustup) |
+| `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
+| `java` | jdtls | jdtls | jdtls | java-debug (از طریق jdtls) | Java 21 به بالا و Python برای اجرای jdtls |
+| `bash` | bashls | shfmt | shellcheck (از طریق bashls) | bash-debug-adapter | Node.js / npm |
+| `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm برای lint |
+| `yaml` | yamlls | yamlls | yamlls (schema) | – | Node.js / npm |
+| `toml` | taplo | taplo | taplo | – | – |
+| `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
+| `csharp` | roslyn_ls | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet) |
+
+1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
+2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
+3. rustfmt همراه rustup نصب می‌شود، نه با Mason.
+4. فقط در پروژه‌هایی که فایل `.clang-format` دارند؛ جاهای دیگر clangd قالب‌بندی می‌کند.
+
+هر بسته پارسرهای treesitter زبان خودش را هم نصب می‌کند. پارسرهای `lua`، `markdown`، `vim`، `vimdoc`، `query` و `c` همراه خود Neovim هستند و دانلود نمی‌شوند.
+
+اگر برنامهٔ ستون آخر نصب نباشد، ابزارهای وابسته به آن نصب نمی‌شوند و یک پیام نام آن برنامه را می‌گوید. آن را نصب کنید و `:CodeArtLanguages install` را اجرا کنید.
+
+### نام‌های دیگر
+
+| می‌نویسید | بسته |
+|-----------|------|
+| `c`، `c++`، `cxx`، `objc` | `cpp` |
+| `c#`، `cs`، `dotnet` | `csharp` |
+| `dockerfile`، `compose` | `docker` |
+| `golang` | `go` |
+| `md` | `markdown` |
+| `py`، `python3` | `python` |
+| `luajit` | `lua` |
+| `rs` | `rust` |
+| `sh`، `shell`، `zsh` | `bash` |
+| `javascript`، `js`، `typescript`، `ts`، `html`، `css`، `json`، `node` | `web` |
+| `yml` | `yaml` |
+
+## دستور :CodeArtLanguages
+
+`:CodeArtLanguages` بسته‌های فعال و وضعیت ابزارها (✓ نصب‌شده، ✗ نصب‌نشده، – پیش‌نیاز روی PATH نیست) و پارسرهای هر بسته را نشان می‌دهد. `:CodeArtLanguages install` هر چه را کم است همان لحظه نصب می‌کند. بخش «Language packs» در `:checkhealth codeart` هم همین اطلاعات را دارد.
+
+اگر می‌خواهید فقط با دستور خودتان نصب شود:
+
+```lua
+M.config = {
+  language_packs = {
+    auto_install = false,
+  },
+}
+```
+
+نصب پس‌زمینه فقط وقتی Neovim رابط کاربری دارد اجرا می‌شود؛ در اجرای headless و اسکریپت‌ها (مثل CI) هیچ چیزی نصب نمی‌شود.
+
+## تنظیمات شما اولویت دارند
+
+بسته‌ها یک لایهٔ پایه‌اند و هر چه خودتان تنظیم کنید روی آن‌ها اعمال می‌شود:
+
+- `config.conform.formatters_by_ft`: برای هر filetype که بنویسید، جای قالب‌بندهای بسته را می‌گیرد.
+- `config.lint.linters_by_ft`: همین قاعده برای lintها.
+- `config.lsp`: بعد از تنظیمات پیش‌فرض بسته‌ها اجرا می‌شود؛ پس `vim.lsp.config(...)` شما برنده است و `vim.lsp.enable("ruff", false)` یک سرور بسته را خاموش می‌کند.
+- پیکربندی‌های اجرای دیباگر: بسته فقط برای filetypeهایی پیکربندی اضافه می‌کند که هنوز پیکربندی ندارند.
+
+```lua
+M.languages = { "python", "web" }
+
+M.config = {
+  conform = {
+    formatters_by_ft = {
+      python = { "black" }, -- به جای ruff format
+    },
+  },
+}
+```
+
+## بسته‌های خودتان
+
+یک فایل در پوشهٔ `languages` کنار `codeart_settings.lua` بگذارید (مثلاً `~/.config/nvim/languages/zig.lua`). نام فایل همان نام بسته است. این پوشه هم مثل `codeart_settings.lua` از دید git نادیده گرفته می‌شود و `:CodeArtUpdate` به آن دست نمی‌زند.
+
+```lua
+-- ~/.config/nvim/languages/zig.lua
+return {
+  description = "Zig",
+  filetypes = { "zig" },
+  lsp = { "zls" },
+  formatters_by_ft = { zig = { "zigfmt" } },
+  treesitter = { "zig" },
+  mason = { "zls" },
+}
+```
+
+```lua
+-- codeart_settings.lua
+M.languages = { "zig", "lua" }
+```
+
+فایلی هم‌نام یکی از بسته‌های همراه (مثلاً `languages/python.lua`) جای آن بسته را می‌گیرد. بستهٔ اصلی را از `lua/codeart/languages/` کپی کنید و هر چه لازم است تغییر دهید.
+
+همهٔ بسته‌ها هنگام شروع بررسی می‌شوند. بسته‌ای که بارگذاری نشود یا فیلد نادرست داشته باشد کنار گذاشته می‌شود (یا بستهٔ همراه به جای آن استفاده می‌شود) و یک هشدار مشکلات را فهرست می‌کند. فهرست کامل فیلدها در [نسخهٔ انگلیسی همین صفحه](https://artart222.github.io/CodeArt/language-packs/#pack-fields) آمده است.

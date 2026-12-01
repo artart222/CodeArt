@@ -1,0 +1,34 @@
+# دیباگ
+
+CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) دیباگ می‌کند. هر دو اولین بار که کلید دیباگ را بزنید بارگذاری می‌شوند، پس هزینه‌ای برای زمان شروع ندارند. دیباگرها از [بسته‌های زبان](language-packs.md) می‌آیند: بستهٔ یک زبان را روشن کنید تا دیباگر آن نصب و تنظیم شود.
+
+## شروع سریع
+
+1. فایلی از زبانی باز کنید که بسته‌اش روشن است (مثلاً یک فایل Python با `languages = { "python" }`).
+2. مکان‌نما را روی یک خط ببرید و `<F9>` (یا `<leader>dbt`) را بزنید تا breakpoint گذاشته شود.
+3. `<F5>` (یا `<leader>dc`) را بزنید و یک پیکربندی اجرا را انتخاب کنید.
+4. با `<F10>` (step over)، `<F11>` (step into) و `<S-F11>` (step out) قدم بزنید. `<leader>du` رابط DAP را باز می‌کند و `<leader>de` عبارت زیر مکان‌نما یا متن انتخاب‌شده را ارزیابی می‌کند.
+5. `<leader>dt` جلسه را متوقف می‌کند و `<leader>dl` آخرین پیکربندی را دوباره اجرا می‌کند.
+
+همهٔ کلیدهای دیباگ در صفحهٔ [کلیدهای میانبر](keymaps.md) هستند.
+
+## برای هر زبان
+
+| بسته | دیباگر | پیکربندی‌های اجرا |
+|------|--------|-------------------|
+| `python` | debugpy | اجرای فایل؛ اجرای فایل با آرگومان. اگر `$VIRTUAL_ENV`، `$CONDA_PREFIX`، `./.venv` یا `./venv` باشد از همان استفاده می‌کند |
+| `web` | js-debug (`pwa-node`) | اجرای فایل با Node.js؛ اتصال به یک پروسهٔ Node.js |
+| `lua` | local-lua-debugger | اجرای فایل Lua با luajit (یا lua) |
+| `go` | delve | دیباگ پکیج؛ دیباگ فایل؛ دیباگ تست‌ها |
+| `rust` | codelldb | مسیر برنامه را می‌پرسد (`target/debug/...`)؛ اول `cargo build` بزنید |
+| `cpp` | codelldb | مسیر برنامه را می‌پرسد؛ با `-g` کامپایل کنید |
+| `java` | java-debug از طریق jdtls | اجرای کلاس main؛ اول یک فایل `.java` باز کنید تا jdtls اجرا شود |
+| `bash` | bash-debug-adapter | اجرای فایل (با mason-nvim-dap) |
+| `csharp` | netcoredbg | مسیر `.dll` را می‌پرسد (با mason-nvim-dap)؛ اول `dotnet build` بزنید |
+
+پیکربندی‌هایی که خودتان برای یک filetype تعریف کنید (در `config.other_configs` یا فایل `.vscode/launch.json` پروژه) حفظ می‌شوند و بسته‌ها هیچ‌وقت آن‌ها را عوض نمی‌کنند.
+
+## رفع مشکل
+
+- **«Debug adapter didn't respond»**: دیباگر نصب نیست یا اجرا نشد. با `:CodeArtLanguages` ببینید چه چیزی کم است.
+- **macOS اجازه می‌خواهد یا codelldb هنگام اجرا گیر می‌کند**: در System Settings ← Privacy & Security ← Developer Tools به ترمینال‌تان اجازه بدهید، یا یک بار `sudo DevToolsSecurity -enable` را اجرا کنید.
