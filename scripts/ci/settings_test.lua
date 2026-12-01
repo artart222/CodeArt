@@ -1100,6 +1100,108 @@ test(":checkhealth codeart reports a broken file and a pending migration", funct
   check(r2.health:find("move to codeart_settings%.lua is pending"), "pending migration not reported\n" .. r2.health)
 end)
 
+test(":checkhealth codeart reports wrong setting types", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    [[return {
+  languages = "python",
+  disable_plugins = { lspsaga = "yes" },
+  config = {
+    picker = 1,
+    other_configs = "colorscheme x",
+    resize = { step_h = "3" },
+    telescope = true,
+    statusline_hide = { "lazy", 3 },
+  },
+}
+]]
+  )
+  local r = boot(box, HEALTH_PROBE)
+  local h = r.health
+  for _, want in ipairs({
+    "`languages` should be a table %(got string%)",
+    "`disable_plugins%.lspsaga` should be a boolean %(got string%)",
+    "`config%.picker` should be a string %(got number%)",
+    "`config%.other_configs` should be a function %(got string%)",
+    "`config%.resize%.step_h` should be a number %(got string%)",
+    "`config%.telescope` should be a table %(got boolean%)",
+    "`config%.statusline_hide%[2%]` should be a string %(got number%)",
+  }) do
+    check(h:find(want), "missing in health: " .. want .. "\n" .. h)
+  end
+  check(not h:find("Every setting has the right type", 1, true), "reported OK despite wrong types")
+end)
+
+test(":checkhealth codeart: sections for runtimes, clipboard and Nerd Font", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "lua" } }\n')
+  local r = boot(box, HEALTH_PROBE)
+  local h = r.health
+  for _, want in ipairs({
+    "Runtimes for your language packs",
+    "Every setting has the right type",
+    "used by: lua",
+    "Clipboard",
+    "Icons %(Nerd Font%)",
+    "Install hints below are for ",
+    "ripgrep",
+    "fd",
+    "tree%-sitter",
+  }) do
+    check(h:find(want), "missing in health: " .. want .. "\n" .. h)
+  end
+  -- Runtimes only for enabled packs: the lua pack needs Node.js, not Go or Java.
+  check(not h:find("used by: go", 1, true) and not h:find("java", 1, true), "runtime of a disabled pack\n" .. h)
+  local box2 = new_box()
+  write(box2.user_file, "return { languages = {} }\n")
+  local h2 = boot(box2, HEALTH_PROBE).health
+  check(h2:find("need no extra runtime", 1, true), "no-runtime message missing\n" .. h2)
+end)
+
+test("health: install hints per OS and package manager", function()
+  local hints = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "install_hints.lua"))
+  local function pm(os, bins)
+    return hints.package_manager({
+      os = os,
+      executable = function(b)
+        return vim.tbl_contains(bins or {}, b)
+      end,
+    })
+  end
+  eq(pm("Darwin"), "brew", "macOS")
+  eq(pm("Windows_NT"), "winget", "Windows")
+  eq(pm("Linux", { "apt-get" }), "apt", "Debian")
+  eq(pm("Linux", { "pacman" }), "pacman", "Arch")
+  eq(pm("Linux", { "dnf" }), "dnf", "Fedora")
+  eq(pm("Linux", {}), nil, "unknown Linux")
+  eq(hints.command("rg", "brew"), "brew install ripgrep", "brew rg")
+  eq(hints.command("fd", "apt"), "sudo apt install fd-find", "apt fd")
+  eq(hints.command("cc", "pacman"), "sudo pacman -S base-devel", "pacman cc")
+  eq(hints.command("git", "winget"), "winget install --id Git.Git -e", "winget git")
+  eq(hints.command("cc", "brew"), "xcode-select --install", "brew cc")
+  eq(hints.command("tree-sitter", "apt"), "cargo install --locked tree-sitter-cli", "fallback command")
+  eq(hints.command("java", "apt"), "sudo apt install openjdk-21-jdk", "java")
+  eq(hints.command("nope", "apt"), nil, "unknown tool")
+  check(hints.advice("nerd_font", "apt"):match("^Download one from"), "prose advice")
+  check(hints.advice("go", "dnf") == "Install: sudo dnf install golang", "command advice")
+  for need, tool in pairs(hints.runtime_tool) do
+    check(hints.packages[tool], "no install hint for runtime " .. need)
+  end
+  -- Every program a built-in pack needs has an install hint.
+  local languages = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", "init.lua"))
+  for _, name in ipairs(languages.builtin) do
+    local pack = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", name .. ".lua"))
+    for _, entry in ipairs(pack.mason or {}) do
+      if type(entry) == "table" and entry.needs then
+        for _, prog in ipairs(type(entry.needs) == "string" and { entry.needs } or entry.needs) do
+          check(hints.runtime_tool[prog], name .. " pack needs " .. prog .. ", which has no install hint")
+        end
+      end
+    end
+  end
+end)
+
 ------------------------------------------------------------------------------
 -- :CodeArtUpdate
 ------------------------------------------------------------------------------

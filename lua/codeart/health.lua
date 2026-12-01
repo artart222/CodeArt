@@ -35,11 +35,15 @@ local function check_neovim()
   local need = utils.minimum_version_needed:gsub("^nvim%-", "")
   if utils.has_minimum_version() then
     health.ok(string.format("Neovim %s (CodeArt needs %s or newer)", have, need))
+    if v.prerelease then
+      health.info("This is a development build of Neovim; CodeArt is tested on stable releases and nightly")
+    end
   else
-    health.error(
-      string.format("Neovim %s is too old (CodeArt needs %s or newer)", have, need),
-      { "Upgrade Neovim with your OS package manager or from https://github.com/neovim/neovim/releases" }
-    )
+    local hint = require("codeart.install_hints").advice("neovim")
+    health.error(string.format("Neovim %s is too old (CodeArt needs %s or newer)", have, need), {
+      "Upgrade Neovim with your OS package manager or from https://github.com/neovim/neovim/releases",
+      hint,
+    })
   end
 end
 
@@ -137,6 +141,14 @@ local function check_settings()
         health.warn(issue.message)
       end
     end
+    local wrong = schema.types(user)
+    if #wrong == 0 then
+      health.ok("Every setting has the right type")
+    else
+      for _, issue in ipairs(wrong) do
+        health.error(issue.message, { "Fix it in " .. short(uc.user_file) .. " (see the configuration docs)" })
+      end
+    end
     local old_names = {}
     for section, names in pairs(schema.compat) do
       local tbl = user[section]
@@ -174,36 +186,51 @@ local function check_picker()
   end
 end
 
+local hints = require("codeart.install_hints")
+
+---Advice list for a missing tool: why it is needed, then how to install it.
+local function advice(why, tool)
+  local list = { why }
+  local cmd = hints.advice(tool)
+  if cmd then
+    list[#list + 1] = cmd
+  end
+  return list
+end
+
 local function check_tools()
   health.start("External tools")
+  local pm = hints.package_manager()
+  health.info("Install hints below are for " .. (pm or "your OS (no known package manager found)"))
 
   local git = first_line({ "git", "--version" })
   if git then
     health.ok(git)
   else
-    health.error("git not found", { "lazy.nvim, :CodeArtUpdate and gitsigns/fugitive need git on PATH" })
-  end
-
-  if fn.executable("rg") == 1 then
-    health.ok("ripgrep (rg) found")
-  else
-    health.warn("ripgrep (rg) not found", { "Telescope live grep and TODO search need it: install ripgrep" })
-  end
-
-  local fd = first_executable({ "fd", "fdfind" })
-  if fd then
-    health.ok(fd .. " found")
-  else
-    health.warn("fd not found", { "Telescope find_files falls back to a slower finder: install fd (fd-find)" })
+    health.error("git not found", advice("lazy.nvim, :CodeArtUpdate and gitsigns/fugitive need git on PATH", "git"))
   end
 
   local cc = first_executable({ "cc", "gcc", "clang", "zig", "cl" })
   if cc then
     health.ok("C compiler found (" .. cc .. ")")
   else
-    health.warn("No C compiler found (cc, gcc, clang, zig)", {
-      "Treesitter parsers and telescope-fzf-native are compiled: install a C toolchain",
-    })
+    health.warn(
+      "No C compiler found (cc, gcc, clang, zig)",
+      advice("Treesitter parsers and telescope-fzf-native are compiled: install a C toolchain", "cc")
+    )
+  end
+
+  if fn.executable("rg") == 1 then
+    health.ok("ripgrep (rg) found")
+  else
+    health.warn("ripgrep (rg) not found", advice("Live grep and TODO search need it", "rg"))
+  end
+
+  local fd = first_executable({ "fd", "fdfind" })
+  if fd then
+    health.ok(fd .. " found")
+  else
+    health.warn("fd not found", advice("Finding files falls back to a slower finder without it", "fd"))
   end
 
   local ts = first_line({ "tree-sitter", "--version" })
@@ -211,27 +238,161 @@ local function check_tools()
     local version = ts:match("(%d+%.%d+%.%d+)")
     local parsed = version and vim.version.parse(version)
     if parsed and vim.version.lt(parsed, { 0, 26, 1 }) then
-      health.warn(ts .. " is older than 0.26.1", { "nvim-treesitter (main) needs tree-sitter-cli 0.26.1 or newer" })
+      health.warn(
+        ts .. " is older than 0.26.1",
+        advice("nvim-treesitter (main) needs tree-sitter-cli 0.26.1 or newer", "tree-sitter")
+      )
     else
       health.ok(ts)
     end
   else
-    health.warn("tree-sitter CLI not found", {
-      "nvim-treesitter (main) builds parsers with tree-sitter-cli 0.26.1+ (OS package manager or cargo, not npm)",
-    })
+    health.warn(
+      "tree-sitter CLI not found",
+      advice("nvim-treesitter (main) builds parsers with tree-sitter-cli 0.26.1+ (not the npm package)", "tree-sitter")
+    )
   end
+end
 
-  local node = first_line({ "node", "--version" })
-  if node then
-    health.ok("Node.js " .. node .. " (optional)")
-  else
-    health.info("Node.js not found (optional: some Mason language servers and tools need it)")
+---Programs the active language packs need, grouped: { program = { packs } }.
+---@return table<string, string[]>, string[] needs, sorted program names
+function M.pack_runtimes()
+  local languages = require("codeart.languages")
+  local by_need, order = {}, {}
+  for _, name in ipairs(languages.names or {}) do
+    local pack = languages.get(name)
+    for _, entry in ipairs(pack and pack.mason or {}) do
+      local e = languages.mason_entry(entry)
+      if #e.needs > 0 then
+        local key = table.concat(e.needs, " or ")
+        if not by_need[key] then
+          by_need[key] = {}
+          order[#order + 1] = key
+        end
+        if not vim.tbl_contains(by_need[key], name) then
+          table.insert(by_need[key], name)
+        end
+      end
+    end
   end
+  table.sort(order)
+  return by_need, order
+end
 
-  health.info(
-    "Icons need a Nerd Font in your terminal (https://www.nerdfonts.com/); "
-      .. "if you see boxes or question marks, select one in the terminal's settings"
+---Major Java version from `java -version` (prints to stderr), or nil.
+local function java_major()
+  local ok, res = pcall(function()
+    return vim.system({ "java", "-version" }, { text = true }):wait(5000)
+  end)
+  if not ok or not res then
+    return nil
+  end
+  local text = (res.stderr or "") .. (res.stdout or "")
+  local v = text:match('version "(%d+)')
+  v = tonumber(v)
+  if v == 1 then
+    v = tonumber(text:match('version "1%.(%d+)'))
+  end
+  return v
+end
+
+local function check_runtimes()
+  health.start("Runtimes for your language packs")
+  local by_need, order = M.pack_runtimes()
+  if #order == 0 then
+    health.ok("Your language packs need no extra runtime (Node.js, Python, Go, ...)")
+    return
+  end
+  for _, key in ipairs(order) do
+    local progs = vim.split(key, " or ", { plain = true })
+    local found = first_executable(progs)
+    local packs = table.concat(by_need[key], ", ")
+    if found then
+      health.ok(string.format("%s found (used by: %s)", found, packs))
+      if found == "java" then
+        local major = java_major()
+        if major and major < 21 then
+          health.warn(
+            string.format("Java %d is installed, but jdtls (java pack) needs Java 21 or newer", major),
+            { hints.advice("java") }
+          )
+        end
+      end
+    else
+      local tool = hints.runtime_tool[progs[1]] or progs[1]
+      health.warn(
+        string.format("%s not found: the %s pack tools that need it are skipped", key, packs),
+        advice("Install it, then run :CodeArtLanguages install", tool)
+      )
+    end
+  end
+end
+
+local function check_clipboard()
+  health.start("Clipboard")
+  local ok, provider = pcall(fn["provider#clipboard#Executable"])
+  if ok and provider ~= nil and provider ~= "" then
+    health.ok("Clipboard provider: " .. provider)
+    return
+  end
+  if vim.env.SSH_TTY or vim.env.SSH_CONNECTION then
+    health.info("No clipboard tool found; over SSH Neovim copies with OSC 52 if your terminal supports it")
+    return
+  end
+  health.warn(
+    "No clipboard tool found, so yanks do not reach the system clipboard",
+    advice("CodeArt uses clipboard=unnamedplus, which needs a clipboard tool", "clipboard")
   )
+end
+
+---Names of installed Nerd Fonts from fc-list, or nil when fc-list is missing.
+local function nerd_fonts()
+  if fn.executable("fc-list") ~= 1 then
+    return nil
+  end
+  local ok, res = pcall(function()
+    return vim.system({ "fc-list", ":", "family" }, { text = true }):wait(5000)
+  end)
+  if not ok or not res or res.code ~= 0 then
+    return nil
+  end
+  local found = {}
+  for line in (res.stdout or ""):gmatch("[^\n]+") do
+    if line:find("Nerd Font", 1, true) or line:find("NerdFont", 1, true) then
+      local family = vim.trim(vim.split(line, ",")[1])
+      if not vim.tbl_contains(found, family) then
+        found[#found + 1] = family
+      end
+    end
+  end
+  return found
+end
+
+local function check_font()
+  health.start("Icons (Nerd Font)")
+  local remote = vim.env.SSH_TTY or vim.env.SSH_CONNECTION
+  local fonts = not remote and nerd_fonts() or nil
+  if fonts and #fonts > 0 then
+    table.sort(fonts)
+    health.ok(
+      "Nerd Font installed: "
+        .. table.concat(vim.list_slice(fonts, 1, 3), ", ")
+        .. (#fonts > 3 and ", ..." or "")
+        .. ". Select it in your terminal's settings if icons show as boxes"
+    )
+  elseif fonts then
+    health.warn("No Nerd Font found, so icons may show as boxes or question marks", {
+      hints.advice("nerd_font"),
+      "Then select it as your terminal's font",
+    })
+  else
+    health.info(
+      "Icons need a Nerd Font in your terminal"
+        .. (remote and " on the computer you connect from" or "")
+        .. " (https://www.nerdfonts.com/). If you see boxes or question marks, "
+        .. (hints.command("nerd_font") or "install one")
+        .. ", then select it in the terminal's settings"
+    )
+  end
 end
 
 local function check_update()
@@ -258,8 +419,9 @@ local function check_update()
   local res = vim
     .system({ "git", "-C", root, "status", "--porcelain", "--untracked-files=no" }, { text = true })
     :wait(5000)
-  local dirty = res.code == 0 and vim.trim(res.stdout or "") or ""
-  if dirty ~= "" then
+  -- Not trimmed: porcelain lines start with a status column that may be a space.
+  local dirty = res.code == 0 and (res.stdout or "") or ""
+  if vim.trim(dirty) ~= "" then
     local files = {}
     for line in dirty:gmatch("[^\n]+") do
       files[#files + 1] = line:sub(4)
@@ -297,10 +459,13 @@ local function check_languages()
       { "Run :CodeArtLanguages install (or wait for the background install after startup)" }
     )
   end
-  for _, e in ipairs(m.skipped) do
+  if #m.skipped > 0 then
+    local names = vim.tbl_map(function(e)
+      return e.name
+    end, m.skipped)
     health.warn(
-      string.format("%s needs %s, which is not on PATH", e.name, table.concat(e.needs, " or ")),
-      { "Install it, then run :CodeArtLanguages install" }
+      "Skipped because a runtime is missing: " .. table.concat(names, ", "),
+      { 'See "Runtimes for your language packs" below for what to install' }
     )
   end
   if #m.install == 0 and #m.parsers == 0 and #m.skipped == 0 then
@@ -313,7 +478,10 @@ function M.check()
   check_settings()
   check_picker()
   check_languages()
+  check_runtimes()
   check_tools()
+  check_clipboard()
+  check_font()
   check_update()
 end
 

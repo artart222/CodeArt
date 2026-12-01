@@ -225,4 +225,102 @@ function M.check(user, defaults)
   return issues
 end
 
+-- Expected Lua types, checked by M.types() (:checkhealth codeart). Keys not
+-- listed here are not type-checked; "own" config tables are checked against
+-- the type of each default value in lua/codeart/defaults.lua.
+M.top_types = {
+  extra_which_keys = { "table" },
+  languages = { "table" },
+  disable_plugins = { "table" },
+  additional_plugins = { "table" },
+  config = { "table" },
+}
+
+M.config_types = {
+  picker = { "string" },
+  lsp = { "function" },
+  other_configs = { "function" },
+  user_lualine_style = { "number", "table" },
+  user_indent_blankline_style = { "number", "string", "table" },
+  statusline_hide = { "table" },
+  cursorline_hide = { "table" },
+}
+
+local function type_ok(value, allowed)
+  return vim.tbl_contains(allowed, type(value))
+end
+
+local function type_issue(path, value, allowed)
+  return {
+    path = path,
+    message = string.format("`%s` should be a %s (got %s)", path, table.concat(allowed, " or "), type(value)),
+  }
+end
+
+---Check the value types of a user settings table (before merging).
+---@param user table the table returned by codeart_settings.lua
+---@param defaults? table lua/codeart/defaults.lua
+---@return { path: string, message: string }[] issues sorted by path
+function M.types(user, defaults)
+  defaults = defaults or require("codeart.defaults")
+  local issues = {}
+  if type(user) ~= "table" then
+    return issues
+  end
+  local function add(path, value, allowed)
+    if value ~= nil and not type_ok(value, allowed) then
+      issues[#issues + 1] = type_issue(path, value, allowed)
+      return false
+    end
+    return value ~= nil
+  end
+
+  for key, allowed in pairs(M.top_types) do
+    add(key, user[key], allowed)
+  end
+
+  if type(user.languages) == "table" then
+    for i, name in ipairs(user.languages) do
+      add(string.format("languages[%d]", i), name, { "string" })
+    end
+  end
+
+  if type(user.disable_plugins) == "table" then
+    for key, value in pairs(user.disable_plugins) do
+      if type(key) == "string" then
+        add("disable_plugins." .. key, value, { "boolean" })
+      end
+    end
+  end
+
+  local config = user.config
+  if type(config) == "table" then
+    for key, kind in pairs(M.config) do
+      local value = config[key]
+      if kind == "free" then
+        add("config." .. key, value, { "table" })
+      elseif kind == "own" then
+        if add("config." .. key, value, { "table" }) and type(defaults.config[key]) == "table" then
+          for sub, default in pairs(defaults.config[key]) do
+            add("config." .. key .. "." .. sub, value[sub], { type(default) })
+          end
+        end
+      elseif M.config_types[key] then
+        if add("config." .. key, value, M.config_types[key]) and type(value) == "table" then
+          if key == "statusline_hide" or key == "cursorline_hide" then
+            for i, ft in ipairs(value) do
+              add(string.format("config.%s[%d]", key, i), ft, { "string" })
+            end
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(issues, function(a, b)
+    return a.path < b.path
+  end)
+  return issues
+end
+
 return M
