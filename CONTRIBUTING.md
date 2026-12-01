@@ -22,19 +22,20 @@ On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `u
 
 | Path | What it is |
 | --- | --- |
-| `init.lua` | Entry point: version check, settings loader, then `settings`, `maps`, `plugins`, `theme` |
+| `init.lua` | Entry point: version check, settings loader, then `codeart.options`, `codeart.maps`, `codeart.plugins`, `codeart.theme` |
 | `lua/codeart/defaults.lua` | Built-in default settings |
 | `lua/codeart/user_config.lua` | Loads `codeart_settings.lua`, merges it over the defaults, handles migration |
 | `user_settings.example.lua` | Template copied to `codeart_settings.lua` on first start |
-| `lua/user_settings.lua` | **Legacy 2.1 file. Do not edit**: it must stay unchanged until v3.0 so `git pull` keeps working for users who edited it (CI checks this) |
-| `lua/plugins.lua` | lazy.nvim plugin specs |
-| `lua/plugins/*.lua` | One setup file per plugin |
+| `lua/user_settings.lua` | **Legacy 2.1 file, not a module. Do not edit**: it must stay unchanged until v3.0 so `git pull` keeps working for users who edited it (CI checks this). Code reads the settings with `require("codeart.settings")` |
+| `lua/codeart/options.lua`, `lua/codeart/utils.lua`, `lua/codeart/theme.lua` | Editor options and commands, shared helpers, colorscheme helpers |
+| `lua/codeart/plugins.lua` | lazy.nvim plugin specs |
+| `lua/codeart/plugins/*.lua` | One setup file per plugin |
 | `lua/codeart/compat.lua`, `colors/nord.lua` | Map settings of replaced plugins onto their successors (one-time notices) |
 | `lua/codeart/languages/` | Language packs: `init.lua` (loader, validation, aliases), `install.lua` (Mason installer, `:CodeArtLanguages`), `util.lua` (helpers) and one `<name>.lua` per pack |
-| `lua/maps.lua`, `lua/plugins/which-key.lua` | Keymaps |
+| `lua/codeart/maps.lua`, `lua/codeart/plugins/which-key.lua` | Keymaps |
 | `docs/` | Documentation (synced to the GitHub wiki) |
 
-When you add a user option, give it a default in `lua/codeart/defaults.lua` and a commented example in `user_settings.example.lua`. Plugin setup files read options with `require("user_settings").config`, which returns the merged settings.
+When you add a user option, give it a default in `lua/codeart/defaults.lua` and a commented example in `user_settings.example.lua`. Plugin setup files read options with `require("codeart.settings").config`, which returns the merged settings.
 
 ## Adding a language pack
 

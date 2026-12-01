@@ -17,7 +17,7 @@ local function notify(msg, level)
 end
 
 local function settings()
-  local ok, s = pcall(require, "user_settings")
+  local ok, s = pcall(require, "codeart.settings")
   return ok and type(s) == "table" and s or require("codeart.defaults")
 end
 

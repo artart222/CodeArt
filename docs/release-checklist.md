@@ -32,7 +32,7 @@ cp "$W/repo/lazy-lock.json" lazy-lock.json
 
 ## 3. Check
 
-Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/utils.lua`), the latest stable and nightly:
+Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/codeart/utils.lua`), the latest stable and nightly:
 
 - [ ] `stylua --check .`
 - [ ] `actionlint`

@@ -144,7 +144,7 @@ M.additional_plugins = {
 which-key **v3** specs via `utils.wk_add`:
 
 ```lua
-local wk_add = require("utils").wk_add
+local wk_add = require("codeart.utils").wk_add
 
 wk_add({
   { "<leader>ff", ":Telescope find_files<CR>", desc = "Find File" },
@@ -254,7 +254,7 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `ts_comments` | ts-comments.nvim |
 | `vim_matchup` | vim-matchup |
 | `which_key` | which-key.nvim |
-| `user_lualine_style` | Status line separators: a preset number from `lua/plugins/lualine/lualine.lua`, or a `{ section, component }` pair of separator tables |
+| `user_lualine_style` | Status line separators: a preset number from `lua/codeart/plugins/lualine/lualine.lua`, or a `{ section, component }` pair of separator tables |
 
 These keys are CodeArt's own:
 

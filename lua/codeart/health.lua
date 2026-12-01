@@ -29,7 +29,7 @@ end
 
 local function check_neovim()
   health.start("Neovim")
-  local utils = require("utils")
+  local utils = require("codeart.utils")
   local v = vim.version()
   local have = string.format("%d.%d.%d", v.major, v.minor, v.patch)
   local need = utils.minimum_version_needed:gsub("^nvim%-", "")

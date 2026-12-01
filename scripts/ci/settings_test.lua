@@ -93,7 +93,7 @@ local ok, err = pcall(function()
   R.load_error = uc.load_error
   R.issues = vim.tbl_map(function(i) return i.message end, uc.issues or {})
   R.user_file_exists = vim.uv.fs_stat(uc.user_file) ~= nil
-  local v = require("user_settings")
+  local v = require("codeart.settings")
   R.disable = vim.deepcopy(v.disable_plugins)
   R.resize = vim.deepcopy(v.config.resize)
   R.statusline_hide = vim.deepcopy(v.config.statusline_hide)
@@ -323,6 +323,95 @@ test("a file that returns nothing uses the defaults without errors", function()
 end)
 
 ------------------------------------------------------------------------------
+-- 2.5 module move: everything lives under lua/codeart/
+------------------------------------------------------------------------------
+
+local OLD_MODULES = { "user_settings", "utils", "settings", "maps", "theme", "plugins" }
+
+test("modules: no top-level modules left in lua/ (only the legacy lua/user_settings.lua)", function()
+  for name, kind in vim.fs.dir(vim.fs.joinpath(ROOT, "lua")) do
+    if name ~= "codeart" then
+      eq(name .. ":" .. kind, "user_settings.lua:file", "unexpected top-level entry in lua/")
+    end
+  end
+end)
+
+test("modules: no code requires a pre-2.5 module name, and every codeart.* require resolves", function()
+  local files = { vim.fs.joinpath(ROOT, "init.lua"), vim.fs.joinpath(ROOT, "user_settings.example.lua") }
+  for name, kind in vim.fs.dir(vim.fs.joinpath(ROOT, "lua", "codeart"), { depth = 10 }) do
+    if kind == "file" and name:match("%.lua$") then
+      files[#files + 1] = vim.fs.joinpath(ROOT, "lua", "codeart", name)
+    end
+  end
+  for _, dir in ipairs({ "scripts", "docs" }) do
+    for name, kind in vim.fs.dir(vim.fs.joinpath(ROOT, dir), { depth = 10 }) do
+      -- Test files quote the old names on purpose.
+      if kind == "file" and (name:match("%.lua$") or name:match("%.md$")) and not name:match("_test%.lua$") then
+        files[#files + 1] = vim.fs.joinpath(ROOT, dir, name)
+      end
+    end
+  end
+  local seen = 0
+  for _, file in ipairs(files) do
+    local src = read(file)
+    for _, old in ipairs(OLD_MODULES) do
+      for _, q in ipairs({ '"', "'" }) do
+        for _, tail in ipairs({ q .. ")", "." }) do
+          local needle = "require(" .. q .. old .. tail
+          -- A docs page may quote an old name next to its new one (rename
+          -- tables, error messages); code must not.
+          local renamed = "codeart." .. (({ user_settings = "settings", settings = "options" })[old] or old)
+          if src:find(needle, 1, true) and not (file:match("%.md$") and src:find(renamed, 1, true)) then
+            error(file .. " still uses " .. needle)
+          end
+        end
+      end
+    end
+    if file:match("%.lua$") then
+      for mod in src:gmatch('require%("(codeart%.[%w_%.%-]+)"%)') do
+        seen = seen + 1
+        local path = vim.fs.joinpath(ROOT, "lua", (mod:gsub("%.", "/")))
+        check(
+          exists(path .. ".lua") or exists(vim.fs.joinpath(path, "init.lua")),
+          file .. ": " .. mod .. " does not resolve"
+        )
+      end
+    end
+  end
+  check(seen > 50, "expected many codeart.* requires, saw " .. seen)
+end)
+
+test("modules: settings files that use an old name get a rename hint", function()
+  local uc = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "user_config.lua"))
+  local hint = uc.renamed_module_hint("module 'utils' not found:\n\tno field package.preload['utils']")
+  check(hint and hint:find('require("codeart.utils")', 1, true), "no hint for utils: " .. tostring(hint))
+  hint = uc.renamed_module_hint("module 'plugins.lsp.utils' not found:")
+  check(hint and hint:find('require("codeart.plugins.lsp.utils")', 1, true), "no hint for plugins.lsp.utils")
+  eq(uc.renamed_module_hint("module 'foo' not found:"), nil, "hint for an unrelated module")
+  local out, n = uc.rewrite_requires([[local m = require('utils').map
+local s = require("user_settings")
+local x = require("plugins.lsp.utils")
+local keep = require("codeart.utils")]])
+  eq(n, 3, "rewrite count")
+  eq(
+    out,
+    [[local m = require("codeart.utils").map
+local s = require("codeart.settings")
+local x = require("codeart.plugins.lsp.utils")
+local keep = require("codeart.utils")]],
+    "rewritten source"
+  )
+end)
+
+test('modules: a settings file using require("utils") explains the rename', function()
+  local box = new_box()
+  write(box.user_file, 'local map = require("utils").map\nreturn {}\n')
+  local r = boot(box)
+  check(r.load_error and r.load_error:find("utils"), "expected a load error")
+  check(has_note(r, "codeart%.utils", ERROR), "no rename hint in the error")
+end)
+
+------------------------------------------------------------------------------
 -- Migration from an edited lua/user_settings.lua
 ------------------------------------------------------------------------------
 
@@ -371,7 +460,10 @@ test("migration prompt: yes copies the edits", function()
   local r = boot(box, prompt_probe(1))
   eq(r.answer, "yes", "answer")
   eq(r.after_pending, false, "pending after yes")
-  eq(read(box.user_file), read(box.legacy_file), "codeart_settings.lua content")
+  -- Copied with the 2.5 module names (require("utils") -> require("codeart.utils")).
+  local expected = (read(box.legacy_file):gsub('require%("utils"%)', 'require("codeart.utils")'))
+  eq(read(box.user_file), expected, "codeart_settings.lua content")
+  check(not read(box.user_file):find('require("utils")', 1, true), "old module name copied")
   check(not exists(vim.fs.joinpath(box.state, "settings_migration_declined")), "declined marker set")
   local r2 = boot(box)
   eq(r2.source, "user", "source after restart")
@@ -421,7 +513,11 @@ test(":CodeArtMigrateSettings backs up an existing codeart_settings.lua", functi
   local backups = vim.fn.glob(box.user_file .. ".bak-*", false, true)
   eq(#backups, 1, "backup count")
   eq(read(backups[1]), "return { config = { resize = { step_h = 9 } } }\n", "backup content")
-  eq(read(box.user_file), read(box.legacy_file), "migrated content")
+  eq(
+    read(box.user_file),
+    (read(box.legacy_file):gsub('require%("utils"%)', 'require("codeart.utils")')),
+    "migrated content"
+  )
   check(has_note(r, "Copied your edits"), "no confirmation")
 end)
 
@@ -736,7 +832,7 @@ end)
 
 local LANG_PROBE = [[
 local L = require("codeart.languages")
-R.languages = vim.deepcopy(require("user_settings").languages)
+R.languages = vim.deepcopy(require("codeart.settings").languages)
 R.lang_names = vim.deepcopy(L.names)
 R.lang_mason = vim.tbl_map(function(e) return e.name end, L.get_tools().mason)
 R.lang_user = {}
@@ -959,7 +1055,11 @@ R.buf = vim.fn.expand("%:t")
   )
   check(r.asked, "migration question not asked")
   eq(r.buf, "codeart_settings.lua", "opened buffer")
-  eq(read(box.user_file), read(box.legacy_file), "legacy edits copied")
+  eq(
+    read(box.user_file),
+    (read(box.legacy_file):gsub('require%("utils"%)', 'require("codeart.utils")')),
+    "legacy edits copied"
+  )
 end)
 
 local HEALTH_PROBE = [[

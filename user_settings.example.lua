@@ -20,8 +20,8 @@
 
 local M = {}
 
--- local map = require("utils").map
--- local wk_add = require("utils").wk_add
+-- local map = require("codeart.utils").map
+-- local wk_add = require("codeart.utils").wk_add
 
 -- Extra which-key mappings (which-key v3 specs via wk_add):
 -- M.extra_which_keys = {}

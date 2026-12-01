@@ -2,7 +2,7 @@
 
 Leader is **Space** (`<leader>`). Press Space and wait for [which-key](https://github.com/folke/which-key.nvim) to list groups.
 
-The tables below come from `lua/maps.lua`, `lua/plugins/which-key.lua`, `lua/codeart/comment.lua`, `lua/codeart/resize.lua` and `lua/plugins/blink.lua`. Most maps only exist while the related plugin is enabled.
+The tables below come from `lua/codeart/maps.lua`, `lua/codeart/plugins/which-key.lua`, `lua/codeart/comment.lua`, `lua/codeart/resize.lua` and `lua/codeart/plugins/blink.lua`. Most maps only exist while the related plugin is enabled.
 
 ## General
 
@@ -349,6 +349,6 @@ Set `disable_plugins.comment = true` to turn off the extra maps above (`gco`, `g
 
 Dashboard shortcuts match these maps (e.g. New File → `SPC b n`).
 
-Exact maps depend on which plugins you disable in `codeart_settings.lua`. Explore with which-key or read `lua/plugins/which-key.lua`.
+Exact maps depend on which plugins you disable in `codeart_settings.lua`. Explore with which-key or read `lua/codeart/plugins/which-key.lua`.
 
 Add your own maps with `extra_which_keys` — see [Configuration](configuration.md).

@@ -34,7 +34,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
         out(string.format("plugins: %d loaded of %d", stats.loaded, stats.count))
       end)
       run("settings", function()
-        local s = require("user_settings")
+        local s = require("codeart.settings")
         out("languages: " .. table.concat(s.languages, ", "))
       end)
       local files = { "init.lua", "README.md", "lua/codeart/languages/init.lua" }

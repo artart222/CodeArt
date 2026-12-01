@@ -1,6 +1,6 @@
 # Plugins
 
-CodeArt's plugins are declared in `lua/plugins.lua`, managed by [lazy.nvim](https://github.com/folke/lazy.nvim), and lazy-loaded where possible. Their versions are pinned in `lazy-lock.json`. Each one can be turned off with the flag in the last column (set it to `true` under `M.disable_plugins`; see [Configuration](configuration.md#mdisable_plugins)).
+CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nvim](https://github.com/folke/lazy.nvim), and lazy-loaded where possible. Their versions are pinned in `lazy-lock.json`. Each one can be turned off with the flag in the last column (set it to `true` under `M.disable_plugins`; see [Configuration](configuration.md#mdisable_plugins)).
 
 ## UI
 

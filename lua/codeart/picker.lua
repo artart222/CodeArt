@@ -136,15 +136,15 @@ end
 
 ---The active backend: "telescope" or "snacks".
 function M.backend()
-  local ok, settings = pcall(require, "user_settings")
+  local ok, settings = pcall(require, "codeart.settings")
   local value = ok and settings.config and settings.config.picker
   return vim.tbl_contains(M.backends, value) and value or M.default
 end
 
 ---True when the active backend's plugin is enabled and installed.
 function M.available()
-  local utils = require("utils")
-  local disable = require("user_settings").disable_plugins
+  local utils = require("codeart.utils")
+  local disable = require("codeart.settings").disable_plugins
   if M.backend() == "snacks" then
     return not disable.snacks and utils.is_plugin_installed("snacks.nvim")
   end

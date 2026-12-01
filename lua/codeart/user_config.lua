@@ -1,4 +1,4 @@
--- Loads the user's CodeArt settings and exposes them as `require("user_settings")`.
+-- Loads the user's CodeArt settings and exposes them as `require("codeart.settings")`.
 --
 -- Lookup (first match wins):
 --   1. <config>/codeart_settings.lua   (git-ignored, the file users edit)
@@ -83,12 +83,72 @@ function M.legacy_status()
   return "modified"
 end
 
+-- Modules that moved under lua/codeart/ in 2.5 (old name -> new name).
+M.RENAMED_MODULES = {
+  user_settings = "codeart.settings",
+  utils = "codeart.utils",
+  settings = "codeart.options",
+  maps = "codeart.maps",
+  theme = "codeart.theme",
+  plugins = "codeart.plugins",
+}
+
+---Rewrite the `utils` module and the other pre-2.5 module names in Lua
+---source to their lua/codeart/ names. Used when copying an old settings file.
+---@param content string
+---@return string content, integer count
+function M.rewrite_requires(content)
+  local total = 0
+  for old, new in pairs(M.RENAMED_MODULES) do
+    local n1, n2
+    content, n1 = content:gsub("require%((['\"])" .. old .. "%1%)", 'require("' .. new .. '")')
+    content, n2 = content:gsub("require%((['\"])" .. old .. "%.", 'require("' .. new .. ".")
+    total = total + n1 + n2
+  end
+  return content, total
+end
+
+---Explain an error caused by a pre-2.5 module name, or return nil.
+function M.renamed_module_hint(err)
+  local name = tostring(err):match("module '([%w_%.%-]+)' not found")
+  if not name then
+    return nil
+  end
+  local head, rest = name:match("^([%w_]+)(.*)$")
+  local new = head and M.RENAMED_MODULES[head]
+  if not new then
+    return nil
+  end
+  return string.format(
+    'CodeArt 2.5 moved its modules under lua/codeart/: use require("%s%s") instead of require("%s").',
+    new,
+    rest,
+    name
+  )
+end
+
 ---Load a settings file. Returns a table ({} on error, with a notification).
 function M.load_file(path)
-  local ok, result = pcall(dofile, path)
+  local ok, result
+  if path == M.legacy_file then
+    -- The 2.1 file requires the old `utils` module; load it with the 2.5 names.
+    local content = read_file(path) or ""
+    local chunk, err = loadstring((M.rewrite_requires(content)), "@" .. path)
+    if chunk then
+      ok, result = pcall(chunk)
+    else
+      ok, result = false, err
+    end
+  else
+    ok, result = pcall(dofile, path)
+  end
   if not ok then
     M.load_error = tostring(result)
-    notify("Error in " .. path .. ":\n" .. tostring(result) .. "\nUsing CodeArt defaults.", vim.log.levels.ERROR)
+    local hint = M.renamed_module_hint(result)
+    notify(
+      "Error in " .. path .. ":\n" .. tostring(result) .. (hint and ("\n" .. hint) or "") .. "\nUsing CodeArt defaults.",
+      vim.log.levels.ERROR
+    )
     return {}
   end
   if result == nil then
@@ -137,7 +197,8 @@ function M.migrate()
     end
     notify("Backed up your current settings to " .. backup)
   end
-  local ok, err = copy_file(M.legacy_file, M.user_file)
+  -- Copy with the 2.5 module names (utils -> codeart.utils).
+  local ok, err = write_file(M.user_file, (M.rewrite_requires(read_file(M.legacy_file) or "")))
   if not ok then
     notify("Could not write " .. M.user_file .. ": " .. tostring(err), vim.log.levels.ERROR)
     return false
@@ -266,8 +327,8 @@ function M.setup()
   require("codeart.picker").validate(M.values)
   require("codeart.languages").setup(M.values)
   M.report_issues()
-  -- Every `require("user_settings")` in CodeArt now gets the merged table.
-  package.loaded["user_settings"] = M.values
+  -- Every `require("codeart.settings")` in CodeArt now gets the merged table.
+  package.loaded["codeart.settings"] = M.values
 
   vim.api.nvim_create_user_command("CodeArtMigrateSettings", function()
     M.migrate()

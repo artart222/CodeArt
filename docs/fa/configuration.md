@@ -138,7 +138,7 @@ M.additional_plugins = {
 ## کلیدهای اضافه در which-key
 
 ```lua
-local wk_add = require("utils").wk_add
+local wk_add = require("codeart.utils").wk_add
 
 wk_add({
   { "<leader>ff", ":Telescope find_files<CR>", desc = "Find File" },
