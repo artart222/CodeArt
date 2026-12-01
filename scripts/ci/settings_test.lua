@@ -1,5 +1,7 @@
 -- Headless tests for the settings loader, migration, unknown-key warnings,
--- language packs, :CodeArtConfig, :checkhealth codeart and :CodeArtUpdate.
+-- language packs, the lua/codeart/ module layout, :CodeArtConfig,
+-- :CodeArtSetup, :checkhealth codeart and :CodeArtUpdate (local git repos
+-- only, no network).
 --
 -- Run from the repo root after plugins are installed (CI: after `Lazy! sync`):
 --   nvim -l scripts/ci/settings_test.lua

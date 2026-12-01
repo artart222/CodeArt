@@ -2,7 +2,8 @@ name: Neovim checks
 
 # Reusable: boots CodeArt from this checkout in an XDG sandbox on one Neovim
 # version, syncs plugins, checks the settings loader, runs
-# scripts/ci/settings_test.lua (settings, migration, health, update), checks
+# scripts/ci/settings_test.lua (settings, migration, module layout,
+# :CodeArtSetup, :checkhealth codeart, :CodeArtUpdate), checks
 # that docs/keymaps.md matches the key maps, and opens a file. (The startup
 # smoke test on Linux, macOS and Windows is the `smoke` job in ci.yml.)
 # Called by ci.yml (pinned minimum + stable) and nightly.yml (nightly).
@@ -76,12 +77,13 @@ jobs:
             -c "lua local uc = require('codeart.user_config'); assert(uc.legacy_status() == 'unchanged', 'lua/user_settings.lua must stay unchanged until v3.0 (or update LEGACY_SHA256)')" \
             -c "lua assert(vim.uv.fs_stat(vim.fn.stdpath('config') .. '/codeart_settings.lua'), 'codeart_settings.lua was not created')" \
             -c "lua for k in pairs(require('codeart.defaults').disable_plugins) do assert(require('codeart.settings').disable_plugins[k] ~= nil, 'merged settings missing default: ' .. k) end" \
+            -c "lua assert(vim.fn.exists(':CodeArtSetup') == 2 and vim.fn.exists(':CodeArtUpdate') == 2, 'CodeArt commands missing')" \
             -c qa
           git check-ignore -q codeart_settings.lua || { echo "codeart_settings.lua is not git-ignored"; exit 1; }
           if git status --porcelain | grep -q codeart_settings; then git status --porcelain; exit 1; fi
         timeout-minutes: 5
 
-      - name: Settings, migration and update tests
+      - name: Settings, migration, setup wizard, health and update tests
         run: nvim -l scripts/ci/settings_test.lua
         timeout-minutes: 10
 
