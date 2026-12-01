@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-01
+
 ### Added
 
 - **Language packs:** `languages = { "python", "web", "lua" }` in `codeart_settings.lua` sets up everything a language needs: language servers, formatters (conform.nvim), linters (nvim-lint), treesitter parsers and a debugger. Missing tools install with Mason in the background after startup (only with a UI; `config.language_packs.auto_install = false` turns that off). 13 built-in packs: `lua`, `python`, `web` (JavaScript, TypeScript, HTML, CSS, JSON), `go`, `rust`, `cpp` (C and C++), `java`, `csharp`, `bash`, `markdown`, `yaml`, `toml` and `docker`. Tools that need a toolchain (npm, go, cargo, java, dotnet, python) are skipped with one notice when it is missing. Aliases such as `"c"`, `"typescript"` or `"sh"` work; unknown names get one warning with a suggestion. See [Language packs](docs/language-packs.md).
