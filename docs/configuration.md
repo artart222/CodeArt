@@ -52,7 +52,12 @@ M.config.picker = "snacks" -- or "telescope" (default)
 ```
 
 - `"telescope"`: telescope.nvim, exactly as before. Options go in `config.telescope`.
-- `"snacks"`: the picker module of [snacks.nvim](https://github.com/folke/snacks.nvim). telescope.nvim, telescope-fzf-native and telescope_find_directories are then not loaded. Options go in `config.snacks.picker`. The snacks picker also replaces `vim.ui.select` (snacks' default; set `config.snacks.picker.ui_select = false` to keep the built-in menu).
+- `"snacks"`: the picker module of [snacks.nvim](https://github.com/folke/snacks.nvim). telescope.nvim, telescope-fzf-native and telescope_find_directories are then not loaded. Options go in `config.snacks.picker`.
+
+`vim.ui.select` menus (LSP code actions, CodeArt's settings migration question, ...) also use the picker:
+
+- with `"snacks"`, the snacks picker's select menu (loaded on first use). Set `config.snacks.picker.ui_select = false` to keep Neovim's built-in menu.
+- with `"telescope"`, [telescope-ui-select.nvim](https://github.com/nvim-telescope/telescope-ui-select.nvim) if you added it to `additional_plugins` (CodeArt doesn't ship it); otherwise Neovim's built-in menu stays.
 
 Any other value, or `"snacks"` with `disable_plugins.snacks = true`, shows a warning and uses Telescope. `:checkhealth codeart` shows which picker is active.
 

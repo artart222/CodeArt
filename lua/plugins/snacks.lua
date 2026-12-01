@@ -23,7 +23,8 @@ local snacks_config = {
 }
 
 -- config.picker = "snacks": CodeArt's find/git/colorscheme maps use the
--- snacks picker (it also takes over vim.ui.select, snacks' default).
+-- snacks picker. It also takes over vim.ui.select (see
+-- codeart.picker.setup_ui_select) unless config.snacks.picker.ui_select = false.
 if require("codeart.picker").backend() == "snacks" then
   snacks_config.picker = { enabled = true }
 end

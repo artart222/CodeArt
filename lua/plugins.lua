@@ -585,3 +585,6 @@ for _, plugin in pairs(additional_plugins) do
 end
 
 require("lazy").setup(plugins, lazy_config)
+
+-- vim.ui.select (code actions, ...) uses config.picker when it can.
+require("codeart.picker").setup_ui_select()

@@ -201,6 +201,50 @@ function M.dashboard_action(action)
   return "Telescope " .. M.actions[action].telescope
 end
 
+---Route vim.ui.select (code actions, the settings migration question, ...)
+---through the chosen picker, loading it on first use:
+--- - "snacks": the snacks picker's select (unless
+---   config.snacks.picker.ui_select = false)
+--- - "telescope": telescope-ui-select, only if you added that plugin;
+---   otherwise Neovim's built-in menu stays
+function M.setup_ui_select()
+  local builtin = vim.ui.select
+  local backend = M.backend()
+  if not M.available() then
+    return
+  end
+  local wrapper
+  if backend == "snacks" then
+    wrapper = function(...)
+      local ok, snacks = pcall(require, "snacks")
+      if ok and vim.ui.select == wrapper then
+        local opts = snacks.config.picker or {}
+        vim.ui.select = opts.ui_select == false and builtin or snacks.picker.select
+      elseif vim.ui.select == wrapper then
+        vim.ui.select = builtin
+      end
+      return vim.ui.select(...)
+    end
+  else
+    local lazy_ok, lazy_config = pcall(require, "lazy.core.config")
+    if not (lazy_ok and lazy_config.plugins["telescope-ui-select.nvim"]) then
+      return
+    end
+    wrapper = function(...)
+      local ok, telescope = pcall(require, "telescope")
+      if ok then
+        -- Replaces vim.ui.select when the extension loads.
+        pcall(telescope.load_extension, "ui-select")
+      end
+      if vim.ui.select == wrapper then
+        vim.ui.select = builtin
+      end
+      return vim.ui.select(...)
+    end
+  end
+  vim.ui.select = wrapper
+end
+
 ---Find a directory, cd into it and reveal it in the file explorer, like the
 ---telescope_find_directories extension.
 function M.snacks_directories(S)
