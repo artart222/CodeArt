@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Build an isolated CodeArt sandbox for recording the README demo GIF.
+# Build an isolated CodeArt sandbox for recording the README demo GIF and
+# screenshots.
 #
 # Usage (from the repo root):
 #   ./scripts/demo/setup.sh
 #   vhs scripts/demo/demo.tape      # writes docs/assets/demo.gif
+#   vhs scripts/demo/screenshots.tape && ./scripts/demo/optimize.sh
 #
 # Everything lives under /tmp/codeart-demo (config, data, state, cache and a
 # tiny Lua project). Your own Neovim config and data are never touched: the
@@ -109,4 +111,4 @@ git -C "$PROJECT" -c user.name=demo -c user.email=demo@example.com commit -qm "d
   -c qa)
 
 echo
-echo "Sandbox ready in $DEMO_DIR. Record with: vhs scripts/demo/demo.tape"
+echo "Sandbox ready in $DEMO_DIR. Record with: vhs scripts/demo/demo.tape (GIF) or vhs scripts/demo/screenshots.tape (screenshots)"

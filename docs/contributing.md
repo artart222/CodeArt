@@ -25,16 +25,18 @@ Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.ym
 
 Releases are made by hand; the steps are in the [Release checklist](release-checklist.md).
 
-### Re-recording the demo GIF
+### Re-recording the demo GIF and screenshots
 
-The README GIF is recorded with [vhs](https://github.com/charmbracelet/vhs) in an isolated sandbox, so it never touches your own config:
+The README GIF and the screenshots in `docs/assets/screenshots/` are recorded with [vhs](https://github.com/charmbracelet/vhs) in an isolated sandbox, so they never touch your own config:
 
 ```bash
-./scripts/demo/setup.sh          # builds /tmp/codeart-demo
-vhs scripts/demo/demo.tape       # writes docs/assets/demo.gif
+./scripts/demo/setup.sh              # builds /tmp/codeart-demo
+vhs scripts/demo/demo.tape           # writes docs/assets/demo.gif
+vhs scripts/demo/screenshots.tape    # raw PNGs in /tmp/codeart-demo/shots/
+./scripts/demo/optimize.sh           # compressed PNGs in docs/assets/screenshots/
 ```
 
-It needs JetBrainsMono Nerd Font installed.
+It needs JetBrainsMono Nerd Font, and ImageMagick for `optimize.sh`.
 
 ## Donate
 
