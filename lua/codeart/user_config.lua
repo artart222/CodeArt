@@ -29,6 +29,8 @@ M.declined_marker = vim.fs.joinpath(M.state_dir, "settings_migration_declined")
 M.values = nil
 M.source = nil
 M.pending_migration = false
+M.load_error = nil -- error message when the settings file failed to load
+M.issues = {} -- unknown or renamed keys (lua/codeart/schema.lua)
 
 local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = "CodeArt" })
@@ -85,6 +87,7 @@ end
 function M.load_file(path)
   local ok, result = pcall(dofile, path)
   if not ok then
+    M.load_error = tostring(result)
     notify("Error in " .. path .. ":\n" .. tostring(result) .. "\nUsing CodeArt defaults.", vim.log.levels.ERROR)
     return {}
   end
@@ -92,6 +95,7 @@ function M.load_file(path)
     return {}
   end
   if type(result) ~= "table" then
+    M.load_error = "must return a table (got " .. type(result) .. ")"
     notify(path .. " must return a table (got " .. type(result) .. "). Using CodeArt defaults.", vim.log.levels.ERROR)
     return {}
   end
@@ -196,12 +200,38 @@ function M.resolve_source()
   return nil
 end
 
+---Warn once per start about unknown or renamed keys in the user's file.
+function M.report_issues()
+  M.issues = require("codeart.schema").check(M.user)
+  if #M.issues == 0 then
+    return
+  end
+  local lines = {
+    string.format("%d unknown setting(s) in %s (ignored):", #M.issues, vim.fn.fnamemodify(M.source, ":~")),
+  }
+  local max = 10
+  for i, issue in ipairs(M.issues) do
+    if i > max then
+      lines[#lines + 1] = string.format("... and %d more", #M.issues - max)
+      break
+    end
+    lines[#lines + 1] = "- " .. issue.message
+  end
+  lines[#lines + 1] = "See :checkhealth codeart and the configuration docs."
+  local msg = table.concat(lines, "\n")
+  vim.schedule(function()
+    notify(msg, vim.log.levels.WARN)
+  end)
+end
+
 function M.setup()
   M.pending_migration = false
+  M.load_error = nil
   M.source = M.resolve_source()
   M.user = M.source and M.load_file(M.source) or {}
   M.values = M.merge(M.user)
   require("codeart.compat").apply(M.values, M.user)
+  M.report_issues()
   -- Every `require("user_settings")` in CodeArt now gets the merged table.
   package.loaded["user_settings"] = M.values
 

@@ -1,0 +1,225 @@
+-- Which settings keys CodeArt knows about, so typos and old names in
+-- codeart_settings.lua can be reported (see user_config.lua and health.lua).
+--
+-- Only CodeArt's own keys are checked. Tables that are passed straight to a
+-- plugin's setup() (config.telescope, config.blink, ...), Lazy specs in
+-- additional_plugins, which-key specs in extra_which_keys and the config.lsp
+-- function are free-form and never checked inside.
+
+local M = {}
+
+-- Top-level keys of the settings table.
+M.top = {
+  extra_which_keys = "free",
+  disable_plugins = "flags", -- keys come from lua/codeart/defaults.lua
+  additional_plugins = "free",
+  config = "config",
+}
+
+-- config.<key>: "free" = plugin options (not checked inside), "own" = CodeArt
+-- option table whose keys come from defaults.lua, "value" = a plain value,
+-- list or function.
+M.config = {
+  -- Passed to a plugin's setup() (see docs/configuration.md).
+  better_escape = "free",
+  blink = "free",
+  bufferline = "free",
+  catppuccin = "free",
+  colorizer = "free",
+  conform = "free",
+  dapui = "free",
+  dashboard = "free",
+  gitsigns = "free",
+  indent_blankline = "free",
+  lint = "free",
+  lspsaga = "free",
+  lualine = "free",
+  mason = "free",
+  mason_lspconfig = "free",
+  mason_dap_config = "free",
+  neo_tree = "free",
+  nvim_ts_autotag = "free",
+  nvim_web_devicons = "free",
+  onedark = "free",
+  outline = "free",
+  scrollview = "free",
+  snacks = "free",
+  surround = "free",
+  telescope = "free",
+  todo_comments = "free",
+  toggleterm = "free",
+  tokyonight = "free",
+  treesitter = "free",
+  trouble = "free",
+  ts_comments = "free",
+  vim_matchup = "free",
+  which_key = "free",
+  -- CodeArt's own.
+  lsp = "value",
+  other_configs = "value",
+  user_lualine_style = "value",
+  user_indent_blankline_style = "value",
+  statusline_hide = "value",
+  cursorline_hide = "value",
+  signature_hint = "own",
+  resize = "own",
+}
+
+-- Old names that lua/codeart/compat.lua still reads (with its own one-time
+-- notice), so they are not reported as unknown here.
+M.compat = {
+  disable_plugins = {
+    nord = "nordic",
+    truezen = "snacks",
+    neoscroll = "smooth_scroll",
+    lsp_signature = "signature_hint",
+    vim_resize = "resize",
+    ts_context_commentstring = "ts_comments",
+  },
+  config = {
+    comment = false,
+    ts_context_commentstring = "ts_comments",
+    true_zen = "snacks",
+    neoscroll = "snacks.scroll",
+    lsp_signature = "blink.signature",
+  },
+}
+
+-- Names removed in CodeArt 2.0 that are no longer read (CHANGELOG 2.0.0).
+M.renamed = {
+  disable_plugins = {
+    nvim_tree = "neo_tree",
+    null_ls = "conform` / `lint",
+    nvim_cmp = "blink_cmp",
+    kommentary = "comment",
+    symbols_outline = "outline",
+    -- cmp_* (cmp_buffer, cmp_path, ...) are matched in M.check.
+  },
+  config = {
+    null_ls = "conform` / `lint",
+    cmp = "blink",
+    nvim_tree = "neo_tree",
+  },
+}
+
+---Levenshtein distance between two strings.
+function M.distance(a, b)
+  local la, lb = #a, #b
+  if la == 0 then
+    return lb
+  end
+  if lb == 0 then
+    return la
+  end
+  local prev = {}
+  for j = 0, lb do
+    prev[j] = j
+  end
+  for i = 1, la do
+    local cur = { [0] = i }
+    local ca = a:sub(i, i)
+    for j = 1, lb do
+      local cost = ca == b:sub(j, j) and 0 or 1
+      cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+    end
+    prev = cur
+  end
+  return prev[lb]
+end
+
+---Closest known key, or nil when nothing is close enough.
+---@param key string
+---@param known string[]
+function M.suggest(key, known)
+  local lower = key:lower()
+  local best, best_d
+  for _, k in ipairs(known) do
+    local d = M.distance(lower, k:lower())
+    if not best_d or d < best_d or (d == best_d and k < best) then
+      best, best_d = k, d
+    end
+  end
+  if best and best_d <= math.max(2, math.floor(#key / 3)) then
+    return best
+  end
+  return nil
+end
+
+local function sorted_keys(t)
+  local keys = {}
+  for k in pairs(t) do
+    if type(k) == "string" then
+      keys[#keys + 1] = k
+    end
+  end
+  table.sort(keys)
+  return keys
+end
+
+---Check a user settings table (before merging) against the defaults.
+---@param user table the table returned by codeart_settings.lua
+---@param defaults? table lua/codeart/defaults.lua
+---@return { path: string, message: string }[] issues sorted by path
+function M.check(user, defaults)
+  defaults = defaults or require("codeart.defaults")
+  local issues = {}
+  if type(user) ~= "table" then
+    return issues
+  end
+
+  local function report(prefix, key, known, renamed_to)
+    local path = prefix .. key
+    local msg
+    if renamed_to then
+      msg = string.format("`%s` was renamed to `%s%s` in CodeArt 2.0 and is ignored", path, prefix, renamed_to)
+    else
+      msg = string.format("unknown setting `%s`", path)
+      local s = M.suggest(key, known)
+      if s then
+        msg = msg .. string.format(" (did you mean `%s%s`?)", prefix, s)
+      end
+    end
+    issues[#issues + 1] = { path = path, message = msg }
+  end
+
+  local function check_flat(tbl, prefix, known_map, compat, renamed)
+    if type(tbl) ~= "table" then
+      return
+    end
+    local known = sorted_keys(known_map)
+    for _, key in ipairs(sorted_keys(tbl)) do
+      if known_map[key] == nil and (compat or {})[key] == nil then
+        local renamed_to = (renamed or {})[key]
+        if not renamed_to and prefix == "disable_plugins." and key:match("^cmp_") then
+          renamed_to = "blink_cmp"
+        end
+        report(prefix, key, known, renamed_to)
+      end
+    end
+  end
+
+  check_flat(user, "", M.top)
+  check_flat(
+    user.disable_plugins,
+    "disable_plugins.",
+    defaults.disable_plugins,
+    M.compat.disable_plugins,
+    M.renamed.disable_plugins
+  )
+  check_flat(user.config, "config.", M.config, M.compat.config, M.renamed.config)
+
+  if type(user.config) == "table" then
+    for _, key in ipairs(sorted_keys(M.config)) do
+      if M.config[key] == "own" and type(defaults.config[key]) == "table" then
+        check_flat(user.config[key], "config." .. key .. ".", defaults.config[key])
+      end
+    end
+  end
+
+  table.sort(issues, function(a, b)
+    return a.path < b.path
+  end)
+  return issues
+end
+
+return M

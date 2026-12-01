@@ -10,6 +10,9 @@
 --   * Nested tables (disable_plugins, config.*) merge key by key.
 --   * Lists (additional_plugins, extra_which_keys) REPLACE the default list.
 --   * Functions (config.lsp, config.other_configs) replace the default function.
+--   * Unknown keys (typos, names renamed in 2.0) are ignored and listed in a
+--     warning after startup. Plugin option tables under config.* are passed
+--     to the plugin as-is and not checked.
 --
 -- Everything below is commented out, so an unedited copy behaves exactly like
 -- the defaults. Uncomment and change what you need.

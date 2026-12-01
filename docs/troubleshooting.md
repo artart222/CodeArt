@@ -22,6 +22,10 @@ Install a language server with `:LspInstall <server>` (for example `:LspInstall 
 
 Local changes to tracked files block a fast-forward. Your settings belong in `codeart_settings.lua`, which git ignores. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua` in the config folder and update again. Stash or commit any other changes first.
 
+## A warning about unknown settings
+
+Your `codeart_settings.lua` has a key CodeArt doesn't read, so it has no effect. Usually it's a typo (the warning suggests the closest name) or a setting renamed in 2.0, such as `config.cmp` (now `config.blink`) or `disable_plugins.nvim_tree` (now `neo_tree`). Fix or remove the key and restart. Options inside a plugin's table (for example `config.telescope.defaults`) are passed to the plugin and never reported.
+
 ## A one-time notice about a renamed setting
 
 CodeArt 2.3 replaced some plugins and read your old setting under its new name. The notice explains what changed; it is not shown again. See [Migrating to 2.2 / 2.3](migration.md).

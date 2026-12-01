@@ -5,6 +5,7 @@ Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/
 - It is created from `user_settings.example.lua` on first start and is ignored by git, so `:CodeArtUpdate` never conflicts with it.
 - It is deep-merged over the built-in defaults in `lua/codeart/defaults.lua` (`vim.tbl_deep_extend("force", ...)`), so it only needs the values you change. A partial file is fine.
 - Nested tables (`disable_plugins`, `config.*`) merge key by key. Lists (`additional_plugins`, `extra_which_keys`) and functions (`config.lsp`, `config.other_configs`) replace the default.
+- Keys CodeArt doesn't know are ignored, and a warning after startup lists them, with a "did you mean" suggestion for typos and the new name for settings renamed in 2.0 (for example `config.cmp` → `config.blink`). Old names that 2.3 still reads (see below) only get their one-time notice. What goes inside a plugin's options table (`config.telescope`, `config.blink`, ...), `additional_plugins`, `extra_which_keys` and `config.lsp` is passed through and never checked.
 - Do not edit `lua/user_settings.lua` or `lua/codeart/defaults.lua`. The old `lua/user_settings.lua` stays in the repo unchanged until v3.0 only so `git pull` keeps working for people who edited it.
 
 ### Coming from CodeArt 2.1 with an edited `lua/user_settings.lua`

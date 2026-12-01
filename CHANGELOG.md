@@ -19,6 +19,7 @@
 
 ### Added
 
+- **Unknown setting warnings:** after loading `codeart_settings.lua`, CodeArt warns once per start about keys it doesn't know, with a "did you mean" suggestion (`disable_plugins.telscope` → `telescope`) and the new name for settings renamed in 2.0 (`config.cmp` → `config.blink`, `disable_plugins.nvim_tree` → `neo_tree`, ...). Old names that 2.3 maps onto their successors keep their one-time notice instead. Plugin option tables (`config.telescope`, ...), `additional_plugins`, `extra_which_keys` and `config.lsp` are free-form and not checked. The known keys live in `lua/codeart/schema.lua`.
 - `config.statusline_hide` and `config.cursorline_hide`: the filetypes whose windows hide the global statusline and the cursorline are now settings (`lua/codeart/defaults.lua`), so you can replace the lists from `codeart_settings.lua`. The defaults now also cover the dashboard statusline, neo-tree popups, and the cursorline in toggleterm and the DAP REPL/console.
 - `:CodeArtTransparent` also clears the background of float borders and titles, window separators, the tabline and winbar, the fold and sign columns (git and diagnostic signs), Telescope, neo-tree floats, which-key, lazy.nvim, Mason, trouble and lspsaga windows. Foreground colors are kept, groups the colorscheme doesn't define are skipped, and the statusline is left to lualine.
 
