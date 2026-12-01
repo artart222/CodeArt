@@ -36,6 +36,7 @@
 
 ### Documentation
 
+- **Startup numbers:** the README's 2022 claim of "around 20 milliseconds" (measured with packer.nvim on a 2-core VM) is replaced with current measurements: on an Apple M5 Pro with Neovim 0.12.6, about 22 ms to the dashboard and about 82 ms when opening a Lua file (lazy.nvim's startup time, median of 10 runs), the same with either picker. The README explains how to measure with `:Lazy profile` or `nvim --startuptime`.
 - **Docs website** at <https://artart222.github.io/CodeArt/>, built with MkDocs (Material) from `docs/` and deployed to GitHub Pages by `.github/workflows/docs.yml`. New pages: overview, plugins, migrating to 2.2 / 2.3, troubleshooting and FAQ, contributing and support. The configuration page now lists every `disable_plugins` flag and `config` key, and the key maps page lists every default map.
 - **README demo GIF** (`docs/assets/demo.gif`), reproducible with `scripts/demo/setup.sh` and `vhs scripts/demo/demo.tape`, and a current screenshot of the nordic theme.
 

@@ -184,8 +184,14 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
 
 ## :sparkles: Features:
 
-- 😴 Lazy load plugins!. With lazy loading NeoVim starts up very fast. It took me around 20 milliseconds on a virtual machine with 4GB ram and 2 Cores
-  ![LazyLoad](/utils/media/LazyLoad.png "LazyLoad")
+- 😴 Lazy-loaded plugins with [lazy.nvim](https://github.com/folke/lazy.nvim). Startup on an Apple M5 Pro (macOS 27, Neovim 0.12.6, plugins installed, median of 10 runs, default Telescope picker; `config.picker = "snacks"` measures the same with 44 plugins in total):
+
+  | Start | lazy.nvim startup time | `nvim --headless --startuptime` | Plugins loaded |
+  | --- | --- | --- | --- |
+  | `nvim` (dashboard) | about 22 ms | about 17 ms | 4 of 47 |
+  | `nvim file.lua` | about 82 ms | about 77 ms | 21 of 47 |
+
+  Opening a file loads completion, LSP, treesitter, git signs and the statusline. Measure your own setup with `:Lazy profile` (`<leader>pp`) or `nvim --startuptime startup.log`.
 
 - Σ🖥️ LSP code completion with documentation via [blink.cmp](https://github.com/saghen/blink.cmp), formatting with [conform.nvim](https://github.com/stevearc/conform.nvim) and linting with [nvim-lint](https://github.com/mfussenegger/nvim-lint)
   ![CodeCompletion](/utils/media/CodeCompletion.png "CodeCompletion")
