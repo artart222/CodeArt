@@ -44,80 +44,132 @@ The end-of-line parameter hint (`config.signature_hint`) has no keys; it appears
 
 ## Leader maps
 
-| Keys | Group |
+The tables in this section are generated from CodeArt's real key maps with the default settings (`nvim -l scripts/gen_keymaps.lua`; CI fails if they are out of date), so don't edit them by hand. Maps that need a disabled plugin are missing until you enable it.
+
+<!-- keymaps:overview -->
+
+| Keys | Group or action |
 |------|--------|
-| `<leader>b` | Buffer |
-| `<leader>f` | Find (Telescope, or snacks with `config.picker = "snacks"`) |
-| `<leader>g` | Git |
-| `<leader>l` | LSP |
-| `<leader>n` | Neo-tree |
-| `<leader>t` | Terminal (ToggleTerm) |
-| `<leader>d` | Debugging (DAP) |
-| `<leader>c` | Colorscheme |
-| `<leader>p` | Plugin manager (lazy.nvim) |
-| `<leader>r` | Format (conform + LSP fallback, or LSP if conform is disabled) |
-| `<leader>/` | Toggle comment (line, or selection in visual mode) |
-| `<leader>?` | which-key buffer maps help |
+| `<leader>/` | Comment line |
+| `<leader>/` | Comment selection (Visual) |
+| `<leader>?` | Buffer-local key maps (which-key) |
+| `<leader>b` | **Buffer** (group) |
+| `<leader>c` | **Colorscheme** (group) |
+| `<leader>d` | **Debugging** (group) |
+| `<leader>f` | **Find** (group) |
+| `<leader>g` | **Git** (group) |
+| `<leader>l` | **LSP** (group) |
+| `<leader>n` | **Neo-tree** (group) |
+| `<leader>p` | **Plugins** (group) |
+| `<leader>r` | Format the buffer |
+| `<leader>t` | **Terminal** (group) |
+
+<!-- /keymaps:overview -->
 
 ### Buffer
 
+<!-- keymaps:<leader>b -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>bn` | New buffer |
-| `<leader>bC` | Close the current buffer (`:bdelete!`) |
-| `<leader>bc` | Pick a buffer to close (bufferline) |
-| `<leader>bh` / `<leader>bl` | Move the buffer left / right in the bufferline |
+| `<leader>bc` | Pick a buffer to close |
+| `<leader>bC` | Close the current buffer |
 | `<leader>be` | Clear search highlights |
-| `<leader>bm` | Maximize / zoom the current buffer (snacks.nvim) |
-| `<leader>bz` | Zen mode (snacks.nvim) |
+| `<leader>bh` | Move the buffer left |
+| `<leader>bl` | Move the buffer right |
+| `<leader>bm` | Zoom the current buffer |
+| `<leader>bn` | New buffer |
+| `<leader>bz` | Zen mode |
+
+<!-- /keymaps:<leader>b -->
 
 ### Find
 
 These, the git pickers, the colorscheme pickers and the diagnostics fallback open Telescope, or the snacks.nvim picker with `config.picker = "snacks"` (see [Configuration](configuration.md#picker)).
 
+<!-- keymaps:<leader>f -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>ff` | Files |
-| `<leader>fd` | Directories |
-| `<leader>fo` | Recent (old) files |
-| `<leader>fw` | Live grep (word) |
 | `<leader>fb` | Buffers |
+| `<leader>fB` | Marks |
+| `<leader>fd` | Directories |
+| `<leader>ff` | Files |
 | `<leader>fh` | Help tags |
-| `<leader>fB` | Marks (bookmarks) |
+| `<leader>fo` | Recent files |
+| `<leader>fw` | Live grep |
+
+<!-- /keymaps:<leader>f -->
 
 ### Git
 
+The commit, branch and status maps open the picker; the hunk maps use [gitsigns](https://github.com/lewis6991/gitsigns.nvim).
+
+<!-- keymaps:<leader>g -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>gc` / `<leader>gC` | Commit history / commits of the current buffer (picker) |
-| `<leader>gb` | Branches (picker) |
-| `<leader>gs` | Status with diff (picker) |
-| `<leader>gj` / `<leader>gk` | Next / previous hunk (gitsigns) |
-| `<leader>gp` | Preview hunk |
-| `<leader>gS` / `<leader>gu` | Stage hunk / undo stage hunk |
-| `<leader>gr` / `<leader>gR` | Reset hunk / reset buffer |
+| `<leader>gb` | Branches |
+| `<leader>gc` | Commit history |
+| `<leader>gC` | Commits of this buffer |
 | `<leader>gd` | Diff this file |
-| `<leader>gl` | Blame the current line |
+| `<leader>gj` | Next hunk |
+| `<leader>gk` | Previous hunk |
+| `<leader>gl` | Blame this line |
+| `<leader>gp` | Preview the hunk |
+| `<leader>gr` | Reset the hunk |
+| `<leader>gR` | Reset the buffer |
+| `<leader>gs` | Status and diff |
+| `<leader>gS` | Stage the hunk |
+| `<leader>gu` | Undo stage hunk |
+
+<!-- /keymaps:<leader>g -->
 
 ### LSP
+
+<!-- keymaps:<leader>l -->
 
 | Keys | Action |
 |------|--------|
 | `<leader>la` | Code action |
+| `<leader>ld` | Line diagnostics |
 | `<leader>lh` | Hover documentation |
+| `<leader>li` | LSP info (checkhealth) |
+| `<leader>lI` | Mason |
+| `<leader>lo` | Symbol outline |
 | `<leader>lr` | Rename |
-| `<leader>ls` | Signature help (`vim.lsp.buf.signature_help()`) |
-| `<leader>ld` | Diagnostics for the current line |
-| `<leader>lgj` / `<leader>lgk` | Next / previous diagnostic |
-| `<leader>lgd` / `<leader>lgD` | Go to definition / declaration |
-| `<leader>lgi` / `<leader>lgt` | Go to implementation / type definition |
-| `<leader>llr` | References |
+| `<leader>ls` | Signature help |
+
+**`<leader>lg` Go to**
+
+| Keys | Action |
+|------|--------|
+| `<leader>lgd` | Definition |
+| `<leader>lgD` | Declaration |
+| `<leader>lgi` | Implementation |
+| `<leader>lgj` | Next diagnostic |
+| `<leader>lgk` | Previous diagnostic |
+| `<leader>lgt` | Type definition |
+
+**`<leader>ll` Lists**
+
+| Keys | Action |
+|------|--------|
 | `<leader>lld` | Diagnostics in the location list |
-| `<leader>llD` | Diagnostics in Trouble (or the picker if Trouble is disabled) |
-| `<leader>lo` | Symbol outline (outline.nvim) |
-| `<leader>lwa` / `<leader>lwr` / `<leader>lwl` | Add / remove / list workspace folders |
-| `<leader>lI` | Open Mason |
-| `<leader>li` | LSP info (`:checkhealth vim.lsp`) |
+| `<leader>llD` | Diagnostics (Trouble) |
+| `<leader>llr` | References |
+
+**`<leader>lw` Workspace folders**
+
+| Keys | Action |
+|------|--------|
+| `<leader>lwa` | Add a workspace folder |
+| `<leader>lwl` | List workspace folders |
+| `<leader>lwr` | Remove a workspace folder |
+
+<!-- /keymaps:<leader>l -->
+
+`<leader>llD` opens [Trouble](https://github.com/folke/trouble.nvim), or the picker's diagnostics list if Trouble is disabled.
 
 Code action, hover, rename, line diagnostics and diagnostic jumps use Neovim's built-in functions (`vim.lsp.buf.*`, `vim.diagnostic.*`). Code actions show in the picker's menu with `config.picker = "snacks"` (see [Configuration](configuration.md#picker)).
 
@@ -153,50 +205,101 @@ Then `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / 
 
 ### Neo-tree
 
+<!-- keymaps:<leader>n -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>nt` | Toggle the file tree |
-| `<leader>nf` | Focus the file tree |
 | `<leader>ne` | Reveal the current file |
+| `<leader>nf` | Focus the file tree |
+| `<leader>nt` | Toggle the file tree |
+
+<!-- /keymaps:<leader>n -->
 
 Inside neo-tree, `<C-h>` toggles hidden files.
 
 ### Terminal
 
+<!-- keymaps:<leader>t -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>tf` / `<leader>th` / `<leader>tv` | Floating / horizontal / vertical terminal |
-| `<leader>tn`, `<leader>tp`, `<leader>tl`, `<leader>tr`, `<leader>tH`, `<leader>tN` | Node, Python, LazyGit, Ranger, htop, ncdu (each only if that program is installed) |
+| `<leader>tf` | Floating terminal |
+| `<leader>th` | Horizontal terminal |
+| `<leader>tH` | htop |
+| `<leader>tl` | LazyGit |
+| `<leader>tn` | Node.js REPL |
+| `<leader>tN` | ncdu (disk usage) |
+| `<leader>tp` | Python REPL |
+| `<leader>tr` | Ranger |
+| `<leader>tv` | Vertical terminal |
+
+<!-- /keymaps:<leader>t -->
+
+The Node.js, ncdu, htop, Python, Ranger and LazyGit terminals are only mapped if that program is installed.
 
 ### Colorscheme
 
+<!-- keymaps:<leader>c -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>cf` | Pick a colorscheme (picker) |
-| `<leader>cp` | Pick a colorscheme with live preview |
+| `<leader>cf` | Pick a colorscheme |
 | `<leader>co` | Cycle the Onedark style |
-| `<leader>cc` | Catppuccin (when enabled) |
+| `<leader>cp` | Pick a colorscheme with live preview |
+
+<!-- /keymaps:<leader>c -->
+
+`<leader>cc` (Catppuccin) is added when you enable the catppuccin colorschemes (`disable_plugins.catppuccin = false`).
 
 ### Plugin manager
 
+<!-- keymaps:<leader>p -->
+
 | Keys | Action |
 |------|--------|
-| `<leader>ps` / `<leader>pu` / `<leader>pi` | `:Lazy sync` / `update` / `install` |
-| `<leader>pc` / `<leader>pr` | `:Lazy check` / `clean` |
-| `<leader>ph` / `<leader>pl` / `<leader>pp` / `<leader>pd` | lazy.nvim home / log / profile / debug |
+| `<leader>pc` | Check for plugin updates |
+| `<leader>pd` | lazy.nvim debug view |
+| `<leader>ph` | lazy.nvim home |
+| `<leader>pi` | Install missing plugins |
+| `<leader>pl` | Plugin update log |
+| `<leader>pp` | Startup profile |
+| `<leader>pr` | Remove unused plugins |
+| `<leader>ps` | Sync plugins (install, clean, update) |
+| `<leader>pu` | Update plugins |
+
+<!-- /keymaps:<leader>p -->
 
 ### Debugging
+
+<!-- keymaps:<leader>d -->
 
 | Keys | Action |
 |------|--------|
 | `<leader>dc` | Continue |
-| `<leader>dbt` / `<leader>dbc` / `<leader>dbl` | Toggle / conditional / log-point breakpoint |
-| `<leader>dso` / `<leader>dsO` / `<leader>dsi` | Step over / into / out |
-| `<leader>dsb` / `<leader>dsc` | Step back / run to cursor |
-| `<leader>dl` | Run the last configuration |
 | `<leader>dd` | Open the debug console |
-| `<leader>du` | Toggle the DAP UI |
+| `<leader>dl` | Run the last configuration |
 | `<leader>dt` | Terminate |
+| `<leader>du` | Toggle the DAP UI |
+
+**`<leader>db` Breakpoints**
+
+| Keys | Action |
+|------|--------|
+| `<leader>dbc` | Conditional breakpoint |
+| `<leader>dbl` | Log point |
+| `<leader>dbt` | Toggle breakpoint |
+
+**`<leader>ds` Step**
+
+| Keys | Action |
+|------|--------|
+| `<leader>dsb` | Step back |
+| `<leader>dsc` | Run to cursor |
+| `<leader>dsi` | Step out |
+| `<leader>dso` | Step over |
+| `<leader>dsO` | Step into |
+
+<!-- /keymaps:<leader>d -->
 
 ## Zen and zoom
 
