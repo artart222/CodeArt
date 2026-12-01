@@ -5,6 +5,9 @@ end
 
 local is_plugin_installed = require("utils").is_plugin_installed
 local disable_plugins = require("user_settings").disable_plugins
+-- Find/git/colorscheme/diagnostics pickers go through config.picker.
+local picker = require("codeart.picker")
+local has_picker = picker.available()
 
 local which_key_config = {
   plugins = {
@@ -105,26 +108,26 @@ if is_plugin_installed("neo-tree.nvim") and not disable_plugins.neo_tree then
   })
 end
 
-if is_plugin_installed("telescope.nvim") then
+if has_picker then
   which_key.add({
     { "<leader>f", group = "Find" },
-    { "<leader>fB", ":Telescope marks<CR>", desc = "Find BookMark" },
-    { "<leader>fb", ":Telescope buffers<CR>", desc = "Buffer" },
-    { "<leader>fd", ":Telescope find_directories<CR>", desc = "Directory" },
-    { "<leader>ff", ":Telescope find_files<CR>", desc = "File" },
-    { "<leader>fh", ":Telescope help_tags<CR>", desc = "Help File" },
-    { "<leader>fo", ":Telescope oldfiles<CR>", desc = "Old File" },
-    { "<leader>fw", ":Telescope live_grep<CR>", desc = "Word" },
+    { "<leader>fB", picker.rhs("marks"), desc = "Find BookMark" },
+    { "<leader>fb", picker.rhs("buffers"), desc = "Buffer" },
+    { "<leader>fd", picker.rhs("find_directories"), desc = "Directory" },
+    { "<leader>ff", picker.rhs("find_files"), desc = "File" },
+    { "<leader>fh", picker.rhs("help_tags"), desc = "Help File" },
+    { "<leader>fo", picker.rhs("oldfiles"), desc = "Old File" },
+    { "<leader>fw", picker.rhs("live_grep"), desc = "Word" },
   })
 end
 
-if is_plugin_installed("telescope.nvim") or is_plugin_installed("gitsigns.nvim") then
+if has_picker or is_plugin_installed("gitsigns.nvim") then
   local git_maps = { { "<leader>g", group = "Git" } }
-  if is_plugin_installed("telescope.nvim") then
-    table.insert(git_maps, { "<leader>gC", ":Telescope git_bcommits<CR>", desc = "Buffer Commit History" })
-    table.insert(git_maps, { "<leader>gb", ":Telescope git_branches<CR>", desc = "Branches history" })
-    table.insert(git_maps, { "<leader>gc", ":Telescope git_commits<CR>", desc = "Commit History" })
-    table.insert(git_maps, { "<leader>gs", ":Telescope git_status<CR>", desc = "Status + Git Diff" })
+  if has_picker then
+    table.insert(git_maps, { "<leader>gC", picker.rhs("git_bcommits"), desc = "Buffer Commit History" })
+    table.insert(git_maps, { "<leader>gb", picker.rhs("git_branches"), desc = "Branches history" })
+    table.insert(git_maps, { "<leader>gc", picker.rhs("git_commits"), desc = "Commit History" })
+    table.insert(git_maps, { "<leader>gs", picker.rhs("git_status"), desc = "Status + Git Diff" })
   end
   if is_plugin_installed("gitsigns.nvim") then
     table.insert(git_maps, { "<leader>gR", ":Gitsigns reset_buffer<CR>", desc = "Reset Buffer" })
@@ -140,15 +143,15 @@ if is_plugin_installed("telescope.nvim") or is_plugin_installed("gitsigns.nvim")
   which_key.add(git_maps)
 end
 
-if is_plugin_installed("telescope.nvim") or is_plugin_installed("onedark.nvim") then
+if has_picker or is_plugin_installed("onedark.nvim") then
   local colorscheme_maps = {
     { "<leader>c", group = "ColorScheme" },
   }
-  if is_plugin_installed("telescope.nvim") then
-    table.insert(colorscheme_maps, { "<leader>cf", ":Telescope colorscheme<CR>", desc = "Find Colorscheme" })
+  if has_picker then
+    table.insert(colorscheme_maps, { "<leader>cf", picker.rhs("colorscheme"), desc = "Find Colorscheme" })
     table.insert(
       colorscheme_maps,
-      { "<leader>cp", ":Telescope colorscheme enable_preview=true<CR>", desc = "Find Colorscheme with preview" }
+      { "<leader>cp", picker.rhs("colorscheme_preview"), desc = "Find Colorscheme with preview" }
     )
   end
   if is_plugin_installed("onedark.nvim") then
@@ -256,8 +259,12 @@ table.insert(lsp_maps, { "<leader>li", ":checkhealth vim.lsp<CR>", desc = "LSP I
 
 if is_plugin_installed("trouble.nvim") and not disable_plugins.trouble then
   table.insert(lsp_maps, { "<leader>llD", ":Trouble diagnostics<CR>", desc = "Diagnostics (Trouble)" })
-elseif is_plugin_installed("telescope.nvim") then
-  table.insert(lsp_maps, { "<leader>llD", ":Telescope diagnostics<CR>", desc = "Diagnostics (Telescope)" })
+elseif has_picker then
+  table.insert(lsp_maps, {
+    "<leader>llD",
+    picker.rhs("diagnostics"),
+    desc = picker.backend() == "snacks" and "Diagnostics (Snacks)" or "Diagnostics (Telescope)",
+  })
 end
 
 if is_plugin_installed("outline.nvim") and not disable_plugins.outline then

@@ -1,5 +1,6 @@
 local disable_plugins = require("user_settings").disable_plugins
 local additional_plugins = require("user_settings").additional_plugins
+local use_telescope = require("codeart.picker").backend() == "telescope"
 local lazy_nvim_path = require("utils").lazy_nvim_path
 local plugins_path = require("utils").plugins_path
 
@@ -273,16 +274,17 @@ local plugins = {
     config = function()
       require("plugins/telescope")
     end,
-    enabled = not disable_plugins.telescope,
+    -- config.picker = "snacks" uses the snacks.nvim picker instead.
+    enabled = not disable_plugins.telescope and use_telescope,
   },
   {
     "nvim-telescope/telescope-fzf-native.nvim",
     build = "make",
-    enabled = not disable_plugins.telescope_fzf_native,
+    enabled = not disable_plugins.telescope_fzf_native and use_telescope,
   },
   {
     "artart222/telescope_find_directories",
-    enabled = not disable_plugins.telescope_find_directories,
+    enabled = not disable_plugins.telescope_find_directories and use_telescope,
   },
 
   {

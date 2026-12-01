@@ -156,6 +156,24 @@ local function check_settings()
   end
 end
 
+local function check_picker()
+  local picker = require("codeart.picker")
+  if picker.invalid then
+    health.warn(picker.invalid)
+  end
+  local backend, plugin = picker.backend(), picker.plugin_name()
+  if picker.available() then
+    health.ok(string.format('Picker: "%s" (%s)', backend, plugin))
+  else
+    health.warn(
+      string.format('Picker: "%s", but %s is disabled or not installed, so the find maps are off', backend, plugin),
+      {
+        "Run :Lazy sync, enable the plugin in disable_plugins, or set config.picker to the other picker",
+      }
+    )
+  end
+end
+
 local function check_tools()
   health.start("External tools")
 
@@ -259,6 +277,7 @@ end
 function M.check()
   check_neovim()
   check_settings()
+  check_picker()
   check_tools()
   check_update()
 end

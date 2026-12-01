@@ -263,6 +263,7 @@ function M.setup()
   M.user = M.source and M.load_file(M.source) or {}
   M.values = M.merge(M.user)
   require("codeart.compat").apply(M.values, M.user)
+  require("codeart.picker").validate(M.values)
   M.report_issues()
   -- Every `require("user_settings")` in CodeArt now gets the merged table.
   package.loaded["user_settings"] = M.values

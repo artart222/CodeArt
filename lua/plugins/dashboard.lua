@@ -4,6 +4,8 @@ if not dashboard then
 end
 
 local plugins_count = require("lazy").stats().loaded
+-- Buttons open config.picker (Telescope by default).
+local picker = require("codeart.picker")
 
 local dashboard_config = {
   theme = "doom",
@@ -30,22 +32,22 @@ local dashboard_config = {
       {
         icon = "󰱼 ",
         desc = "Find File                    SPC f f",
-        action = "Telescope find_files",
+        action = picker.dashboard_action("find_files"),
       },
       {
         icon = "󰥨 ",
         desc = "Find directory               SPC f d",
-        action = "Telescope find_directories",
+        action = picker.dashboard_action("find_directories"),
       },
       {
         icon = " ",
         desc = "Recent Files                 SPC f o",
-        action = "Telescope oldfiles",
+        action = picker.dashboard_action("oldfiles"),
       },
       {
         icon = "󰺮 ",
         desc = "Find Word                    SPC f w",
-        action = "Telescope live_grep",
+        action = picker.dashboard_action("live_grep"),
       },
       {
         icon = " ",
@@ -55,7 +57,7 @@ local dashboard_config = {
       {
         icon = " ",
         desc = "Bookmarks                    SPC f B",
-        action = "Telescope marks",
+        action = picker.dashboard_action("marks"),
       },
     },
     footer = {

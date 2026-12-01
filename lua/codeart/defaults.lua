@@ -88,6 +88,11 @@ M.additional_plugins = {
 }
 
 M.config = {
+  -- Fuzzy picker behind the find, git, colorscheme and diagnostics maps and
+  -- the dashboard buttons: "telescope" or "snacks" (snacks.nvim picker; then
+  -- Telescope and its extensions are not loaded).
+  picker = "telescope",
+
   -- Merge into conform.nvim setup. Shipped example enables format-on-save with LSP
   -- fallback; add formatters_by_ft when you want non-LSP formatters (still opt-in).
   conform = {

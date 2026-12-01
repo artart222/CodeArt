@@ -55,6 +55,7 @@ M.config = {
   vim_matchup = "free",
   which_key = "free",
   -- CodeArt's own.
+  picker = "value",
   lsp = "value",
   other_configs = "value",
   user_lualine_style = "value",

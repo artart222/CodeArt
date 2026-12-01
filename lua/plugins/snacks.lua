@@ -22,6 +22,12 @@ local snacks_config = {
   },
 }
 
+-- config.picker = "snacks": CodeArt's find/git/colorscheme maps use the
+-- snacks picker (it also takes over vim.ui.select, snacks' default).
+if require("codeart.picker").backend() == "snacks" then
+  snacks_config.picker = { enabled = true }
+end
+
 if config.snacks then
   snacks_config = vim.tbl_deep_extend("force", snacks_config, config.snacks)
 end
