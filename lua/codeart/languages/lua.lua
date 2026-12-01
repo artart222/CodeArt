@@ -1,0 +1,59 @@
+-- Lua: lua-language-server, stylua (only in projects with a stylua.toml or
+-- .stylua.toml, so files elsewhere keep their style) and local-lua-debugger
+-- for debugging Lua scripts (needs Node.js and a lua or luajit on PATH).
+-- The default pack: it is what `languages` uses when you do not set it.
+
+return {
+  name = "lua",
+  description = "Lua",
+  filetypes = { "lua" },
+  lsp = { "lua_ls" },
+  -- mason-lspconfig would also start stylua as a language server; CodeArt
+  -- runs it through conform.nvim instead.
+  lsp_exclude = { "stylua" },
+  formatters_by_ft = { lua = { "stylua" } },
+  formatters = { stylua = { require_cwd = true } },
+  linters_by_ft = {}, -- lua-language-server reports the diagnostics
+  treesitter = { "lua", "luadoc", "luap" },
+  dap = function(dap)
+    if not dap.adapters["local-lua"] then
+      local install = require("codeart.languages.install")
+      local root = install.package_path("local-lua-debugger-vscode")
+      local adapter = root and vim.fs.joinpath(root, "extension", "extension", "debugAdapter.js")
+      if adapter and vim.uv.fs_stat(adapter) then
+        dap.adapters["local-lua"] = {
+          type = "executable",
+          command = "node",
+          args = { adapter },
+          enrich_config = function(config, on_config)
+            if not config.extensionPath then
+              config = vim.deepcopy(config)
+              config.extensionPath = vim.fs.joinpath(root, "extension")
+            end
+            on_config(config)
+          end,
+        }
+      end
+    end
+    if not dap.configurations.lua then
+      dap.configurations.lua = {
+        {
+          type = "local-lua",
+          request = "launch",
+          name = "Launch file (Lua)",
+          cwd = "${workspaceFolder}",
+          program = {
+            lua = vim.fn.executable("lua") == 1 and "lua" or "luajit",
+            file = "${file}",
+          },
+          args = {},
+        },
+      }
+    end
+  end,
+  mason = {
+    "lua-language-server",
+    "stylua",
+    { "local-lua-debugger-vscode", needs = "node" },
+  },
+}

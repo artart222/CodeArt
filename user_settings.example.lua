@@ -29,6 +29,13 @@ local M = {}
 --   { "<leader>ff", ":Telescope find_files<CR>", desc = "Find File" },
 -- }, { mode = "n" }, M.extra_which_keys)
 
+-- Language packs: everything a language needs (language servers, formatter,
+-- linter, treesitter parsers and debugger), installed with Mason after
+-- startup. Available: "lua", "python", "web" (JavaScript, TypeScript, HTML,
+-- CSS, JSON). The default is { "lua" }; setting this replaces the list and
+-- {} turns every pack off. :CodeArtLanguages shows what is installed.
+-- M.languages = { "python", "web", "lua" }
+
 -- Disable plugins with `true`. Shown values are the defaults.
 M.disable_plugins = {
   -- plenary = false,
@@ -107,6 +114,12 @@ M.config = {
   -- snacks.nvim picker; Telescope is then not loaded). Picker options go in
   -- config.telescope or config.snacks.picker.
   -- picker = "telescope",
+
+  -- Language packs (see M.languages above). Set auto_install = false to
+  -- install pack tools only with :CodeArtLanguages install.
+  -- language_packs = {
+  --   auto_install = true,
+  -- },
 
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.
   -- conform = {

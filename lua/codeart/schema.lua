@@ -11,6 +11,7 @@ local M = {}
 -- Top-level keys of the settings table.
 M.top = {
   extra_which_keys = "free",
+  languages = "value", -- checked by lua/codeart/languages/init.lua
   disable_plugins = "flags", -- keys come from lua/codeart/defaults.lua
   additional_plugins = "free",
   config = "config",
@@ -64,6 +65,7 @@ M.config = {
   cursorline_hide = "value",
   signature_hint = "own",
   resize = "own",
+  language_packs = "own",
 }
 
 -- Old names that lua/codeart/compat.lua still reads (with its own one-time

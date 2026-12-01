@@ -18,6 +18,12 @@ local M = {}
 -- }, { mode = "n" }, M.extra_which_keys)
 M.extra_which_keys = {}
 
+-- Language packs: language servers, formatters, linters, treesitter parsers
+-- and a debugger per language, installed with Mason (lua/codeart/languages/).
+-- Available: "lua", "python", "web" (JavaScript, TypeScript, HTML, CSS, JSON).
+-- Setting this replaces the list. Use {} to turn every pack off.
+M.languages = { "lua" }
+
 M.disable_plugins = {
   plenary = false,
 
@@ -92,6 +98,13 @@ M.config = {
   -- the dashboard buttons: "telescope" or "snacks" (snacks.nvim picker; then
   -- Telescope and its extensions are not loaded).
   picker = "telescope",
+
+  -- Language packs (see `languages` above). auto_install: install missing
+  -- pack tools and parsers in the background after startup (UI only).
+  -- With false, run :CodeArtLanguages install yourself.
+  language_packs = {
+    auto_install = true,
+  },
 
   -- Merge into conform.nvim setup. Shipped example enables format-on-save with LSP
   -- fallback; add formatters_by_ft when you want non-LSP formatters (still opt-in).
