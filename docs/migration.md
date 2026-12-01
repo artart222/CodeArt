@@ -1,6 +1,27 @@
-# Migrating to 2.2 and 2.3
+# Migrating to 2.2 – 2.5
 
-CodeArt 2.2 moves your settings to a new file, and 2.3 replaces several plugins with smaller or built-in alternatives. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, and 2.5 moves CodeArt's Lua modules under `lua/codeart/`. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+
+## 2.5: modules moved under `lua/codeart/` (breaking)
+
+All of CodeArt's Lua code now lives under `lua/codeart/`, so its generic module names (`utils`, `settings`, `plugins`, ...) can no longer clash with other plugins. **The old names are gone**; there are no forwarding modules.
+
+| Old name | New name | File |
+|----------|----------|------|
+| `require("user_settings")` | `require("codeart.settings")` | settings merged over the defaults (`lua/codeart/settings.lua`, filled by `lua/codeart/user_config.lua`) |
+| `require("utils")` | `require("codeart.utils")` | `lua/utils.lua` → `lua/codeart/utils.lua` |
+| `require("settings")` | `require("codeart.options")` | `lua/settings.lua` → `lua/codeart/options.lua` (editor options and commands) |
+| `require("maps")` | `require("codeart.maps")` | `lua/maps.lua` → `lua/codeart/maps.lua` |
+| `require("theme")` | `require("codeart.theme")` | `lua/theme.lua` → `lua/codeart/theme.lua` |
+| `require("plugins")` | `require("codeart.plugins")` | `lua/plugins.lua` → `lua/codeart/plugins.lua` (lazy.nvim specs) |
+| `require("plugins.<name>")` | `require("codeart.plugins.<name>")` | `lua/plugins/` → `lua/codeart/plugins/` (for example `codeart.plugins.lsp.utils`) |
+
+What to do:
+
+- **Most people: nothing.** Settings in `codeart_settings.lua` are unchanged.
+- If your `codeart_settings.lua` or one of your packs in `languages/` calls an old name, for example `local wk_add = require("utils").wk_add`, change it to the new name (`require("codeart.utils").wk_add`). Until you do, CodeArt reports the load error with the new name to use and falls back to its defaults.
+- `:CodeArtMigrateSettings` (copying an edited 2.1 `lua/user_settings.lua`) rewrites the old names in the copy for you.
+- `lua/user_settings.lua` itself is still in the repo, unchanged, as the input of that migration. It is not a module any more and goes away in v3.0.
 
 ## 2.2: the new settings file
 

@@ -1,11 +1,12 @@
 # Configuration
 
-Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/.config/nvim/codeart_settings.lua`). `:CodeArtConfig` opens it (and creates it from the example if it is missing).
+Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/.config/nvim/codeart_settings.lua`). `:CodeArtConfig` opens it (and creates it from the example if it is missing). **`:CodeArtSetup`** writes the common choices (languages, theme, picker, file tree, optional plugins, format on save) for you; see [Setup wizard](setup.md).
 
 - It is created from `user_settings.example.lua` on first start and is ignored by git, so `:CodeArtUpdate` never conflicts with it.
 - It is deep-merged over the built-in defaults in `lua/codeart/defaults.lua` (`vim.tbl_deep_extend("force", ...)`), so it only needs the values you change. A partial file is fine.
 - Nested tables (`disable_plugins`, `config.*`) merge key by key. Lists (`additional_plugins`, `extra_which_keys`) and functions (`config.lsp`, `config.other_configs`) replace the default.
 - Keys CodeArt doesn't know are ignored, and a warning after startup lists them, with a "did you mean" suggestion for typos and the new name for settings renamed in 2.0 (for example `config.cmp` → `config.blink`). Old names that 2.3 still reads (see below) only get their one-time notice. What goes inside a plugin's options table (`config.telescope`, `config.blink`, ...), `additional_plugins`, `extra_which_keys` and `config.lsp` is passed through and never checked.
+- To use CodeArt's helpers in this file, require them by their `codeart.` names, for example `require("codeart.utils")`. The old top-level names (`utils`, `user_settings`, `plugins.…`) were removed in 2.5; see [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking).
 - Do not edit `lua/user_settings.lua` or `lua/codeart/defaults.lua`. The old `lua/user_settings.lua` stays in the repo unchanged until v3.0 only so `git pull` keeps working for people who edited it.
 
 ### Coming from CodeArt 2.1 with an edited `lua/user_settings.lua`
@@ -115,6 +116,12 @@ end
 ```
 
 ### Colorscheme
+
+```lua
+M.config.colorscheme = "tokyonight"
+```
+
+`config.colorscheme` (new in 2.5, also set by `:CodeArtSetup`) is applied after `config.other_configs`. Leave it unset to pick the theme in `other_configs` as before:
 
 ```lua
 M.config.other_configs = function()
@@ -260,6 +267,7 @@ These keys are CodeArt's own:
 
 | Key | Default | Meaning |
 |-----|---------|---------|
+| `colorscheme` | unset | Theme applied after `other_configs`, for example `"tokyonight"`. Unset: the theme set in `other_configs` is kept |
 | `picker` | `"telescope"` | Picker for the find, git, colorscheme and diagnostics maps and the dashboard: `"telescope"` or `"snacks"` (see [Picker](#picker)) |
 | `lsp` | empty function | Runs during LSP setup; call `vim.lsp.config()` / `vim.lsp.enable()` here |
 | `other_configs` | `vim.cmd("colorscheme enfocado")` | Runs last, after everything else has loaded |
@@ -279,8 +287,11 @@ These keys are CodeArt's own:
 
 | Command | What it does |
 |---------|--------------|
-| `:CodeArtUpdate` | `git fetch` and fast-forward the config folder, then `:Lazy sync`. Local changes to tracked files are backed up (patch in `stdpath("state")/codeart/backups/` and a git stash) and put back afterwards |
-| `:checkhealth codeart` | Check the Neovim version, your settings file (loads, pending migration, unknown keys) and the external tools CodeArt uses |
+| `:CodeArtSetup` | Questions for languages, theme (live preview), picker, file tree, optional plugins and format on save, then writes `codeart_settings.lua` after you confirm (the old file is kept as `.bak`). See [Setup wizard](setup.md) |
+| `:CodeArtUpdate` | `git fetch` and fast-forward the config folder, then install the plugin versions in `lazy-lock.json`, upgrade Mason tools and run `:TSUpdate`, and show a summary. Stops if tracked files have local changes. See [Update](update.md) |
+| `:CodeArtUpdate check` | Show what an update would bring (version, commits, BREAKING lines) without changing anything |
+| `:CodeArtUpdate stash` | Update even with local changes: they are saved (patch in `stdpath("state")/codeart/backups/` and a git stash) and put back afterwards |
+| `:checkhealth codeart` | Check the Neovim version, your settings file (loads, unknown keys, wrong value types, pending migration), the runtimes your language packs need, external tools, clipboard and Nerd Font, with install commands for your OS. See [Troubleshooting](troubleshooting.md#what-checkhealth-codeart-checks) |
 | `:CodeArtConfig` | Open `codeart_settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
 | `:CodeArtMigrateSettings` | Copy edits from the legacy `lua/user_settings.lua` into `codeart_settings.lua` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |

@@ -33,6 +33,9 @@ On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `u
 | `lua/codeart/compat.lua`, `colors/nord.lua` | Map settings of replaced plugins onto their successors (one-time notices) |
 | `lua/codeart/languages/` | Language packs: `init.lua` (loader, validation, aliases), `install.lua` (Mason installer, `:CodeArtLanguages`), `util.lua` (helpers) and one `<name>.lua` per pack |
 | `lua/codeart/maps.lua`, `lua/codeart/plugins/which-key.lua` | Keymaps |
+| `lua/codeart/setup/` | `:CodeArtSetup` wizard: `init.lua` (questions, theme preview, writing) and `lua_edit.lua` (edits `codeart_settings.lua` in place with the Lua treesitter parser) |
+| `lua/codeart/update.lua` | `:CodeArtUpdate` (fetch, fast-forward, plugins, Mason, parsers, summary; `check` and `stash`) |
+| `lua/codeart/health.lua`, `lua/codeart/schema.lua`, `lua/codeart/install_hints.lua` | `:checkhealth codeart`, the known settings and their types, install commands per OS |
 | `docs/` | Documentation (synced to the GitHub wiki) |
 
 When you add a user option, give it a default in `lua/codeart/defaults.lua` and a commented example in `user_settings.example.lua`. Plugin setup files read options with `require("codeart.settings").config`, which returns the merged settings.

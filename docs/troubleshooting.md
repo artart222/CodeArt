@@ -1,6 +1,21 @@
 # Troubleshooting and FAQ
 
-Start with **`:checkhealth codeart`**. It checks your Neovim version, whether `codeart_settings.lua` exists and loads, a pending move of an edited `lua/user_settings.lua`, unknown or renamed settings, and the external tools CodeArt uses (git, ripgrep, fd, a C compiler and the tree-sitter CLI for treesitter, optional Node.js), and reminds you about Nerd Fonts. Then try `:checkhealth` (or `:checkhealth vim.lsp`, `:checkhealth nvim-treesitter`, ...) and `:Lazy` to see which plugins failed to install or load. `:messages` shows earlier notices.
+Start with **`:checkhealth codeart`**. Then try `:checkhealth` (or `:checkhealth vim.lsp`, `:checkhealth nvim-treesitter`, ...) and `:Lazy` to see which plugins failed to install or load. `:messages` shows earlier notices.
+
+## What `:checkhealth codeart` checks
+
+Every problem comes with what to do, and for a missing program the install command for your system: Homebrew on macOS, winget on Windows, and apt, pacman, dnf, zypper or apk on Linux (the first one found).
+
+| Section | What it checks |
+|---------|----------------|
+| Neovim | The version (0.12 or newer) and whether it is a development build |
+| Settings | `codeart_settings.lua` loads; unknown keys (with a "did you mean"); **wrong value types**, such as `languages = "python"` instead of `{ "python" }`, `disable_plugins.lspsaga = "yes"` or `config.resize.step_h = "3"`; a pending move of an edited `lua/user_settings.lua`; the picker |
+| Language packs | The active packs, tools and parsers not installed yet, and tools skipped because a runtime is missing |
+| Runtimes for your language packs | Only the programs **your** packs need: Node.js and npm, Python, Go, cargo, Java (21 or newer for jdtls) and dotnet, and which packs use each one |
+| External tools | git, a C compiler, ripgrep, fd and the tree-sitter CLI (0.26.1 or newer) |
+| Clipboard | The clipboard tool Neovim found (pbcopy, xclip, xsel, wl-copy, win32yank, ...). Over SSH it explains OSC 52 instead |
+| Icons (Nerd Font) | Whether a Nerd Font is installed (with `fc-list`, on Linux and macOS) and a reminder to select it in your terminal |
+| Updates (:CodeArtUpdate) | The config is a git clone with an upstream branch, and lists local changes to tracked files (they stop `:CodeArtUpdate`) |
 
 ## "CodeArt requires Neovim 0.12+"
 
@@ -18,14 +33,24 @@ nvim-treesitter's `main` branch builds parsers with the **`tree-sitter` CLI ≥ 
 
 Install a language server with `:LspInstall <server>` (for example `:LspInstall lua_ls`) or from `:Mason`. Installed servers are enabled automatically (`mason_lspconfig.automatic_enable`). `<leader>li` (`:checkhealth vim.lsp`) shows which servers are attached.
 
-## `:CodeArtUpdate` failed or didn't put my changes back
+## `:CodeArtUpdate` stopped or failed
 
+- **"CodeArt was not updated: you changed files that the update may replace":** you edited files that git tracks. Nothing was changed. Move your customizations to `codeart_settings.lua` and restore the files (`git -C ~/.config/nvim checkout -- <file>`), or run `:CodeArtUpdate stash` to keep them through the update. A changed `lazy-lock.json` usually comes from `:Lazy update`; restoring it is safe. See [Update](update.md#local-changes-to-tracked-files).
 - **Could not reach the remote:** check your connection and try again. Nothing was changed.
 - **Local commits:** your config has commits that aren't on the remote. Run `git -C ~/.config/nvim pull --rebase` yourself.
 - **No upstream branch:** you are on another branch. Run `git -C ~/.config/nvim switch main`.
-- **Your local changes conflict with the update:** CodeArt is updated, and your edits to tracked files are kept in a git stash and in a patch under `stdpath("state")/codeart/backups/`. Restore them with the `git stash apply` or `git apply --3way` command from the message. See [Update](update.md#local-changes-to-tracked-files).
+- **(`:CodeArtUpdate stash`) Your local changes conflict with the update:** CodeArt is updated, and your edits to tracked files are kept in a git stash and in a patch under `stdpath("state")/codeart/backups/`. Restore them with the `git stash apply` or `git apply --3way` command from the message.
+- **A Mason tool or parser failed to update:** the summary lists it and the other steps still ran. Open `:Mason` or run `:TSUpdate` to see the error.
 
 Your settings belong in `codeart_settings.lua`, which git ignores and updates never touch. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua`.
+
+## "module 'utils' not found" (or `user_settings`, `plugins.…`) after updating to 2.5
+
+CodeArt 2.5 moved its Lua modules under `lua/codeart/`. Your `codeart_settings.lua` (or a pack in `languages/`) still uses an old name. The error says which new name to use, for example `require("codeart.utils")` instead of `require("utils")`. See the table in [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking).
+
+## A setting has the wrong type
+
+`:checkhealth codeart` reports it, for example ``config.picker` should be a string (got number)``. Fix the value in `codeart_settings.lua`; the [Configuration](configuration.md#reference) reference lists the type of every CodeArt option.
 
 ## A warning about unknown settings
 
@@ -33,7 +58,7 @@ Your `codeart_settings.lua` has a key CodeArt doesn't read, so it has no effect.
 
 ## A one-time notice about a renamed setting
 
-CodeArt 2.3 replaced some plugins and read your old setting under its new name. The notice explains what changed; it is not shown again. See [Migrating to 2.2 / 2.3](migration.md).
+CodeArt 2.3 replaced some plugins and read your old setting under its new name. The notice explains what changed; it is not shown again. See [Migrating](migration.md).
 
 ## Ctrl+Left / Ctrl+Right do nothing on macOS
 

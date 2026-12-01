@@ -10,7 +10,7 @@ Edit the files here; changes made directly in the wiki are overwritten.
 ## Pages
 
 - [Home](index.md)
-- Getting started: [Installation](installation.md), [Update](update.md), [Migrating to 2.2 / 2.3](migration.md)
+- Getting started: [Installation](installation.md), [Setup wizard](setup.md), [Update](update.md), [Migrating to 2.2 – 2.5](migration.md)
 - Using CodeArt: [Configuration](configuration.md), [Key maps](keymaps.md), [LSP, formatting and Treesitter](lsp-treesitter.md), [Themes](themes.md), [Plugins](plugins.md)
 - Help: [Troubleshooting and FAQ](troubleshooting.md), [Contributing and donating](contributing.md), [Release checklist](release-checklist.md)
 - [فارسی (Persian)](fa/index.md)

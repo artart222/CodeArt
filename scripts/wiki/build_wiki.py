@@ -32,6 +32,7 @@ SITE = "https://artart222.github.io/CodeArt/"
 PAGE_NAMES = {
     "index.md": "Home",
     "installation.md": "Installation",
+    "setup.md": "Setup-wizard",
     "update.md": "Update",
     "migration.md": "Migrating",
     "configuration.md": "Configuration",

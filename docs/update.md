@@ -2,31 +2,65 @@
 
 ## `:CodeArtUpdate`
 
-Updates **CodeArt config and plugins only**:
+Updates CodeArt and everything it installs, in this order:
 
-1. `git fetch` and a fast-forward of the config directory (local changes are backed up and put back, see below)
-2. `:Lazy sync`
+1. **CodeArt itself:** `git fetch`, then a fast-forward of the config folder (`git merge --ff-only`). It never merges and never overwrites your changes (see below).
+2. **Plugins:** lazy.nvim checks out the versions pinned in the updated `lazy-lock.json` (`:Lazy restore`). Unlike `:Lazy update`, this does not rewrite `lazy-lock.json`, so your clone stays clean.
+3. **Mason tools:** every installed Mason package (language servers, formatters, linters, debuggers) is upgraded to its latest version.
+4. **Treesitter parsers:** `:TSUpdate`.
 
-It does **not** upgrade Neovim. Install or upgrade Neovim with your OS package manager (Homebrew, apt, pacman, winget, etc.).
+At the end it shows one summary:
 
-### Steps
+```text
+CodeArt config updated.
+Version: 2.4.0 (b179267) -> 2.5.0 (1a2b3c4)
+Commits pulled in (12):
+  1a2b3c4 docs(changelog): release 2.5.0
+  ...
+BREAKING changes (see CHANGELOG.md):
+  - **Modules moved under `lua/codeart/`** ...
+Plugins changed (3):
+  blink.cmp 1111111 -> 2222222
+  ...
+Mason tools updated (2):
+  lua-language-server 3.15.0 -> 3.16.0
+  ...
+Treesitter parsers: updated (:TSUpdate)
+Restart Neovim to load the new version (new plugins install on start; then :checkhealth codeart).
+```
 
-1. Run `:CodeArtUpdate` inside Neovim
-2. Restart Neovim
-3. Run `:MasonUpdate` and `:TSUpdate` if needed
-4. Restart Neovim
+The **BREAKING** lines come from the CHANGELOG entries newer than your old version: bullets that say BREAKING and bullets under a "Breaking" heading. A step that fails (for example a Mason download) is listed and turns the summary into a warning; the other steps still run. If CodeArt is already up to date, the plugin, Mason and parser steps still run.
 
-If CodeArt reports that Neovim is too old after an update, upgrade Neovim first, then reopen the editor.
+It does **not** upgrade Neovim. Install or upgrade Neovim with your OS package manager (Homebrew, apt, pacman, winget, etc.). If CodeArt reports that Neovim is too old after an update, upgrade Neovim first, then reopen the editor.
 
-## Customizations and dirty trees
+### `:CodeArtUpdate check`
 
-Put customizations in `codeart_settings.lua` (config root, ignored by git). See [Configuration](configuration.md).
+Only fetches and reports: your version, the version an update would bring, the new commits, the BREAKING lines and anything that would stop the update (local changes or local commits). Nothing is changed.
 
-If you edited `lua/user_settings.lua` before 2.2, run `:CodeArtMigrateSettings` (CodeArt also offers this on first start), then `git checkout -- lua/user_settings.lua`. `:CodeArtUpdate` would otherwise back up and re-apply those edits on every update.
+## Customizations and local changes
+
+Put customizations in `codeart_settings.lua` (config root, ignored by git) and your own language packs in `languages/` (also ignored). Updates never touch them. See [Configuration](configuration.md) and the [Setup wizard](setup.md).
+
+If you edited `lua/user_settings.lua` before 2.2, run `:CodeArtMigrateSettings` (CodeArt also offers this on first start), then `git checkout -- lua/user_settings.lua`. Otherwise those edits count as local changes and stop every update.
 
 ### Local changes to tracked files
 
-`:CodeArtUpdate` fetches first, so if you are offline or the remote can't be reached it stops before changing anything. If tracked files have local changes, it then:
+`:CodeArtUpdate` fetches first, so if you are offline or the remote can't be reached it stops before changing anything. If you changed files that git tracks (anything except `codeart_settings.lua`, `languages/` and other ignored files), it **stops before the update** and lists them:
+
+```text
+CodeArt was not updated: you changed files that the update may replace:
+  lua/codeart/maps.lua
+Nothing was changed. Choose one, then run :CodeArtUpdate again:
+  - put your customizations in codeart_settings.lua (updates never touch it) and drop the edits: git -C ~/.config/nvim checkout -- <file>
+  - or run :CodeArtUpdate stash to save them (git stash + a patch in ~/.local/state/nvim/codeart/backups), update, and put them back
+  - or commit them and run git -C ~/.config/nvim pull --rebase yourself
+```
+
+A changed `lazy-lock.json` usually comes from `:Lazy update`. `:CodeArtUpdate` installs the pinned versions again, so you can drop it with `git -C ~/.config/nvim checkout -- lazy-lock.json`.
+
+### `:CodeArtUpdate stash`
+
+Keeps your local changes through the update:
 
 1. saves them as a patch in `stdpath("state")/codeart/backups/<date-time>.patch` (`~/.local/state/nvim/codeart/backups/` on Linux and macOS) and in a git stash named `CodeArtUpdate backup <date-time>`
 2. fast-forwards the config to the new version
@@ -43,7 +77,7 @@ Both leave conflict markers where your change and the update touched the same li
 
 ## Migrating from older CodeArt
 
-See [CHANGELOG.md](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for breaking changes.
+See [CHANGELOG.md](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for breaking changes, and [Migrating](migration.md) for the 2.2 settings file, the 2.3 plugin replacements and the 2.5 module move.
 
 From 1.x / early 2.x renames (examples):
 

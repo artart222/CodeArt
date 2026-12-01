@@ -129,6 +129,8 @@ M.languages = { "zig", "lua" }
 
 A file with the same name as a built-in pack (for example `languages/python.lua`) replaces that pack. Copy the built-in one from `lua/codeart/languages/` and change what you need.
 
+A pack that needs CodeArt's helpers requires them by their `codeart.` names, for example `require("codeart.languages.util")` or `require("codeart.utils")`. The old top-level names (`utils`, `plugins.…`) were removed in 2.5 (see [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking)). `:CodeArtSetup` lists your own packs next to the built-in ones.
+
 Every pack is checked when CodeArt starts. A pack that fails to load or has a wrong field is skipped (or the built-in pack is used instead) and you get one warning that lists the problems.
 
 ### Pack fields
