@@ -18,9 +18,14 @@ nvim-treesitter's `main` branch builds parsers with the **`tree-sitter` CLI ≥ 
 
 Install a language server with `:LspInstall <server>` (for example `:LspInstall lua_ls`) or from `:Mason`. Installed servers are enabled automatically (`mason_lspconfig.automatic_enable`). `<leader>li` (`:checkhealth vim.lsp`) shows which servers are attached.
 
-## `:CodeArtUpdate` says `git pull --ff-only` failed
+## `:CodeArtUpdate` failed or didn't put my changes back
 
-Local changes to tracked files block a fast-forward. Your settings belong in `codeart_settings.lua`, which git ignores. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua` in the config folder and update again. Stash or commit any other changes first.
+- **Could not reach the remote:** check your connection and try again. Nothing was changed.
+- **Local commits:** your config has commits that aren't on the remote. Run `git -C ~/.config/nvim pull --rebase` yourself.
+- **No upstream branch:** you are on another branch. Run `git -C ~/.config/nvim switch main`.
+- **Your local changes conflict with the update:** CodeArt is updated, and your edits to tracked files are kept in a git stash and in a patch under `stdpath("state")/codeart/backups/`. Restore them with the `git stash apply` or `git apply --3way` command from the message. See [Update](update.md#local-changes-to-tracked-files).
+
+Your settings belong in `codeart_settings.lua`, which git ignores and updates never touch. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua`.
 
 ## A warning about unknown settings
 

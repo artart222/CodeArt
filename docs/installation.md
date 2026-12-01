@@ -55,7 +55,7 @@ To make it permanent, add an alias such as `alias codeart='NVIM_APPNAME=codeart 
 
 ## Update
 
-Run `:CodeArtUpdate` inside Neovim. It updates CodeArt and its plugins (`git pull --ff-only` + `:Lazy sync`), not Neovim itself. See [Update](update.md).
+Run `:CodeArtUpdate` inside Neovim. It updates CodeArt and its plugins (`git fetch` + fast-forward, then `:Lazy sync`), not Neovim itself. See [Update](update.md).
 
 ## Uninstall
 

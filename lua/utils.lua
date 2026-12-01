@@ -205,59 +205,9 @@ function M.update()
     M.notify_neovim_too_old()
     return
   end
-
-  -- Update CodeArt config via git pull --ff-only
-  -- NOTE: Using plenary.nvim with assumption of it is installed because it's used in many plugins.
-  local Job = require("plenary.job")
-  local job_status
-  local job_stderr = {}
-  Job:new({
-    command = "git",
-    args = { "pull", "--ff-only" },
-    cwd = fn.stdpath("config"),
-    on_stderr = function(_, data)
-      if data then
-        table.insert(job_stderr, data)
-      end
-    end,
-    on_exit = function(_, return_val)
-      if return_val == 0 then
-        job_status = 0
-      else
-        job_status = 1
-      end
-    end,
-  }):sync()
-
-  -- Show status to user.
-  if job_status == 0 then
-    vim.notify("CodeArt config updated. Syncing plugins...", vim.log.levels.INFO, { title = "CodeArt" })
-  else
-    vim.notify(
-      "Update failed: git pull --ff-only could not update the config.\n"
-        .. "Local changes to tracked files usually block this. Your settings belong in\n"
-        .. "codeart_settings.lua (ignored by git). If lua/user_settings.lua still has edits,\n"
-        .. "run :CodeArtMigrateSettings, then `git checkout -- lua/user_settings.lua` and try again.",
-      vim.log.levels.ERROR,
-      { title = "CodeArt" }
-    )
-    if #job_stderr > 0 then
-      vim.notify(table.concat(job_stderr, "\n"), vim.log.levels.ERROR, { title = "CodeArt" })
-    end
-    return
-  end
-
-  if pcall(require, "lazy") then
-    require("lazy").sync({ wait = true })
-    vim.notify(
-      "CodeArt updated! Restart Neovim, then run :MasonUpdate and :TSUpdate if needed.\nEnsure tree-sitter-cli is on PATH for treesitter installs.\n"
-        .. ":CodeArtUpdate only updates CodeArt and plugins — upgrade Neovim with your OS package manager when required.",
-      vim.log.levels.INFO,
-      { title = "CodeArt" }
-    )
-  else
-    vim.notify("CodeArt config updated! Restart Neovim and run :Lazy sync.", vim.log.levels.WARN, { title = "CodeArt" })
-  end
+  -- git fetch + fast-forward, with local changes backed up and put back
+  -- (lua/codeart/update.lua), then :Lazy sync.
+  require("codeart.update").run()
 end
 
 return M

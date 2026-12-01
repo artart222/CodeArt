@@ -216,10 +216,51 @@ local function check_tools()
   )
 end
 
+local function check_update()
+  health.start("Updates (:CodeArtUpdate)")
+  local root = fn.stdpath("config")
+  if fn.executable("git") ~= 1 then
+    return health.warn("git not found, so :CodeArtUpdate cannot run")
+  end
+  local inside = first_line({ "git", "-C", root, "rev-parse", "--is-inside-work-tree" })
+  if inside ~= "true" then
+    return health.warn(short(root) .. " is not a git clone, so :CodeArtUpdate cannot update it", {
+      "Reinstall CodeArt with git clone (see the installation docs)",
+    })
+  end
+  local upstream = first_line({ "git", "-C", root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}" })
+  if upstream then
+    health.ok("Git clone tracking " .. upstream)
+  else
+    health.warn(
+      "The current branch has no upstream branch",
+      { "Switch back to main: git -C " .. short(root) .. " switch main" }
+    )
+  end
+  local res = vim
+    .system({ "git", "-C", root, "status", "--porcelain", "--untracked-files=no" }, { text = true })
+    :wait(5000)
+  local dirty = res.code == 0 and vim.trim(res.stdout or "") or ""
+  if dirty ~= "" then
+    local files = {}
+    for line in dirty:gmatch("[^\n]+") do
+      files[#files + 1] = line:sub(4)
+    end
+    health.info(
+      "Local changes to tracked files ("
+        .. table.concat(files, ", ")
+        .. "). :CodeArtUpdate backs them up to "
+        .. short(require("codeart.update").backup_dir)
+        .. " and puts them back after updating"
+    )
+  end
+end
+
 function M.check()
   check_neovim()
   check_settings()
   check_tools()
+  check_update()
 end
 
 return M
