@@ -133,25 +133,30 @@ M.config = {
 
   -- Filetypes whose windows hide the global statusline / the cursorline.
   -- Setting either list replaces it (lists are not merged).
-  -- TODO: Complete this list.
   statusline_hide = {
-    "alpha",
+    "dashboard", -- dashboard-nvim
+    "alpha", -- alpha-nvim (not shipped; kept for users who add it)
     "TelescopePrompt",
     "TelescopeResults",
     "lazy",
-    "lspinfo",
+    "lspinfo", -- :LspInfo in older nvim-lspconfig
     "mason",
     "neo-tree",
+    "neo-tree-popup",
   },
   cursorline_hide = {
-    "alpha",
     "dashboard",
+    "alpha",
     "TelescopePrompt",
     "TelescopeResults",
     "lazy",
     "lspinfo",
     "mason",
     "neo-tree",
+    "neo-tree-popup",
+    "toggleterm",
+    "dap-repl", -- nvim-dap / nvim-dap-ui REPL
+    "dapui_console",
   },
 
   other_configs = function()

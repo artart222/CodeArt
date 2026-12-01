@@ -165,8 +165,8 @@ M.config = {
   -- Filetypes whose windows hide the global statusline / the cursorline.
   -- Setting a list replaces the default list (see lua/codeart/defaults.lua),
   -- so copy the defaults first if you only want to add one.
-  -- statusline_hide = { "alpha", "TelescopePrompt", "TelescopeResults", "lazy", "lspinfo", "mason", "neo-tree" },
-  -- cursorline_hide = { "alpha", "dashboard", "TelescopePrompt", "TelescopeResults", "lazy", "lspinfo", "mason", "neo-tree" },
+  -- statusline_hide = { "dashboard", "alpha", "TelescopePrompt", "TelescopeResults", "lazy", "lspinfo", "mason", "neo-tree", "neo-tree-popup" },
+  -- cursorline_hide = { "dashboard", "alpha", "TelescopePrompt", "TelescopeResults", "lazy", "lspinfo", "mason", "neo-tree", "neo-tree-popup", "toggleterm", "dap-repl", "dapui_console" },
 
   -- lsp = function()
   --   vim.lsp.config("lua_ls", {})
