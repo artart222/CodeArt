@@ -1,28 +1,54 @@
 name: Sync wiki
 
+# Rebuilds the GitHub wiki from docs/ (scripts/sync-wiki.sh and
+# scripts/wiki/build_wiki.py). Pull requests only build the pages, so broken
+# links or pages missing from the nav fail before they reach main.
+
 on:
   push:
     branches: [main]
     paths:
       - "docs/**"
+      - "mkdocs.yml"
+      - "mkdocs-fa.yml"
       - "scripts/sync-wiki.sh"
+      - "scripts/wiki/**"
+      - ".github/workflows/sync-wiki.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "mkdocs-fa.yml"
+      - "scripts/sync-wiki.sh"
+      - "scripts/wiki/**"
       - ".github/workflows/sync-wiki.yml"
   workflow_dispatch:
 
 jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the wiki pages (no push)
+        run: ./scripts/sync-wiki.sh --build-only "$RUNNER_TEMP/wiki"
+
   sync:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
 
-      - name: Sync docs/ to GitHub wiki
+      - name: Sync docs/ to the GitHub wiki
         env:
           # Prefer a PAT with wiki write access if GITHUB_TOKEN cannot push to *.wiki.git
           GH_TOKEN: ${{ secrets.WIKI_TOKEN || secrets.GITHUB_TOKEN }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: github-actions[bot]@users.noreply.github.com
-        run: |
-          chmod +x scripts/sync-wiki.sh
-          ./scripts/sync-wiki.sh
+        run: ./scripts/sync-wiki.sh

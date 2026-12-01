@@ -20,7 +20,7 @@ python3 -m venv .venv
 .venv/bin/mkdocs build --strict -f mkdocs-fa.yml   # Persian pages (docs/fa/)
 ```
 
-Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.yml`). The pages that also exist in the [GitHub wiki](https://github.com/artart222/CodeArt/wiki) are copied there by `scripts/sync-wiki.sh`.
+Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.yml`) and rebuilds the whole [GitHub wiki](https://github.com/artart222/CodeArt/wiki) from the same files (`scripts/sync-wiki.sh`, `.github/workflows/sync-wiki.yml`): every page in the `nav` of `mkdocs.yml` and `mkdocs-fa.yml` becomes a wiki page, with a generated sidebar and footer. A new page needs a wiki name in `PAGE_NAMES` in `scripts/wiki/build_wiki.py`. Preview the wiki pages with `./scripts/sync-wiki.sh --build-only /tmp/wiki`. Don't edit the wiki directly; the next sync overwrites it.
 
 ### Releases
 

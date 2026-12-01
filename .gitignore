@@ -6,3 +6,4 @@ plugin
 
 # MkDocs build output
 site/
+__pycache__/

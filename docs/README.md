@@ -1,16 +1,18 @@
 # CodeArt documentation
 
-Guides for **CodeArt 2.2+** (Neovim 0.12+). This `docs/` folder is the source of truth. It is also published as a website at <https://artart222.github.io/CodeArt/> (MkDocs, see `mkdocs.yml`).
+Guides for **CodeArt 2.3** (Neovim 0.12+). This `docs/` folder is the single source for two places:
 
-The [GitHub wiki](https://github.com/artart222/CodeArt/wiki) is updated from here via `scripts/sync-wiki.sh` (and CI on pushes to `main` that touch `docs/`). Edit these files — do not hand-edit the wiki long-term.
+- the website at <https://artart222.github.io/CodeArt/> (MkDocs, see `mkdocs.yml`; the Persian pages in `fa/` are built with `mkdocs-fa.yml`), and
+- the [GitHub wiki](https://github.com/artart222/CodeArt/wiki), which `scripts/sync-wiki.sh` rebuilds from these files on every push to `main` that touches `docs/`.
 
+Edit the files here; changes made directly in the wiki are overwritten.
 
 ## Pages
 
-- [Installation](installation.md)
-- [Update](update.md)
-- [Configuration](configuration.md)
-- [Key maps](keymaps.md)
-- [LSP and Treesitter](lsp-treesitter.md)
+- [Home](index.md)
+- Getting started: [Installation](installation.md), [Update](update.md), [Migrating to 2.2 / 2.3](migration.md)
+- Using CodeArt: [Configuration](configuration.md), [Key maps](keymaps.md), [LSP, formatting and Treesitter](lsp-treesitter.md), [Themes](themes.md), [Plugins](plugins.md)
+- Help: [Troubleshooting and FAQ](troubleshooting.md), [Contributing and donating](contributing.md), [Release checklist](release-checklist.md)
+- [فارسی (Persian)](fa/index.md)
 
 Also see the [README](https://github.com/artart222/CodeArt#readme) and [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md).
