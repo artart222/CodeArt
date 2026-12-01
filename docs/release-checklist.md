@@ -62,9 +62,9 @@ gh release create vX.Y.Z --verify-tag --title "CodeArt vX.Y.Z" \
 
 ## 6. Verify
 
-- [ ] CI, Docs and Sync wiki runs on `main` are green.
+- [ ] CI (including the startup budget), Install, Docs and Sync wiki runs on `main` are green.
 - [ ] The docs site (<https://artart222.github.io/CodeArt/>) and the [wiki](https://github.com/artart222/CodeArt/wiki) show the new version's pages.
-- [ ] A fresh install from the README instructions starts without errors, and `:CodeArtUpdate` from the previous release works.
+- [ ] The Install workflow covers a fresh install on Linux, macOS and Windows; check by hand that `:CodeArtUpdate` from the previous release works.
 
 ## 7. Announce
 

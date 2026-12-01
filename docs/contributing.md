@@ -22,6 +22,28 @@ python3 -m venv .venv
 
 Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.yml`) and rebuilds the whole [GitHub wiki](https://github.com/artart222/CodeArt/wiki) from the same files (`scripts/sync-wiki.sh`, `.github/workflows/sync-wiki.yml`): every page in the `nav` of `mkdocs.yml` and `mkdocs-fa.yml` becomes a wiki page, with a generated sidebar and footer. A new page needs a wiki name in `PAGE_NAMES` in `scripts/wiki/build_wiki.py`. Preview the wiki pages with `./scripts/sync-wiki.sh --build-only /tmp/wiki`. Don't edit the wiki directly; the next sync overwrites it.
 
+### Install tests
+
+`.github/workflows/install.yml` installs CodeArt from scratch the way the [Installation](installation.md) page says, on Ubuntu, Debian, Fedora, Arch Linux and Alpine (containers), macOS and Windows, on every push and pull request to `main`, by hand and once a week. The steps are in `scripts/ci/fresh_install.sh` (clone, installer, `:Lazy restore`, `scripts/ci/install_check.lua`, the smoke test, a clean `git status`). Run one distribution locally with Docker or Podman from your checkout:
+
+```bash
+podman run --rm -e CI=1 -v "$PWD:/src" archlinux:latest \
+  sh -c 'pacman -Sy --noconfirm git && bash /src/scripts/ci/fresh_install.sh /src'
+```
+
+`fresh_install.sh` clones the checkout's committed `HEAD`, so commit (or stash into a commit) what you want to test. `CODEART_LANGUAGES` picks other packs (default `lua python`).
+
+### Startup budget
+
+The `startup budget` job in `.github/workflows/ci.yml` runs `scripts/ci/startup_budget.lua` on an Ubuntu runner with the default settings: the median of 20 headless `nvim --startuptime` runs (after 3 warm-up runs) for the dashboard and for opening a Lua file, and the number of plugins loaded at startup. The table goes to the job summary.
+
+| Start | Time budget | Most plugins loaded | Reference (2.6, 8-core Linux box) |
+| --- | --- | --- | --- |
+| `nvim` (dashboard) | 100 ms | 6 | 21 ms, 3 of 47 |
+| `nvim lua/codeart/options.lua` | 350 ms | 25 | 110 ms, 20 of 47 |
+
+The time budgets leave room for slow and noisy CI runners; the plugin counts catch a plugin that stops lazy-loading even on a fast runner. Run it yourself from the config folder with `nvim -l scripts/ci/startup_budget.lua` (`STARTUP_RUNS`, `STARTUP_BUDGET_DASHBOARD_MS`, `STARTUP_BUDGET_FILE_MS`, `STARTUP_MAX_PLUGINS_DASHBOARD` and `STARTUP_MAX_PLUGINS_FILE` change it). Raise a budget in `ci.yml` only for a deliberate change, and say why in the pull request.
+
 ### Releases
 
 Releases are made by hand; the steps are in the [Release checklist](release-checklist.md).
