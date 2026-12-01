@@ -167,21 +167,53 @@ function M.decline()
   end
 end
 
-function M.prompt()
+---Ask whether to copy the edited legacy file. `on_done(answer)` runs after
+---the choice with "yes", "no" or nil (dismissed).
+function M.prompt(on_done)
   vim.ui.select({
     "Yes, copy my edits into codeart_settings.lua",
     "No, start from the example (ask me never again)",
   }, {
     prompt = "CodeArt: settings now live in codeart_settings.lua. Your lua/user_settings.lua has edits. Copy them?",
   }, function(_, idx)
+    local answer
     if idx == 1 then
       M.migrate()
+      answer = "yes"
     elseif idx == 2 then
       M.decline()
+      answer = "no"
     else
       notify("Settings migration skipped for now. CodeArt will ask again next start (or run :CodeArtMigrateSettings).")
     end
+    if on_done then
+      on_done(answer)
+    end
   end)
+end
+
+---:CodeArtConfig: open codeart_settings.lua, creating it from the example if
+---it is missing. While an edited lua/user_settings.lua is still in use, ask
+---about migrating first so its edits are not silently replaced.
+function M.open_config()
+  local function open()
+    if exists(M.user_file) then
+      vim.cmd.edit(vim.fn.fnameescape(M.user_file))
+    end
+  end
+  if exists(M.user_file) then
+    return open()
+  end
+  if M.legacy_status() == "modified" and not exists(M.declined_marker) then
+    return M.prompt(function(answer)
+      if answer then
+        open()
+      end
+    end)
+  end
+  if M.create_from_example() then
+    open()
+  end
 end
 
 ---Decide which file to load. Returns the path, or nil to use defaults only.
@@ -238,6 +270,10 @@ function M.setup()
   vim.api.nvim_create_user_command("CodeArtMigrateSettings", function()
     M.migrate()
   end, { nargs = 0, desc = "Copy edits from lua/user_settings.lua into codeart_settings.lua" })
+
+  vim.api.nvim_create_user_command("CodeArtConfig", function()
+    M.open_config()
+  end, { nargs = 0, desc = "Open codeart_settings.lua (created from the example if missing)" })
 
   if M.pending_migration then
     vim.api.nvim_create_autocmd("VimEnter", {

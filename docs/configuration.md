@@ -1,6 +1,6 @@
 # Configuration
 
-Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/.config/nvim/codeart_settings.lua`).
+Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/.config/nvim/codeart_settings.lua`). `:CodeArtConfig` opens it (and creates it from the example if it is missing).
 
 - It is created from `user_settings.example.lua` on first start and is ignored by git, so `:CodeArtUpdate` never conflicts with it.
 - It is deep-merged over the built-in defaults in `lua/codeart/defaults.lua` (`vim.tbl_deep_extend("force", ...)`), so it only needs the values you change. A partial file is fine.
@@ -261,5 +261,6 @@ These keys are CodeArt's own:
 | Command | What it does |
 |---------|--------------|
 | `:CodeArtUpdate` | `git pull --ff-only` in the config folder, then `:Lazy sync` |
+| `:CodeArtConfig` | Open `codeart_settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
 | `:CodeArtMigrateSettings` | Copy edits from the legacy `lua/user_settings.lua` into `codeart_settings.lua` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |

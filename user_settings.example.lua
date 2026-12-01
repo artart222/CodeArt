@@ -1,8 +1,9 @@
 -- CodeArt user settings (example / template).
 --
 -- On first start CodeArt copies this file to `codeart_settings.lua` next to
--- init.lua. Edit THAT file, not this one: codeart_settings.lua is ignored by
--- git, so :CodeArtUpdate (git pull --ff-only) never conflicts with it.
+-- init.lua (:CodeArtConfig opens it). Edit THAT file, not this one:
+-- codeart_settings.lua is ignored by git, so :CodeArtUpdate (git pull
+-- --ff-only) never conflicts with it.
 --
 -- Your file is deep-merged over the built-in defaults in
 -- lua/codeart/defaults.lua with vim.tbl_deep_extend("force", ...):

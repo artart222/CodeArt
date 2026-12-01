@@ -112,7 +112,7 @@ See [docs/configuration.md](docs/configuration.md) for every option.
 
 `:CodeArtUpdate` updates **CodeArt config and plugins only** (`git pull --ff-only` + `:Lazy sync`). It does **not** upgrade Neovim. Install or upgrade Neovim with your OS package manager (Homebrew, apt, pacman, winget, etc.).
 
-#### Very important note: put customizations in `codeart_settings.lua` (next to `init.lua`). It is created from `user_settings.example.lua` on first start, ignored by git, and merged over the defaults, so it only needs what you change. Local edits to tracked files (or an uncommitted dirty tree) can block `git pull --ff-only`.
+#### Very important note: put customizations in `codeart_settings.lua` (next to `init.lua`). `:CodeArtConfig` opens it. It is created from `user_settings.example.lua` on first start, ignored by git, and merged over the defaults, so it only needs what you change. Local edits to tracked files (or an uncommitted dirty tree) can block `git pull --ff-only`.
 
 ### Migrating to CodeArt 2.2 (new settings file)
 
