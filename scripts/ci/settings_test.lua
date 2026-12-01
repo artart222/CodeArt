@@ -104,7 +104,24 @@ local PROBE_TAIL = [[
   R.notes = _G.__codeart_notes
 end)
 R.probe_error = not ok and tostring(err) or nil
-vim.fn.writefile({ vim.json.encode(R) }, out)
+local function finish()
+  R.notes = _G.__codeart_notes
+  vim.fn.writefile({ vim.json.encode(R) }, out)
+  vim.cmd("qa!")
+end
+-- Async probes set _G.__codeart_async = function(R, done) and call done()
+-- from the event loop (for work that needs timers or SafeState to run).
+if ok and _G.__codeart_async then
+  vim.defer_fn(function()
+    local ok2, err2 = pcall(_G.__codeart_async, R, finish)
+    if not ok2 then
+      R.probe_error = tostring(err2)
+      finish()
+    end
+  end, 10)
+else
+  finish()
+end
 ]]
 local HOOK = [[lua _G.__codeart_notes = {}
 vim.notify = function(msg, level) table.insert(_G.__codeart_notes, { msg = tostring(msg), level = level or 2 }) end]]
@@ -116,7 +133,7 @@ local function boot(box, extra)
   local probe = vim.fs.joinpath(box.dir, "probe.lua")
   write(probe, PROBE_HEAD .. (extra or "") .. "\n" .. PROBE_TAIL)
   local res = vim
-    .system({ NVIM, "--headless", "--cmd", HOOK, "-c", "luafile " .. probe, "-c", "qa!" }, {
+    .system({ NVIM, "--headless", "--cmd", HOOK, "-c", "luafile " .. probe }, {
       text = true,
       env = {
         XDG_CONFIG_HOME = box.xdg_config,
@@ -597,6 +614,120 @@ test("picker: snacks with snacks.nvim disabled falls back to telescope", functio
   local r = boot(box, PICKER_PROBE)
   eq(r.backend, "telescope", "backend")
   check(has_note(r, "needs snacks%.nvim", WARN), "no warning")
+end)
+
+local UI_SELECT_PROBE = [[
+R.select_source = debug.getinfo(vim.ui.select, "S").source
+R.snacks_before = package.loaded["snacks"] ~= nil
+vim.fn.inputlist = function() return 0 end -- the built-in menu must not block
+local ok = pcall(vim.ui.select, { "a", "b" }, { prompt = "pick" }, function() end)
+R.select_ok = ok
+vim.wait(800)
+R.snacks_after = package.loaded["snacks"] ~= nil
+R.select_is_snacks = R.snacks_after and vim.ui.select == require("snacks").picker.select
+R.select_window = false
+for _, w in ipairs(vim.api.nvim_list_wins()) do
+  local ft = vim.bo[vim.api.nvim_win_get_buf(w)].filetype
+  if ft == "snacks_picker_list" or ft == "snacks_picker_input" then R.select_window = true end
+end
+R.select_source_after = debug.getinfo(vim.ui.select, "S").source
+]]
+
+test("ui.select: telescope keeps Neovim's built-in menu", function()
+  local box = new_box()
+  local r = boot(box, UI_SELECT_PROBE)
+  check(r.select_source:find("runtime/lua/vim/ui%.lua"), "vim.ui.select replaced: " .. r.select_source)
+  check(not r.snacks_after, "snacks loaded")
+end)
+
+test("ui.select: snacks loads its picker menu on first use", function()
+  local box = new_box()
+  write(box.user_file, 'return { config = { picker = "snacks" } }\n')
+  local r = boot(box, UI_SELECT_PROBE)
+  check(not r.snacks_before, "snacks loaded at startup")
+  check(r.select_ok, "vim.ui.select failed")
+  check(r.select_is_snacks, "vim.ui.select is not the snacks picker")
+  check(r.select_window, "no snacks picker window")
+end)
+
+test("ui.select: snacks with ui_select = false keeps the built-in menu", function()
+  local box = new_box()
+  write(box.user_file, 'return { config = { picker = "snacks", snacks = { picker = { ui_select = false } } } }\n')
+  local r = boot(box, UI_SELECT_PROBE)
+  check(r.select_ok, "vim.ui.select failed")
+  check(r.select_source_after:find("runtime/lua/vim/ui%.lua"), "not the built-in menu: " .. r.select_source_after)
+  check(not r.select_window, "snacks picker window opened")
+end)
+
+------------------------------------------------------------------------------
+-- lspsaga (opt-in since 2.3)
+------------------------------------------------------------------------------
+
+local LSP_MAPS_PROBE = [[
+R.saga_spec = require("lazy.core.config").plugins["lspsaga.nvim"] ~= nil
+R.saga_disabled = require("lazy.core.config").spec.disabled["lspsaga.nvim"] ~= nil
+-- which-key creates its key maps from the event loop, so wait outside the probe.
+_G.__codeart_async = function(R, done)
+  require("lazy").load({ plugins = { "which-key.nvim" } })
+  local tries = 0
+  local function poll()
+    tries = tries + 1
+    if vim.fn.maparg(vim.g.mapleader .. "la", "n") == "" and tries < 60 then
+      return vim.defer_fn(poll, 50)
+    end
+    R.maps = {}
+    for _, lhs in ipairs({ "la", "lh", "lr", "ld", "lgj", "lgk" }) do
+      local m = vim.fn.maparg(vim.g.mapleader .. lhs, "n", false, true)
+      R.maps[lhs] = m.rhs or (m.callback and "<callback>") or ""
+    end
+    -- Run the built-in fallbacks against stubs to see what they call.
+    R.called = {}
+    local stubs = {
+      { vim.lsp.buf, "code_action" },
+      { vim.lsp.buf, "hover" },
+      { vim.lsp.buf, "rename" },
+      { vim.diagnostic, "open_float" },
+      { vim.diagnostic, "jump" },
+    }
+    for _, st in ipairs(stubs) do
+      local tbl, key = st[1], st[2]
+      tbl[key] = function() table.insert(R.called, key) end
+    end
+    for _, lhs in ipairs({ "la", "lh", "lr", "ld", "lgj", "lgk" }) do
+      local cmd = R.maps[lhs]:match("^:(lua .*)<CR>$")
+      if cmd then
+        pcall(vim.cmd, cmd)
+      end
+    end
+    done()
+  end
+  poll()
+end
+]]
+
+test("lspsaga: off by default, maps use vim.lsp.buf / vim.diagnostic", function()
+  local box = new_box()
+  local r = boot(box, LSP_MAPS_PROBE)
+  eq(r.disable.lspsaga, true, "default flag")
+  check(not r.saga_spec and r.saga_disabled, "lspsaga is in the Lazy spec")
+  eq(r.maps, {
+    la = ":lua vim.lsp.buf.code_action()<CR>",
+    lh = ":lua vim.lsp.buf.hover()<CR>",
+    lr = ":lua vim.lsp.buf.rename()<CR>",
+    ld = ":lua vim.diagnostic.open_float()<CR>",
+    lgj = ":lua vim.diagnostic.jump({ count = 1, float = true })<CR>",
+    lgk = ":lua vim.diagnostic.jump({ count = -1, float = true })<CR>",
+  }, "fallback maps")
+  eq(r.called, { "code_action", "hover", "rename", "open_float", "jump", "jump" }, "functions called")
+end)
+
+test("lspsaga: disable_plugins.lspsaga = false brings it back", function()
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { lspsaga = false } }\n")
+  local r = boot(box, LSP_MAPS_PROBE)
+  check(r.saga_spec, "lspsaga is not in the Lazy spec")
+  eq(r.maps.la, ":Lspsaga code_action<CR>", "code action map")
+  eq(r.maps.lh, ":Lspsaga hover_doc<CR>", "hover map")
 end)
 
 ------------------------------------------------------------------------------
