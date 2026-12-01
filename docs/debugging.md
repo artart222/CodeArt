@@ -1,0 +1,63 @@
+# Debugging
+
+CodeArt debugs with [nvim-dap](https://github.com/mfussenegger/nvim-dap) and [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui). Both load the first time you use a debug key, so they cost nothing at startup. The debug adapters come from the [language packs](language-packs.md): turn on a pack and its debugger is installed and set up.
+
+## Quick start
+
+1. Open a file of a language whose pack is on (for example a Python file with `languages = { "python" }`).
+2. Put the cursor on a line and press `<F9>` (or `<leader>dbt`) to set a breakpoint.
+3. Press `<F5>` (or `<leader>dc`) and pick a launch configuration.
+4. Step with `<F10>` (over), `<F11>` (into) and `<S-F11>` (out). `<leader>du` opens the DAP UI (scopes, breakpoints, call stack, watches, REPL and console); `<leader>de` evaluates the expression under the cursor or the selection.
+5. `<leader>dt` stops the session. `<leader>dl` runs the last configuration again.
+
+All debug keys are on the [Key maps](keymaps.md#debugging) page.
+
+## Per language
+
+| Pack | Adapter | Launch configurations |
+|------|---------|-----------------------|
+| `python` | debugpy | Launch file; Launch file with arguments. Uses `$VIRTUAL_ENV`, `$CONDA_PREFIX`, `./.venv` or `./venv` when there is one |
+| `web` | js-debug (`pwa-node`, also answers to `node`) | Launch file (Node.js); Attach to a Node.js process |
+| `lua` | local-lua-debugger | Launch file (Lua), run with luajit (or lua) |
+| `go` | delve | Debug package; Debug file; Debug test (package) |
+| `rust` | codelldb | Launch: asks for the program (`target/debug/...`). Run `cargo build` first |
+| `cpp` | codelldb | Launch executable: asks for the program. Build with `-g` |
+| `java` | java-debug through jdtls | Launch main class (jdtls finds the main class and class path). Open a `.java` file first so jdtls is running |
+| `bash` | bash-debug-adapter | Launch file (set up by mason-nvim-dap) |
+| `csharp` | netcoredbg | Launch: asks for the `.dll` (set up by mason-nvim-dap). Run `dotnet build` first |
+
+[mason-nvim-dap](https://github.com/jay-babu/mason-nvim-dap.nvim) sets up adapters it knows about first (debugpy, delve, codelldb, bash, netcoredbg); a pack then only adds what is still missing.
+
+## Your own launch configurations
+
+Add them in `config.other_configs` (it runs after everything else loads), or in a `.vscode/launch.json` in your project (nvim-dap reads it when you start a session). Configurations you set for a filetype are kept; packs never replace them.
+
+```lua
+M.config = {
+  other_configs = function()
+    vim.cmd("colorscheme enfocado")
+    local ok, dap = pcall(require, "dap")
+    if ok then
+      dap.configurations.python = {
+        { type = "python", request = "launch", name = "Django", program = "${workspaceFolder}/manage.py", args = { "runserver", "--noreload" } },
+      }
+    end
+  end,
+}
+```
+
+## Settings
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| `disable_plugins.nvim_dap` | `false` | `true` turns off debugging and the debug keys |
+| `disable_plugins.nvim_dap_ui` | `false` | `true` turns off the DAP UI |
+| `disable_plugins.mason_nvim_dap` | `false` | `true` leaves all adapter setup to the packs |
+| `config.dapui` | | Options merged into `require("dapui").setup()` |
+| `config.mason_dap_config` | | Options merged into `require("mason-nvim-dap").setup()` |
+
+## Troubleshooting
+
+- **"Debug adapter didn't respond"**: the adapter is not installed or could not start. Run `:CodeArtLanguages` to see what is missing, and `:lua require("dap").set_log_level("TRACE")` then check `:DapShowLog`.
+- **No configuration for the filetype**: the pack for that language is not in `languages`, or another plugin set an empty list.
+- **macOS asks for permission, or codelldb hangs at launch**: allow Terminal (or your terminal app) under System Settings → Privacy & Security → Developer Tools, or run `sudo DevToolsSecurity -enable` once.

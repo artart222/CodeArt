@@ -37,6 +37,8 @@ PAGE_NAMES = {
     "configuration.md": "Configuration",
     "keymaps.md": "Key-maps",
     "lsp-treesitter.md": "LSP-and-Treesitter",
+    "language-packs.md": "Language-packs",
+    "debugging.md": "Debugging",
     "themes.md": "Themes",
     "plugins.md": "Plugins",
     "troubleshooting.md": "Troubleshooting-and-FAQ",

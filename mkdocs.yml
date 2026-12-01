@@ -73,6 +73,8 @@ nav:
   - Using CodeArt:
       - Configuration: configuration.md
       - Key maps: keymaps.md
+      - Language packs: language-packs.md
+      - Debugging: debugging.md
       - LSP, formatting and Treesitter: lsp-treesitter.md
       - Themes: themes.md
       - Plugins: plugins.md

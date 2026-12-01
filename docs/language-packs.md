@@ -1,0 +1,151 @@
+# Language packs
+
+A language pack turns on everything a language needs in one line: language servers, a formatter, a linter, treesitter parsers and a debugger. CodeArt installs the tools with [Mason](https://github.com/mason-org/mason.nvim) in the background, so you can clone, pick your languages and start coding.
+
+```lua
+-- codeart_settings.lua (:CodeArtConfig opens it)
+local M = {}
+
+M.languages = { "python", "web", "lua" }
+
+return M
+```
+
+Restart Neovim. Missing tools and parsers install in the background a moment after startup, and a notification tells you when they are done. Open `:Mason` to watch the progress.
+
+- **Default:** `{ "lua" }`. lua-language-server and stylua are self-contained programs, so the default pack works without Node.js or Python. Every CodeArt user edits Lua, if only this config.
+- Setting `languages` replaces the default list. Add `"lua"` to your list if you want to keep it.
+- `languages = {}` turns every pack off. CodeArt then behaves like 2.3: nothing is installed for you, and formatters and linters are opt-in.
+- Unknown names get one warning after startup, with a suggestion for typos (`"pyhton"` → `"python"`). Other names for a pack also work: `"c"`, `"typescript"`, `"sh"`, `"yml"` and so on (see [Aliases](#aliases)).
+
+## Built-in packs
+
+| Pack | Language servers | Formatter | Linter | Debugger | Needs on PATH |
+|------|------------------|-----------|--------|----------|---------------|
+| `lua` | lua_ls | stylua ¹ | lua_ls | local-lua-debugger | Node.js and luajit (or lua 5.1–5.4) for debugging |
+| `python` | basedpyright, ruff | ruff format | ruff (server) | debugpy | Python |
+| `web` | vtsls, html, cssls, jsonls, eslint | prettier ² | eslint (server) | js-debug (Node.js) | Node.js / npm |
+| `go` | gopls | goimports, gofumpt | gopls | delve | Go |
+| `rust` | rust_analyzer | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
+| `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
+| `java` | jdtls | jdtls | jdtls | java-debug (through jdtls) | Java 21+, Python for the jdtls launcher |
+| `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
+| `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
+| `yaml` | yamlls | yamlls | yamlls (schemas) | – | Node.js / npm |
+| `toml` | taplo | taplo | taplo | – | – |
+| `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
+| `csharp` | roslyn_ls | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet) |
+
+1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
+2. A project's own prettier in `node_modules` wins over Mason's.
+3. rustfmt comes with rustup, not Mason.
+4. Only in projects with a `.clang-format` file. Elsewhere clangd formats.
+
+Every pack also installs the treesitter parsers for its languages (for example `python` and `toml` for the Python pack). Neovim already ships the `lua`, `markdown`, `vim`, `vimdoc`, `query` and `c` parsers, so those are never downloaded.
+
+When a program in the last column is missing, its tools are skipped with one notice that names the program. Install it and run `:CodeArtLanguages install`.
+
+Mason's netcoredbg download for macOS has been broken upstream at times; if it fails, install netcoredbg from your package manager and it is picked up from PATH.
+
+### Aliases
+
+| You write | Pack |
+|-----------|------|
+| `c`, `c++`, `cxx`, `objc` | `cpp` |
+| `c#`, `cs`, `dotnet` | `csharp` |
+| `dockerfile`, `compose` | `docker` |
+| `golang` | `go` |
+| `md` | `markdown` |
+| `py`, `python3` | `python` |
+| `luajit` | `lua` |
+| `rs` | `rust` |
+| `sh`, `shell`, `zsh` | `bash` |
+| `javascript`, `js`, `typescript`, `ts`, `html`, `css`, `json`, `node` | `web` |
+| `yml` | `yaml` |
+
+## :CodeArtLanguages
+
+`:CodeArtLanguages` lists the active packs and, for each one, which tools (✓ installed, ✗ missing, – needs a program that is not on PATH) and parsers are installed. `:CodeArtLanguages install` installs whatever is missing right away. `:checkhealth codeart` has a "Language packs" section with the same information.
+
+To install only when you ask for it, turn the background install off:
+
+```lua
+M.config = {
+  language_packs = {
+    auto_install = false,
+  },
+}
+```
+
+The background install only runs when Neovim has a UI. Headless and scripted runs (`nvim --headless`, CI) never install anything.
+
+## Your settings win
+
+Packs are a base layer. Anything you set yourself is applied on top:
+
+- `config.conform.formatters_by_ft`: a filetype you list replaces the pack's formatters for it.
+- `config.lint.linters_by_ft`: the same for linters.
+- `config.lsp`: runs after the pack's server defaults, so `vim.lsp.config(...)` there wins and `vim.lsp.enable("ruff", false)` turns a pack's server off.
+- `config.mason_lspconfig.automatic_enable`: kept as you set it; packs only add tools such as stylua to its `exclude` list so they are not started as language servers.
+- Debugger launch configurations: a pack only adds configurations for filetypes that have none yet.
+
+```lua
+M.languages = { "python", "web" }
+
+M.config = {
+  conform = {
+    formatters_by_ft = {
+      python = { "black" }, -- instead of ruff format
+    },
+  },
+  lsp = function()
+    vim.lsp.config("basedpyright", {
+      settings = { basedpyright = { analysis = { typeCheckingMode = "strict" } } },
+    })
+  end,
+}
+```
+
+## Your own packs
+
+Put a file in a `languages` folder next to `codeart_settings.lua` (for example `~/.config/nvim/languages/zig.lua`). The file name is the pack name. Like `codeart_settings.lua`, the folder is ignored by git, so `:CodeArtUpdate` never touches it.
+
+```lua
+-- ~/.config/nvim/languages/zig.lua
+return {
+  description = "Zig",
+  filetypes = { "zig" },
+  lsp = { "zls" },
+  formatters_by_ft = { zig = { "zigfmt" } },
+  treesitter = { "zig" },
+  mason = { "zls" },
+}
+```
+
+```lua
+-- codeart_settings.lua
+M.languages = { "zig", "lua" }
+```
+
+A file with the same name as a built-in pack (for example `languages/python.lua`) replaces that pack. Copy the built-in one from `lua/codeart/languages/` and change what you need.
+
+Every pack is checked when CodeArt starts. A pack that fails to load or has a wrong field is skipped (or the built-in pack is used instead) and you get one warning that lists the problems.
+
+### Pack fields
+
+| Field | Type | What it does |
+|-------|------|--------------|
+| `name` | string | Optional; must match the file name |
+| `description` | string | Shown by `:CodeArtLanguages` |
+| `filetypes` | list of strings | The filetypes the pack is for |
+| `lsp` | list of strings | Server names from [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig/tree/master/lsp). Mason-installed servers start automatically; servers already on PATH are enabled too |
+| `lsp_config` | `{ server = vim.lsp.Config }` | Defaults for those servers (before `config.lsp`) |
+| `lsp_exclude` | list of strings | Mason packages that must not be started as a language server |
+| `formatters_by_ft` | `{ filetype = { formatter, ... } }` | [conform.nvim](https://github.com/stevearc/conform.nvim) formatters |
+| `formatters` | `{ formatter = options }` | conform.nvim formatter overrides (for example `require_cwd = true`) |
+| `linters_by_ft` | `{ filetype = { linter, ... } }` | [nvim-lint](https://github.com/mfussenegger/nvim-lint) linters; they run once they are installed |
+| `treesitter` | list of strings | Parsers to install |
+| `dap` | `function(dap)` | Sets up debug adapters and launch configurations when nvim-dap loads |
+| `mason` | list | Mason packages: `"name"` or `{ "name", needs = "program" }` (`needs` may be a list; any one of them is enough) |
+
+`require("codeart.languages.install").bin("name")` returns the full path of a program from Mason (or PATH), and `require("codeart.languages.util").set_configs(dap, filetypes, configs)` adds launch configurations without replacing existing ones. See [Debugging](debugging.md).
