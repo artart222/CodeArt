@@ -1,0 +1,23 @@
+name: Nightly
+
+# Runs the same Neovim checks as ci.yml against Neovim nightly once a day, to
+# catch upstream breakage early. It is a separate workflow, so a failing
+# nightly never blocks pushes or pull requests. Scheduled runs only happen on
+# the default branch (main).
+
+on:
+  schedule:
+    - cron: "23 3 * * *" # daily, 03:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  neovim-nightly:
+    name: neovim (nightly)
+    # Don't run the daily schedule on forks.
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'artart222/CodeArt'
+    uses: ./.github/workflows/neovim-checks.yml
+    with:
+      neovim: nightly

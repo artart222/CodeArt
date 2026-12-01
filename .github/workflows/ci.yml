@@ -19,78 +19,12 @@ jobs:
 
   neovim:
     name: neovim (${{ matrix.neovim }})
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         # v0.12.0: minimum supported version. stable: latest Neovim release.
+        # Nightly runs separately in nightly.yml so it never blocks pushes or PRs.
         neovim: [v0.12.0, stable]
-    env:
-      CODEART_ROOT: ${{ github.workspace }}
-      XDG_CONFIG_HOME: ${{ github.workspace }}/.ci-xdg/config
-      XDG_DATA_HOME: ${{ github.workspace }}/.ci-xdg/data
-      XDG_STATE_HOME: ${{ github.workspace }}/.ci-xdg/state
-      XDG_CACHE_HOME: ${{ github.workspace }}/.ci-xdg/cache
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: rhysd/action-setup-vim@v1
-        with:
-          neovim: true
-          version: ${{ matrix.neovim }}
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ripgrep fd-find build-essential
-          sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
-          # Pin tree-sitter CLI (≥ 0.26.1) for nvim-treesitter main builds.
-          curl -fsSL -o /tmp/tree-sitter.gz \
-            https://github.com/tree-sitter/tree-sitter/releases/download/v0.26.1/tree-sitter-linux-x64.gz
-          gunzip -c /tmp/tree-sitter.gz > /tmp/tree-sitter
-          chmod +x /tmp/tree-sitter
-          sudo mv /tmp/tree-sitter /usr/local/bin/tree-sitter
-          command -v nvim
-          command -v rg
-          command -v fd
-          command -v tree-sitter
-          tree-sitter --version
-          nvim --version
-
-      - name: Point XDG config at this checkout
-        run: |
-          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-          ln -sfn "$CODEART_ROOT" "$XDG_CONFIG_HOME/nvim"
-          test -f "$XDG_CONFIG_HOME/nvim/init.lua"
-
-      - name: Sync plugins
-        run: |
-          nvim --headless \
-            -c "lua assert(vim.fn.has('nvim-0.12') == 1, 'Neovim 0.12+ required')" \
-            -c "lua assert(vim.fn.resolve(vim.fn.stdpath('config')) == vim.fn.resolve(vim.env.CODEART_ROOT), 'XDG config is not this checkout')" \
-            -c "Lazy! sync" \
-            -c qa
-        timeout-minutes: 15
-
-      - name: User settings (codeart_settings.lua)
-        run: |
-          rm -f codeart_settings.lua
-          nvim --headless \
-            -c "lua local uc = require('codeart.user_config'); assert(uc.legacy_status() == 'unchanged', 'lua/user_settings.lua must stay unchanged until v3.0 (or update LEGACY_SHA256)')" \
-            -c "lua assert(vim.uv.fs_stat(vim.fn.stdpath('config') .. '/codeart_settings.lua'), 'codeart_settings.lua was not created')" \
-            -c "lua for k in pairs(require('codeart.defaults').disable_plugins) do assert(require('user_settings').disable_plugins[k] ~= nil, 'merged settings missing default: ' .. k) end" \
-            -c qa
-          git check-ignore -q codeart_settings.lua || { echo "codeart_settings.lua is not git-ignored"; exit 1; }
-          if git status --porcelain | grep -q codeart_settings; then git status --porcelain; exit 1; fi
-        timeout-minutes: 5
-
-      - name: Smoke open a file
-        run: |
-          nvim --headless README.md \
-            -c "lua vim.wait(3000)" \
-            -c "lua assert(vim.fn.has('nvim-0.12') == 1)" \
-            -c "lua assert(vim.fn.resolve(vim.fn.stdpath('config')) == vim.fn.resolve(vim.env.CODEART_ROOT))" \
-            -c "lua local p = require('lazy.core.config').plugins['nvim-treesitter']; assert(p ~= nil, 'nvim-treesitter missing'); assert(p.branch == 'main', 'nvim-treesitter must use branch main')" \
-            -c "lua assert(vim.bo.filetype ~= '', 'expected a filetype after opening README.md')" \
-            -c qa
-        timeout-minutes: 5
+    uses: ./.github/workflows/neovim-checks.yml
+    with:
+      neovim: ${{ matrix.neovim }}
