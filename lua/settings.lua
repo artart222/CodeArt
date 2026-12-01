@@ -124,6 +124,24 @@ if not disable_plugins.mkdir then
   })
 end
 
+-- Attach nvim-colorizer to every buffer that is read. The require() also
+-- lazy-loads the plugin (and runs its setup) on the first BufRead.
+if not disable_plugins.nvim_colorizer then
+  autocmd("BufRead", {
+    group = vim.api.nvim_create_augroup("CodeArtColorizer", { clear = true }),
+    pattern = "*",
+    callback = function(args)
+      if not is_plugin_installed("nvim-colorizer.lua") then
+        return
+      end
+      local ok, colorizer = pcall(require, "colorizer")
+      if ok then
+        colorizer.attach_to_buffer(args.buf)
+      end
+    end,
+  })
+end
+
 -- Active-parameter virtual-text hint (replaces lsp_signature.nvim's hint).
 if not disable_plugins.signature_hint then
   require("codeart.signature_hint").setup(require("user_settings").config.signature_hint)

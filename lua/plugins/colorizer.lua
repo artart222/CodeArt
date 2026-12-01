@@ -24,11 +24,3 @@ if config.colorizer then
 end
 
 colorizer.setup(colorizer_config)
-
--- TODO: Move autocmd to one file.
-vim.api.nvim_create_autocmd("BufRead", {
-  pattern = "*",
-  callback = function()
-    require("colorizer").attach_to_buffer(0)
-  end,
-})
