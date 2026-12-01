@@ -190,9 +190,15 @@ elseif vim.fn.len(vim.fn.argv()) == 0 then
 end
 
 -- Defining CodeArtUpdate commands.
-vim.api.nvim_create_user_command("CodeArtUpdate", function()
-  require("codeart.utils").update()
-end, { nargs = 0 })
+vim.api.nvim_create_user_command("CodeArtUpdate", function(args)
+  require("codeart.utils").update(args.args)
+end, {
+  nargs = "?",
+  complete = function()
+    return { "check", "stash" }
+  end,
+  desc = "Update CodeArt, plugins, Mason tools and parsers (check: only report; stash: keep local changes)",
+})
 
 -- NOTE: Set your shell to powershell because of :CodeArtUpdate command and
 -- other problems with cmd in Windows.

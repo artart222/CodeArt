@@ -200,14 +200,15 @@ function M.highlight(highlight_group, colors, opts)
   vim.api.nvim_set_hl(0, highlight_group, options)
 end
 
-function M.update()
+---:CodeArtUpdate [check|stash] (lua/codeart/update.lua): git fast-forward,
+---then plugins, Mason tools and treesitter parsers, then a summary.
+---@param arg? string
+function M.update(arg)
   if not M.has_minimum_version() then
     M.notify_neovim_too_old()
     return
   end
-  -- git fetch + fast-forward, with local changes backed up and put back
-  -- (lua/codeart/update.lua), then :Lazy sync.
-  require("codeart.update").run()
+  return require("codeart.update").command(arg)
 end
 
 return M

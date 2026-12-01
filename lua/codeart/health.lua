@@ -416,23 +416,19 @@ local function check_update()
       { "Switch back to main: git -C " .. short(root) .. " switch main" }
     )
   end
-  local res = vim
-    .system({ "git", "-C", root, "status", "--porcelain", "--untracked-files=no" }, { text = true })
-    :wait(5000)
-  -- Not trimmed: porcelain lines start with a status column that may be a space.
-  local dirty = res.code == 0 and (res.stdout or "") or ""
-  if vim.trim(dirty) ~= "" then
-    local files = {}
-    for line in dirty:gmatch("[^\n]+") do
-      files[#files + 1] = line:sub(4)
-    end
-    health.info(
-      "Local changes to tracked files ("
-        .. table.concat(files, ", ")
-        .. "). :CodeArtUpdate backs them up to "
+  local files = require("codeart.update").changed_files(root)
+  if #files > 0 then
+    health.warn("Local changes to tracked files: " .. table.concat(files, ", "), {
+      ":CodeArtUpdate stops before changing them. Move your customizations to codeart_settings.lua and "
+        .. "restore the files (git -C "
+        .. short(root)
+        .. " checkout -- <file>)",
+      "Or run :CodeArtUpdate stash: it backs them up to "
         .. short(require("codeart.update").backup_dir)
-        .. " and puts them back after updating"
-    )
+        .. ", updates, and puts them back",
+    })
+  else
+    health.ok("No local changes to tracked files")
   end
 end
 

@@ -1230,16 +1230,16 @@ local function new_repos()
     git(up, "commit", "-qam", "change " .. file)
     git(up, "push", "-q", "origin", "HEAD:main")
   end
-  function repos.run()
+  function repos.run(extra)
     local notes = {}
-    local r = update.run({
+    local r = update.run(vim.tbl_extend("force", {
       root = repos.local_,
       sync = false,
       backup_dir = repos.backups,
       notify = function(msg, level)
         notes[#notes + 1] = { msg = msg, level = level or 2 }
       end,
-    })
+    }, extra or {}))
     r.notes = notes
     return r
   end
@@ -1263,11 +1263,11 @@ test("update: clean tree fast-forwards without a backup", function()
   check(not exists(repos.backups), "backup dir created")
 end)
 
-test("update: local changes are backed up and put back", function()
+test("update stash: local changes are backed up and put back", function()
   local repos = new_repos()
   repos.push_change("a.txt", "1\n2\n3\n4\n")
   write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
-  local r = repos.run()
+  local r = repos.run({ stash = true })
   eq(r.status, "updated", "status")
   eq(r.restored, true, "restored")
   eq(repos.head(), repos.head(repos.up), "HEAD")
@@ -1278,11 +1278,11 @@ test("update: local changes are backed up and put back", function()
   check(r.notes[1].msg:find("put back") and r.notes[1].msg:find(vim.pesc(vim.fn.fnamemodify(r.patch, ":~"))), "message")
 end)
 
-test("update: conflicting changes stay in the stash and the patch", function()
+test("update stash: conflicting changes stay in the stash and the patch", function()
   local repos = new_repos()
   repos.push_change("b.txt", "b upstream\n")
   write(vim.fs.joinpath(repos.local_, "b.txt"), "b mine\n")
-  local r = repos.run()
+  local r = repos.run({ stash = true })
   eq(r.status, "conflict", "status")
   eq(repos.head(), repos.head(repos.up), "HEAD")
   eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b upstream\n", "updated file kept")
@@ -1342,7 +1342,7 @@ test("update: already up to date leaves local changes alone", function()
   eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
 end)
 
-test("update: works when git has no user name or email configured", function()
+test("update stash: works when git has no user name or email configured", function()
   local repos = new_repos()
   repos.push_change("a.txt", "1\n2\n3\n4\n")
   write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
@@ -1350,12 +1350,252 @@ test("update: works when git has no user name or email configured", function()
   write(empty, "")
   local saved = { vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM, vim.env.EMAIL }
   vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM, vim.env.EMAIL = empty, "1", nil
-  local ok, r = pcall(repos.run)
+  local ok, r = pcall(repos.run, { stash = true })
   vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM, vim.env.EMAIL = saved[1], saved[2], saved[3]
   assert(ok, r)
   eq(r.status, "updated", "status")
   eq(r.restored, true, "restored")
   eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+end)
+
+test("update: local changes stop the update and change nothing", function()
+  local repos = new_repos()
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
+  local before = repos.head()
+  local ran = {}
+  local r = repos.run({
+    sync = true,
+    steps = {
+      plugins = function()
+        ran[#ran + 1] = "plugins"
+        return { ok = true, lines = {} }
+      end,
+    },
+  })
+  eq(r.status, "dirty", "status")
+  eq(r.changed_files, { "b.txt" }, "changed files")
+  eq(repos.head(), before, "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+  eq(read(vim.fs.joinpath(repos.local_, "a.txt")), "1\n2\n3\n", "upstream change applied")
+  eq(repos.stashes(), 0, "stash")
+  check(not exists(repos.backups), "backup written")
+  eq(ran, {}, "steps ran after a stop")
+  eq(#r.notes, 1, "notes")
+  local msg = r.notes[1].msg
+  eq(r.notes[1].level, WARN, "level")
+  check(msg:find("not updated") and msg:find("  b%.txt") and msg:find(":CodeArtUpdate stash", 1, true), msg)
+  check(msg:find("codeart_settings.lua", 1, true) and msg:find("pull --rebase", 1, true), msg)
+  -- Staged changes count too.
+  git(repos.local_, "add", "b.txt")
+  eq(repos.run().status, "dirty", "status with a staged change")
+end)
+
+test("update: a changed lazy-lock.json gets the :Lazy update hint", function()
+  local repos = new_repos()
+  write(vim.fs.joinpath(repos.up, "lazy-lock.json"), "{}\n")
+  git(repos.up, "add", ".")
+  git(repos.up, "commit", "-qm", "lock")
+  git(repos.up, "push", "-q", "origin", "HEAD:main")
+  git(repos.local_, "pull", "-q")
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  write(vim.fs.joinpath(repos.local_, "lazy-lock.json"), '{ "x": 1 }\n')
+  local r = repos.run()
+  eq(r.status, "dirty", "status")
+  check(r.notes[1].msg:find(":Lazy update", 1, true), r.notes[1].msg)
+end)
+
+-- A remote whose history has a CHANGELOG: 1.0.0 locally, 2.0.0 upstream.
+local CHANGELOG_1 = "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-01-01\n\n### Added\n\n- First.\n"
+local CHANGELOG_2 = [[# Changelog
+
+## [Unreleased]
+
+## [2.0.0] - 2026-02-01
+
+### BREAKING
+
+- **Modules moved:** `utils` is now `codeart.utils`.
+
+### Added
+
+- **BREAKING:** `foo` was removed.
+- A safe change.
+
+## [1.0.0] - 2026-01-01
+
+### Breaking
+
+- An old breaking change that must not be listed.
+
+### Added
+
+- First.
+]]
+
+local function changelog_repos()
+  local repos = new_repos()
+  write(vim.fs.joinpath(repos.up, "CHANGELOG.md"), CHANGELOG_1)
+  git(repos.up, "add", "CHANGELOG.md")
+  git(repos.up, "commit", "-qm", "add CHANGELOG.md")
+  git(repos.up, "push", "-q", "origin", "HEAD:main")
+  git(repos.local_, "pull", "-q")
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  repos.push_change("CHANGELOG.md", CHANGELOG_2)
+  return repos
+end
+
+test("update: CHANGELOG versions and BREAKING lines", function()
+  eq(update.changelog_versions(CHANGELOG_2), { "2.0.0", "1.0.0" }, "versions")
+  eq(update.breaking_lines(CHANGELOG_2, "1.0.0"), {
+    "- **Modules moved:** `utils` is now `codeart.utils`.",
+    "- **BREAKING:** `foo` was removed.",
+  }, "breaking since 1.0.0")
+  eq(#update.breaking_lines(CHANGELOG_2, nil), 3, "breaking without a known old version")
+  eq(update.breaking_lines(CHANGELOG_1, "1.0.0"), {}, "nothing new")
+end)
+
+test("update check: reports versions, commits and BREAKING lines and changes nothing", function()
+  local repos = changelog_repos()
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
+  local before = repos.head()
+  local r = repos.run({ check = true, sync = true })
+  eq(r.status, "available", "status")
+  eq(r.old_version, "1.0.0", "old version")
+  eq(r.new_version, "2.0.0", "new version")
+  eq(#r.commits, 2, "commits")
+  check(r.commits[1]:find("change CHANGELOG.md", 1, true), "newest commit first: " .. r.commits[1])
+  eq(#r.breaking, 2, "breaking")
+  eq(r.steps_run, nil, "steps ran in check mode")
+  eq(repos.head(), before, "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+  eq(repos.stashes(), 0, "stash")
+  local msg = r.notes[1].msg
+  for _, want in ipairs({
+    "CodeArt 1%.0%.0 %(",
+    "Update available: 2%.0%.0 %(",
+    "2 new commits",
+    "change a%.txt",
+    "BREAKING changes",
+    "`foo` was removed",
+    "would stop :CodeArtUpdate: b%.txt",
+    "Nothing was changed",
+  }) do
+    check(msg:find(want), "missing in check report: " .. want .. "\n" .. msg)
+  end
+  check(not msg:find("old breaking change", 1, true), "old BREAKING line listed")
+  -- Up to date:
+  git(repos.local_, "checkout", "-q", "--", "b.txt")
+  repos.run()
+  local r2 = repos.run({ check = true })
+  eq(r2.status, "up_to_date", "status when up to date")
+  check(r2.notes[1].msg:find("2%.0%.0 %(.-%) is up to date"), r2.notes[1].msg)
+end)
+
+test("update: summary and the plugin, Mason and treesitter steps in order", function()
+  local repos = changelog_repos()
+  local order = {}
+  local function step(name, ok, lines)
+    return function()
+      order[#order + 1] = name
+      return { ok = ok, lines = lines, changed = name == "plugins" and { "foo.nvim aaaaaaa -> bbbbbbb" } or nil }
+    end
+  end
+  local r = repos.run({
+    sync = true,
+    steps = {
+      plugins = step("plugins", true, { "Plugins changed (1):", "  foo.nvim aaaaaaa -> bbbbbbb" }),
+      mason = step("mason", false, { "Mason tools that failed to update (see :Mason):", "  x 1 -> 2" }),
+      treesitter = step("treesitter", true, { "Treesitter parsers: updated (:TSUpdate)" }),
+    },
+  })
+  eq(r.status, "updated", "status")
+  eq(repos.head(), repos.head(repos.up), "HEAD")
+  eq(order, { "plugins", "mason", "treesitter" }, "step order")
+  eq(r.steps_run, order, "steps_run")
+  eq(r.plugins_changed, { "foo.nvim aaaaaaa -> bbbbbbb" }, "plugins changed")
+  eq(#r.notes, 1, "one summary notification")
+  eq(r.notes[1].level, WARN, "a failed step makes the summary a warning")
+  local msg = r.notes[1].msg
+  for _, want in ipairs({
+    "CodeArt config updated%.",
+    "Version: 1%.0%.0 %(%x+%) %-> 2%.0%.0 %(%x+%)",
+    "Commits pulled in %(2%):",
+    "BREAKING changes",
+    "codeart%.utils",
+    "foo%.nvim aaaaaaa %-> bbbbbbb",
+    "failed to update",
+    "Treesitter parsers: updated",
+    "Restart Neovim",
+  }) do
+    check(msg:find(want), "missing in summary: " .. want .. "\n" .. msg)
+  end
+  -- A step that throws is reported and the next steps still run.
+  local repos2 = new_repos()
+  repos2.push_change("a.txt", "x\n")
+  order = {}
+  local r2 = repos2.run({
+    sync = true,
+    steps = {
+      plugins = function()
+        order[#order + 1] = "plugins"
+        error("boom")
+      end,
+      mason = step("mason", true, {}),
+      treesitter = step("treesitter", true, {}),
+    },
+  })
+  eq(order, { "plugins", "mason", "treesitter" }, "steps after an error")
+  check(r2.notes[1].msg:find("plugins: failed: .*boom"), r2.notes[1].msg)
+end)
+
+test("update: up to date still syncs plugins, Mason and parsers", function()
+  local repos = new_repos()
+  local order = {}
+  local function step(name)
+    return function()
+      order[#order + 1] = name
+      return { ok = true, lines = { name .. " ok" } }
+    end
+  end
+  local r = repos.run({ sync = true, steps = { plugins = step("p"), mason = step("m"), treesitter = step("t") } })
+  eq(r.status, "up_to_date", "status")
+  eq(order, { "p", "m", "t" }, "steps")
+  check(r.notes[1].msg:find("already up to date") and r.notes[1].msg:find("t ok"), r.notes[1].msg)
+end)
+
+test("update: plugin change list", function()
+  eq(
+    update.plugin_changes(
+      { a = "1111111aaa", b = "2222222bbb" },
+      { a = "1111111aaa", b = "3333333ccc", c = "4444444ddd" }
+    ),
+    { "b 2222222 -> 3333333", "c (new) 4444444" },
+    "changes"
+  )
+end)
+
+test(":CodeArtUpdate accepts check and stash and completes them", function()
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+R.complete = vim.fn.getcompletion("CodeArtUpdate ", "cmdline")
+local calls = {}
+local up = require("codeart.update")
+up.run = function(o) calls[#calls + 1] = o or {} end
+vim.cmd("CodeArtUpdate")
+vim.cmd("CodeArtUpdate check")
+vim.cmd("CodeArtUpdate stash")
+vim.cmd("CodeArtUpdate nope")
+R.calls = calls
+]]
+  )
+  eq(r.complete, { "check", "stash" }, "completion")
+  eq(#r.calls, 3, "calls")
+  eq(r.calls[2].check, true, "check")
+  eq(r.calls[3].stash, true, "stash")
+  check(has_note(r, "Unknown argument: nope", ERROR), "unknown argument not reported")
 end)
 
 test("update from 2.1 with an edited lua/user_settings.lua keeps the settings", function()
@@ -1377,8 +1617,18 @@ test("update from 2.1 with an edited lua/user_settings.lua keeps the settings", 
   edit_legacy(vim.fs.joinpath(clone, "lua", "user_settings.lua"))
   git(ROOT, "push", "-q", "--force", remote, "HEAD:refs/heads/main")
 
-  local r =
+  -- The edited legacy file is a local change: without stash the update stops.
+  local stopped =
     update.run({ root = clone, sync = false, backup_dir = vim.fs.joinpath(dir, "backups"), notify = function() end })
+  eq(stopped.status, "dirty", "status without stash")
+  eq(stopped.changed_files, { "lua/user_settings.lua" }, "changed files")
+  local r = update.run({
+    root = clone,
+    sync = false,
+    stash = true,
+    backup_dir = vim.fs.joinpath(dir, "backups"),
+    notify = function() end,
+  })
   eq(r.status, "updated", "status")
   eq(r.restored, true, "restored")
   eq(git(clone, "rev-parse", "HEAD"), git(ROOT, "rev-parse", "HEAD"), "HEAD")
