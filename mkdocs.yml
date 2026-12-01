@@ -69,3 +69,4 @@ nav:
   - Help:
       - Troubleshooting and FAQ: troubleshooting.md
       - Contributing and donating: contributing.md
+      - Release checklist: release-checklist.md

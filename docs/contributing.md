@@ -21,6 +21,10 @@ python3 -m venv .venv
 
 Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.yml`). The pages that also exist in the [GitHub wiki](https://github.com/artart222/CodeArt/wiki) are copied there by `scripts/sync-wiki.sh`.
 
+### Releases
+
+Releases are made by hand; the steps are in the [Release checklist](release-checklist.md).
+
 ### Re-recording the demo GIF
 
 The README GIF is recorded with [vhs](https://github.com/charmbracelet/vhs) in an isolated sandbox, so it never touches your own config:

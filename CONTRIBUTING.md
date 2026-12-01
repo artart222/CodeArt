@@ -82,3 +82,7 @@ Common types: `feat`, `fix`, `docs`, `refactor`, `perf`, `chore`, `ci`. Add `!` 
 4. Open a pull request and fill in the template.
 
 By contributing, you agree that your contributions are licensed under the [GPL-3.0](LICENSE) license of this project.
+
+## Releases
+
+Releases are made by hand by the maintainer. The steps (tests, plugin update, CHANGELOG, tag, GitHub release, announcement) are in [docs/release-checklist.md](docs/release-checklist.md).
