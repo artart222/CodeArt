@@ -15,14 +15,14 @@ CodeArt's plugins are declared in `lua/plugins.lua`, managed by [lazy.nvim](http
 | [nvim-scrollview](https://github.com/dstein64/nvim-scrollview) | Scrollbar | `scrollview` |
 | [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) | File icons | `nvim_web_devicons` |
 | [nvim-colorizer.lua](https://github.com/NvChad/nvim-colorizer.lua) | Color code previews | `nvim_colorizer` |
-| [snacks.nvim](https://github.com/folke/snacks.nvim) | Zen mode, buffer zoom, optional smooth scrolling | `snacks` (scrolling: `smooth_scroll`, off by default) |
+| [snacks.nvim](https://github.com/folke/snacks.nvim) | Zen mode, buffer zoom, optional smooth scrolling, and the picker with `config.picker = "snacks"` | `snacks` (scrolling: `smooth_scroll`, off by default) |
 | [todo-comments.nvim](https://github.com/folke/todo-comments.nvim) | Highlight and list TODO comments | `todo_comments` |
 
 ## Finding things
 
 | Plugin | Purpose | Flag |
 |--------|---------|------|
-| [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) | Fuzzy finder | `telescope` |
+| [telescope.nvim](https://github.com/nvim-telescope/telescope.nvim) | Fuzzy finder (the default `config.picker`; not loaded with `"snacks"`) | `telescope` |
 | [telescope-fzf-native.nvim](https://github.com/nvim-telescope/telescope-fzf-native.nvim) | Faster sorting for Telescope | `telescope_fzf_native` |
 | [telescope_find_directories](https://github.com/artart222/telescope_find_directories) | Find directories (`<leader>fd`) | `telescope_find_directories` |
 

@@ -43,6 +43,19 @@ Most plugin setups **deep-merge** your table into CodeArt defaults (`vim.tbl_dee
 - To replace a whole nested section, pass a full table for that section
 - For a totally custom plugin setup: disable the plugin and add your own via `additional_plugins`
 
+### Picker
+
+The find maps (`<leader>f…`), the git history/branch/status maps, the colorscheme pickers, the diagnostics fallback and the dashboard buttons all open the picker chosen by `config.picker`:
+
+```lua
+M.config.picker = "snacks" -- or "telescope" (default)
+```
+
+- `"telescope"`: telescope.nvim, exactly as before. Options go in `config.telescope`.
+- `"snacks"`: the picker module of [snacks.nvim](https://github.com/folke/snacks.nvim). telescope.nvim, telescope-fzf-native and telescope_find_directories are then not loaded. Options go in `config.snacks.picker`. The snacks picker also replaces `vim.ui.select` (snacks' default; set `config.snacks.picker.ui_select = false` to keep the built-in menu).
+
+Any other value, or `"snacks"` with `disable_plugins.snacks = true`, shows a warning and uses Telescope. `:checkhealth codeart` shows which picker is active.
+
 ### Conform (format)
 
 Shipped example enables format-on-save with LSP fallback. Formatters stay opt-in:
@@ -242,6 +255,7 @@ These keys are CodeArt's own:
 
 | Key | Default | Meaning |
 |-----|---------|---------|
+| `picker` | `"telescope"` | Picker for the find, git, colorscheme and diagnostics maps and the dashboard: `"telescope"` or `"snacks"` (see [Picker](#picker)) |
 | `lsp` | empty function | Runs during LSP setup; call `vim.lsp.config()` / `vim.lsp.enable()` here |
 | `other_configs` | `vim.cmd("colorscheme enfocado")` | Runs last, after everything else has loaded |
 | `signature_hint.enabled` | `true` | Show the end-of-line parameter hint |

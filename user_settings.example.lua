@@ -102,6 +102,12 @@ M.disable_plugins = {
 -- }
 
 M.config = {
+  -- Fuzzy picker for the find (<leader>f), git, colorscheme and diagnostics
+  -- maps and the dashboard: "telescope" (default) or "snacks" (the
+  -- snacks.nvim picker; Telescope is then not loaded). Picker options go in
+  -- config.telescope or config.snacks.picker.
+  -- picker = "telescope",
+
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.
   -- conform = {
   --   format_on_save = {
