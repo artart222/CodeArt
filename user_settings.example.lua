@@ -31,9 +31,11 @@ local M = {}
 
 -- Language packs: everything a language needs (language servers, formatter,
 -- linter, treesitter parsers and debugger), installed with Mason after
--- startup. Available: "lua", "python", "web" (JavaScript, TypeScript, HTML,
--- CSS, JSON). The default is { "lua" }; setting this replaces the list and
--- {} turns every pack off. :CodeArtLanguages shows what is installed.
+-- startup. Built-in packs: bash, cpp (C/C++), csharp, docker, go, java, lua,
+-- markdown, python, rust, toml, web (JavaScript, TypeScript, HTML, CSS,
+-- JSON), yaml. Your own packs go in languages/<name>.lua next to this file.
+-- The default is { "lua" }; setting this replaces the list and {} turns
+-- every pack off. :CodeArtLanguages shows what is installed.
 -- M.languages = { "python", "web", "lua" }
 
 -- Disable plugins with `true`. Shown values are the defaults.

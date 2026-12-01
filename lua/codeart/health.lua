@@ -274,10 +274,45 @@ local function check_update()
   end
 end
 
+local function check_languages()
+  health.start("Language packs")
+  local languages = require("codeart.languages")
+  local install = require("codeart.languages.install")
+  local msg = languages.message(languages.unknown, languages.invalid)
+  if msg then
+    health.warn(msg)
+  end
+  for name, err in pairs(languages.errors or {}) do
+    health.warn(err, { "Fix the file, or remove `" .. name .. "` from `languages`" })
+  end
+  if #languages.names == 0 then
+    health.info("No language packs (`languages = {}`)")
+    return
+  end
+  local m = install.missing()
+  health.ok("Active: " .. table.concat(languages.names, ", "))
+  if #m.install > 0 or #m.parsers > 0 then
+    health.warn(
+      "Not installed yet: " .. table.concat(vim.list_extend(vim.deepcopy(m.install), m.parsers), ", "),
+      { "Run :CodeArtLanguages install (or wait for the background install after startup)" }
+    )
+  end
+  for _, e in ipairs(m.skipped) do
+    health.warn(
+      string.format("%s needs %s, which is not on PATH", e.name, table.concat(e.needs, " or ")),
+      { "Install it, then run :CodeArtLanguages install" }
+    )
+  end
+  if #m.install == 0 and #m.parsers == 0 and #m.skipped == 0 then
+    health.ok("Every pack tool and parser is installed")
+  end
+end
+
 function M.check()
   check_neovim()
   check_settings()
   check_picker()
+  check_languages()
   check_tools()
   check_update()
 end
