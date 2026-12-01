@@ -1,14 +1,6 @@
-<h1 align="center">👨‍💻CodeArt:art:</h1>
+<h1 align="center">CodeArt</h1>
 
-<h3 align="center">
-  <a href="#screenshots">:camera_flash: Screenshots</a>
-  <a href="#installation">:construction: Installation</a>
-  <a href="#update">⬆️📅 How to update CodeArt</a>
-  <a href="#configuration">:gear: Configuration</a>
-  <a href="#features">:sparkles: Important features</a>
-  <a href="https://artart222.github.io/CodeArt/">:book: Docs</a>
-  <a href="#support">:heart: Support</a>
-</h3>
+<p align="center"><b>A ready-to-use Neovim IDE in Lua: clone it, run the installer, start coding.</b></p>
 
 <div align="center">
   <a href="https://github.com/artart222/CodeArt/blob/main/LICENSE">
@@ -39,16 +31,73 @@
 </p>
 
 <p align="center">
-  :book: <b>Documentation: <a href="https://artart222.github.io/CodeArt/">artart222.github.io/CodeArt</a></b>
+  <a href="https://artart222.github.io/CodeArt/">Documentation</a> ·
+  <a href="https://artart222.github.io/CodeArt/installation/">Install</a> ·
+  <a href="https://artart222.github.io/CodeArt/configuration/">Configuration</a> ·
+  <a href="https://artart222.github.io/CodeArt/keymaps/">Key maps</a> ·
+  <a href="https://github.com/artart222/CodeArt/wiki">Wiki</a> ·
+  <a href="https://artart222.github.io/CodeArt/fa/">فارسی</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#donate">Donate</a>
 </p>
 
-<a id="installation"></a>
+## Why CodeArt?
 
-## :construction: Install CodeArt easily
+- **Works out of the box.** LSP, completion, formatting, linting, treesitter, debugging, git, a file tree, a fuzzy finder, a terminal and themes are set up and lazy-loaded. Installers for Linux, macOS and Windows install Neovim's helpers (ripgrep, fd, a Nerd Font, ...) where they can.
+- **One settings file.** Your changes live in `codeart_settings.lua`, which git ignores and CodeArt merges over its defaults. `:CodeArtUpdate` never conflicts with it, and it backs up and restores local edits to tracked files.
+- **Few surprises.** Unknown or misspelled settings get a warning with a suggestion, renamed settings keep working with a one-time notice, and `:checkhealth codeart` checks your setup.
+- **Lean.** Where Neovim 0.12 does the job itself (commenting, LSP keys, signature help), CodeArt uses it instead of another plugin. Startup to the dashboard takes about 22 ms (see [startup time](#startup-time)).
+- **Documented.** A [docs site](https://artart222.github.io/CodeArt/), a [wiki](https://github.com/artart222/CodeArt/wiki), a [Persian edition](https://artart222.github.io/CodeArt/fa/) and a key map page generated from the real key maps.
 
-**_please backup any existing configuration files_**
+## Features
 
-🐧🍎 On linux and macOS:
+| Area | What you get |
+| --- | --- |
+| Completion and LSP | [blink.cmp](https://github.com/saghen/blink.cmp) with documentation and signature help, [mason.nvim](https://github.com/mason-org/mason.nvim) to install servers (`:LspInstall <server>`), Neovim's built-in LSP UI, and an end-of-line hint for the parameter you are typing |
+| Formatting and linting | [conform.nvim](https://github.com/stevearc/conform.nvim) (format on save, LSP fallback) and [nvim-lint](https://github.com/mfussenegger/nvim-lint) |
+| Syntax | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main` branch) highlighting, [ts-comments.nvim](https://github.com/folke/ts-comments.nvim), auto-pairs and auto-tags |
+| Finding things | [Telescope](https://github.com/nvim-telescope/telescope.nvim) or the [snacks.nvim](https://github.com/folke/snacks.nvim) picker (`config.picker`) for files, grep, buffers, git and colorschemes |
+| Files and buffers | [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim), [bufferline](https://github.com/akinsho/bufferline.nvim), [lualine](https://github.com/nvim-lualine/lualine.nvim) and a [dashboard](https://github.com/nvimdev/dashboard-nvim) |
+| Git | [gitsigns](https://github.com/lewis6991/gitsigns.nvim) hunks, blame and diff, plus git pickers |
+| Debugging | [nvim-dap](https://github.com/mfussenegger/nvim-dap) with [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) |
+| Editing | Built-in `gc` commenting plus block comments (`gb`), [nvim-surround](https://github.com/kylechui/nvim-surround), [vim-matchup](https://github.com/andymass/vim-matchup), edge-aware split resizing |
+| Terminal | [toggleterm](https://github.com/akinsho/toggleterm.nvim) (`<C-t>`), with LazyGit, Python and Node terminals when installed |
+| Focus | Zen mode and buffer zoom from snacks.nvim, optional smooth scrolling |
+| Themes | Enfocado (default), Tokyonight, Nightfly, Moonfly, Nordic, Onedark and Catppuccin, with a live-preview picker (`<leader>cp`) |
+| Help | [which-key](https://github.com/folke/which-key.nvim) for every leader map, [Trouble](https://github.com/folke/trouble.nvim) and a symbol outline |
+
+The full list is on the [Plugins](https://artart222.github.io/CodeArt/plugins/) page.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Dashboard with the default Enfocado theme](docs/assets/screenshots/dashboard.png) | ![LSP completion with documentation and diagnostics](docs/assets/screenshots/lsp-completion.png) |
+| Dashboard (Enfocado, the default theme) | Completion with documentation, and LSP diagnostics in the statusline |
+| ![Telescope file search with preview, Tokyonight theme](docs/assets/screenshots/picker-telescope.png) | ![The snacks.nvim picker, Onedark theme](docs/assets/screenshots/picker-snacks.png) |
+| Telescope (Tokyonight) | The snacks.nvim picker with `config.picker = "snacks"` (Onedark) |
+| ![neo-tree, git signs, bufferline and statusline, Nordic theme](docs/assets/screenshots/file-tree.png) | ![which-key showing the LSP maps, Nightfly theme](docs/assets/screenshots/which-key.png) |
+| neo-tree, git signs and the statusline (Nordic) | which-key after `<leader>l` (Nightfly) |
+
+## How it compares
+
+All of these are good choices; they suit different people.
+
+| | Model | What you edit | Updates |
+| --- | --- | --- | --- |
+| **CodeArt** | A complete config you clone into `~/.config/nvim` | One settings file, `codeart_settings.lua` (plus your own plugin specs in `additional_plugins`) | `:CodeArtUpdate` (git fast-forward, then `:Lazy sync`) |
+| [LazyVim](https://github.com/LazyVim/LazyVim) | A plugin imported by a starter config | Your own `lua/config/` and `lua/plugins/` files; language packs through `:LazyExtras` | `:Lazy update` |
+| [AstroNvim](https://github.com/AstroNvim/AstroNvim) | A plugin imported by a template config, with versioned releases | Plugin specs in your config; community bundles from AstroCommunity | `:Lazy update`, within the pinned major version |
+| [NvChad](https://github.com/NvChad/NvChad) | A plugin imported by a starter config, with its own UI and theme engine (base46) | `chadrc.lua` and your own plugin specs | `:Lazy update` |
+| [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim) | Not a distro: a small, fully commented single-file starting point | Everything; you own every line | You merge upstream changes yourself |
+
+Pick CodeArt if you want a full IDE with one settings file and installers that work the same on Linux, macOS and Windows. Pick LazyVim, AstroNvim or NvChad if you would rather import a distro as a plugin into a config you own, and kickstart.nvim if you want to build your own config and learn how it works.
+
+## Install
+
+Requires **Neovim 0.12+**, git, a C compiler, [`tree-sitter-cli`](https://github.com/tree-sitter/tree-sitter/tree/master/crates/cli) ≥ 0.26.1, ripgrep, fd and a [Nerd Font](https://www.nerdfonts.com/) (the installers download JetBrains Mono Nerd Font). Back up your current config first.
+
+**Linux and macOS**
 
 ```bash
 git clone https://github.com/artart222/CodeArt ~/.config/nvim
@@ -56,46 +105,28 @@ chmod +x ~/.config/nvim/installer/linux-mac.sh
 exec ~/.config/nvim/installer/linux-mac.sh
 ```
 
-**_Debian and Ubuntu stable releases usually ship a Neovim older than 0.12. If `nvim --version` shows an older version, install a current build from the [official Neovim releases](https://github.com/neovim/neovim/releases) (tarball or AppImage)._**
-
-**_Requires Neovim 0.12+ and [`tree-sitter-cli`](https://github.com/tree-sitter/tree-sitter/tree/master/crates/cli) ≥ 0.26.1 (install via your OS package manager, e.g. `brew install tree-sitter-cli` — not npm). After installation, open Neovim and run `:Lazy sync`, then reopen Neovim. Upgrade Neovim with your OS package manager if needed — CodeArt will refuse to load on older versions._**
-
-🪟 on Windows:
-
-**_please backup any existing configuration files_**
-
-⚡🐚 open a powershell session as administrator and run this command:
+**Windows** (PowerShell as administrator)
 
 ```powershell
 git clone https://github.com/artart222/CodeArt $HOME\AppData\Local\nvim
 powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\windows.ps1
 ```
 
-#### 🌲💺Σ🖥️ Install lsp and treesitter:
+Then open Neovim, run `:Lazy sync`, restart, and run `:checkhealth codeart`. Debian and Ubuntu often ship an older Neovim; see [Installation](https://artart222.github.io/CodeArt/installation/) for that and other details. To update later, run `:CodeArtUpdate` ([Update](https://artart222.github.io/CodeArt/update/)). Coming from 2.1 or older? Read [Migrating](https://artart222.github.io/CodeArt/migration/).
 
-- You can install lsp for a language with `:LspInstall <language>`
-- Install treesitter parsers with `:TSInstall <language>`, or set `config.treesitter.ensure_installed` in `codeart_settings.lua`. Update with `:TSUpdate`.
+## Configure
 
-#### These NeoVim configurations use many Nerd Font icons. The installers download JetBrains Mono Nerd Font. If you see weird icons, set your terminal font to a Nerd Font.
-
-<a id="configuration"></a>
-
-## :gear: Configuration
-
-Your settings live in **`codeart_settings.lua`** in the Neovim config folder, next to `init.lua` (`~/.config/nvim/codeart_settings.lua` on Linux and macOS, `$HOME\AppData\Local\nvim\codeart_settings.lua` on Windows).
-
-- It is created from `user_settings.example.lua` the first time you start CodeArt.
-- It is ignored by git, so `:CodeArtUpdate` never conflicts with your changes.
-- It is merged over the built-in defaults, so it only needs the values you want to change:
+`:CodeArtConfig` opens `codeart_settings.lua` (next to `init.lua`). It only needs what you change:
 
 ```lua
 local M = {}
 
 M.disable_plugins = {
-  catppuccin = false, -- enable the catppuccin colorschemes
+  catppuccin = false, -- turn on the Catppuccin themes
 }
 
 M.config = {
+  picker = "snacks", -- or "telescope" (the default)
   other_configs = function()
     vim.cmd("colorscheme tokyonight")
   end,
@@ -104,135 +135,45 @@ M.config = {
 return M
 ```
 
-See [docs/configuration.md](docs/configuration.md) for every option.
+Some settings people often change:
 
-<a id="update"></a>
+- `config.picker`: `"telescope"` (default) or `"snacks"` for the fuzzy finder, git pickers and `vim.ui.select` menus.
+- `disable_plugins.<name> = true` turns a plugin off; `false` turns on the ones that are off by default, such as `lspsaga` (Neovim's built-in LSP UI is used instead), `catppuccin` and `smooth_scroll`.
+- `additional_plugins` adds your own lazy.nvim specs, and `extra_which_keys` your own key maps.
+- `config.<plugin>` tables pass options to a plugin, for example `config.blink`, `config.conform` or `config.snacks`.
 
-## ⬆️📅 How to update CodeArt:
+Every option is on the [Configuration](https://artart222.github.io/CodeArt/configuration/) page, and every key map on the [Key maps](https://artart222.github.io/CodeArt/keymaps/) page.
 
-`:CodeArtUpdate` updates **CodeArt config and plugins only** (`git fetch` + fast-forward, then `:Lazy sync`). It does **not** upgrade Neovim. Install or upgrade Neovim with your OS package manager (Homebrew, apt, pacman, winget, etc.).
+## Startup time
 
-#### Very important note: put customizations in `codeart_settings.lua` (next to `init.lua`). `:CodeArtConfig` opens it. It is created from `user_settings.example.lua` on first start, ignored by git, and merged over the defaults, so it only needs what you change. If tracked files have local changes, `:CodeArtUpdate` backs them up (a patch in `stdpath("state")/codeart/backups/` and a git stash), updates, and puts them back; see [Update](docs/update.md).
+Measured on an Apple M5 Pro (macOS 27, Neovim 0.12.6, plugins installed, median of 10 runs, default Telescope picker; `config.picker = "snacks"` measures the same with 44 plugins in total):
 
-### Migrating to CodeArt 2.2 (new settings file)
+| Start | lazy.nvim startup time | `nvim --headless --startuptime` | Plugins loaded |
+| --- | --- | --- | --- |
+| `nvim` (dashboard) | about 22 ms | about 17 ms | 4 of 47 |
+| `nvim file.lua` | about 82 ms | about 77 ms | 21 of 47 |
 
-If you edited `lua/user_settings.lua`, CodeArt asks on first start whether to copy your edits into `codeart_settings.lua` (your old file keeps working until you answer). You can also run `:CodeArtMigrateSettings` later. Afterwards run `git -C ~/.config/nvim checkout -- lua/user_settings.lua` so updates fast-forward cleanly. See [Configuration](docs/configuration.md).
+Opening a file loads completion, LSP, treesitter, git signs and the statusline. Measure your own setup with `:Lazy profile` (`<leader>pp`) or `nvim --startuptime startup.log`.
 
-- Run `:CodeArtUpdate` inside NeoVim
-- Restart NeoVim
-- Run `:MasonUpdate` and `:TSUpdate` if needed
-- Restart NeoVim
+## Contributing
 
-If CodeArt reports that your Neovim is too old after an update, upgrade Neovim first, then reopen the editor.
+Bug reports, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and use the [issue templates](https://github.com/artart222/CodeArt/issues/new/choose). Questions and chat: [Discord](https://discord.gg/mhy9aK9Qzp). Releases follow the [release checklist](docs/release-checklist.md).
 
-### Migrating from CodeArt 1.x
+CodeArt is licensed under the [GPL-3.0](LICENSE).
 
-If you customized `user_settings.lua` in 1.x (apply these renames in `codeart_settings.lua`):
+<a id="donate"></a>
 
-- `config.null_ls` → `config.conform` and `config.lint` tables
-- `config.cmp` → `config.blink`
-- `config.nvim_tree` → `config.neo_tree`
-- `disable_plugins.nvim_tree` → `neo_tree`
-- `disable_plugins.null_ls` → `conform` and `lint`
-- `disable_plugins.nvim_cmp` and `cmp_*` → `blink_cmp`
+## Donate
 
-See [CHANGELOG.md](CHANGELOG.md) for the full list of breaking changes.
+CodeArt is free and built in my spare time. GitHub Sponsors is not available to developers living in Iran, so if CodeArt is useful to you, you can support it with a crypto donation to these wallets:
 
-<a id="screenshots"></a>
+| Coin | Network | Address |
+| --- | --- | --- |
+| Bitcoin (BTC) | Bitcoin | `bc1qvsxstkpxwwsvmfyu2qf5jtsycq8vzwmk5ppkph` |
+| Ethereum (ETH) | Ethereum Mainnet | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
+| Tether (USDT) | **TRON (TRC20)** | `TSf87iFL6tzMALAym24RGfTvt5n3Vd51zK` |
 
-## :camera_flash: Screenshots:
+> [!WARNING]
+> Send each coin **only on the network listed** next to it. Coins sent on a different network (for example USDT sent on Ethereum instead of TRON) can be lost permanently.
 
-![Screenshot1](/utils/media/Screenshot1.png "Screenshots1")
-
-### :art: Many themes!
-
-<div align="center">
-
-[Enfocado](https://github.com/artart222/nvim-enfocado) (default)
-![Screenshot8](/utils/media/Screenshot8.png "Screenshots8")
-[Tokyonight](https://github.com/folke/tokyonight.nvim) with storm style
-![Screenshot2](/utils/media/Screenshot2.png "Screenshots2")
-[Tokyonight](https://github.com/folke/tokyonight.nvim) with night style
-![Screenshot3](/utils/media/Screenshot3.png "Screenshots3")
-[Tokyonight](https://github.com/folke/tokyonight.nvim) with day style
-![Screenshot4](/utils/media/Screenshot4.png "Screenshots4")
-[Nightfly](https://github.com/bluz71/vim-nightfly-guicolors)
-![Screenshot5](/utils/media/Screenshot5.png "Screenshots5")
-[Moonfly](https://github.com/bluz71/vim-moonfly-colors)
-![Screenshot6](/utils/media/Screenshot6.png "Screenshots6")
-[Nordic](https://github.com/AlexvZyl/nordic.nvim)
-![Screenshot7](/utils/media/Screenshot7.png "Screenshots7")
-[Onedark](https://github.com/navarasu/onedark.nvim) with dark style
-![Screenshot9](/utils/media/Screenshot9.png "Screenshots9")
-[Onedark](https://github.com/navarasu/onedark.nvim) with darker style
-![Screenshot10](/utils/media/Screenshot10.png "Screenshots10")
-[Onedark](https://github.com/navarasu/onedark.nvim) with cool style
-![Screenshot11](/utils/media/Screenshot11.png "Screenshots11")
-[Onedark](https://github.com/navarasu/onedark.nvim) with deep style
-![Screenshot12](/utils/media/Screenshot12.png "Screenshots12")
-[Onedark](https://github.com/navarasu/onedark.nvim) with warm style
-![Screenshot13](/utils/media/Screenshot13.png "Screenshots13")
-[Onedark](https://github.com/navarasu/onedark.nvim) with warmer style
-![Screenshot13](/utils/media/Screenshot14.png "Screenshots14")
-
-
-[Catppuccin](https://github.com/catppuccin/nvim) is also included with all four of its flavors. It is disabled by default; enable it with `catppuccin = false` under `M.disable_plugins` in `codeart_settings.lua`.
-
-</div>
-
-<a id="features"></a>
-
-## :sparkles: Features:
-
-- 😴 Lazy-loaded plugins with [lazy.nvim](https://github.com/folke/lazy.nvim). Startup on an Apple M5 Pro (macOS 27, Neovim 0.12.6, plugins installed, median of 10 runs, default Telescope picker; `config.picker = "snacks"` measures the same with 44 plugins in total):
-
-  | Start | lazy.nvim startup time | `nvim --headless --startuptime` | Plugins loaded |
-  | --- | --- | --- | --- |
-  | `nvim` (dashboard) | about 22 ms | about 17 ms | 4 of 47 |
-  | `nvim file.lua` | about 82 ms | about 77 ms | 21 of 47 |
-
-  Opening a file loads completion, LSP, treesitter, git signs and the statusline. Measure your own setup with `:Lazy profile` (`<leader>pp`) or `nvim --startuptime startup.log`.
-
-- Σ🖥️ LSP code completion with documentation via [blink.cmp](https://github.com/saghen/blink.cmp), formatting with [conform.nvim](https://github.com/stevearc/conform.nvim) and linting with [nvim-lint](https://github.com/mfussenegger/nvim-lint)
-  ![CodeCompletion](/utils/media/CodeCompletion.png "CodeCompletion")
-
-- 🌲💺 [Treesitter](https://github.com/nvim-treesitter/nvim-treesitter) based code highlighting
-  ![Treesitter](/utils/media/Treesitter.png "Treesitter")
-
-- 🌳:card_file_box: [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim) as file tree
-  ![FileTree](/utils/media/FileTree.png "FileTree")
-
-- 🚏🚌 [ToggleTerm](https://github.com/akinsho/toggleterm.nvim) as built in terminal
-  ![Terminal](/utils/media/Terminal.png "Terminal")
-
-- 🔭 [Fuzzy finder](https://github.com/nvim-telescope/telescope.nvim)
-  ![Telescope](/utils/media/Telescope.png "Telescope")
-
-- :white_check_mark: [TODO viewer](https://github.com/folke/todo-comments.nvim)
-  ![TODO1](/utils/media/TODO.png "TODO")
-  ![TODO2](/utils/media/TODO2.png "TODO2")
-
-- :bookmark: [Symbol outline](https://github.com/hedyhli/outline.nvim)
-  ![TagViewer](/utils/media/TagViewer.png "TagViewer")
-
-- 💬 Commenting with Neovim's built-in `gc`/`gcc`, treesitter-aware via [ts-comments.nvim](https://github.com/folke/ts-comments.nvim), plus `gco`/`gcO`/`gcA` and block comments with `gb`/`gbc` (see [Key maps](docs/keymaps.md#comments))
-
-- 🧘 Zen mode and buffer zoom via [snacks.nvim](https://github.com/folke/snacks.nvim) (`<leader>bz` / `<leader>bm`; see [Key maps](docs/keymaps.md#zen-and-zoom))
-
-- 🤔🔑 [Whichkey](https://github.com/folke/which-key.nvim)
-  ![Wichkey](/utils/media/Wichkey.png "Wichkey")
-
-- ┇ [Status line](https://github.com/nvim-lualine/lualine.nvim) with git and lsp indicator + File manager and [bufferline](https://github.com/akinsho/bufferline.nvim) lsp indicator
-  ![StatusLine](/utils/media/StatusLine.png "StatusLine")
-
-<a id="contributing"></a>
-
-## :handshake: Contributing
-
-Bug reports, ideas, and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and use the issue templates. For questions, join the [Discord server](https://discord.gg/mhy9aK9Qzp).
-
-<a id="support"></a>
-
-## :heart: Support
-
-If CodeArt is useful to you, you can support its development with a crypto donation (USDT on TRC20, BTC, or ETH). GitHub Sponsors is not available to developers in Iran, so the addresses are listed in [DONATE.md](DONATE.md). Starring the repo and sharing it helps a lot too.
+Only trust addresses shown in the official repository; the same list is in [DONATE.md](DONATE.md). Starring the repo and sharing CodeArt helps a lot too.
