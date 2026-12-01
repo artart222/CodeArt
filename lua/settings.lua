@@ -211,54 +211,20 @@ vim.api.nvim_create_user_command("CodeArtTransparent", function()
   require("theme").make_codeart_transparent()
 end, { nargs = 0 })
 
--- TODO: check if it's better to move these in another file.
--- TODO: Complete this list.
-local statusline_hide = {
-  "alpha",
-  "TelescopePrompt",
-  "TelescopeResults",
-  "lazy",
-  "lspinfo",
-  "mason",
-  "neo-tree",
-}
-local cursorline_hide = {
-  "alpha",
-  "dashboard",
-  "TelescopePrompt",
-  "TelescopeResults",
-  "lazy",
-  "lspinfo",
-  "mason",
-  "neo-tree",
-}
-local function toggle_statusline(types)
-  for _, type in pairs(types) do
-    if vim.o.filetype == type then
-      opt.laststatus = 0
-      opt.ruler = false
-      break
-    else
-      opt.laststatus = 3
-      opt.ruler = true
-    end
-  end
-end
-
-local function toggle_cursorline(types)
-  for _, type in pairs(types) do
-    if vim.o.filetype == type then
-      opt.cursorline = false
-      break
-    else
-      opt.cursorline = true
-    end
-  end
-end
+-- Hide the global statusline and the cursorline in plugin windows. The
+-- filetype lists live in config.statusline_hide / config.cursorline_hide
+-- (lua/codeart/defaults.lua) and can be replaced from codeart_settings.lua.
+local ui_config = require("user_settings").config
+local statusline_hide = ui_config.statusline_hide or {}
+local cursorline_hide = ui_config.cursorline_hide or {}
 
 autocmd({ "FileType", "BufEnter" }, {
+  group = vim.api.nvim_create_augroup("CodeArtHideUi", { clear = true }),
   callback = function()
-    toggle_statusline(statusline_hide)
-    toggle_cursorline(cursorline_hide)
+    local ft = vim.bo.filetype
+    local hide_statusline = vim.tbl_contains(statusline_hide, ft)
+    opt.laststatus = hide_statusline and 0 or 3
+    opt.ruler = not hide_statusline
+    opt.cursorline = not vim.tbl_contains(cursorline_hide, ft)
   end,
 })

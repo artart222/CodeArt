@@ -250,6 +250,8 @@ These keys are CodeArt's own:
 | `resize.keys` | `"ctrl_arrows"` | `"ctrl_arrows"` (`<C-Left/Right/Up/Down>`) or `"shift_hjkl"` (the pre-2.3 `H`/`J`/`K`/`L` maps) |
 | `resize.step_h` | `3` | Columns per horizontal resize |
 | `resize.step_v` | `1` | Lines per vertical resize |
+| `statusline_hide` | `alpha`, `TelescopePrompt`, `TelescopeResults`, `lazy`, `lspinfo`, `mason`, `neo-tree` | Filetypes whose windows hide the global statusline. Setting it replaces the whole list |
+| `cursorline_hide` | the same plus `dashboard` | Filetypes whose windows hide the cursorline. Setting it replaces the whole list |
 | `snacks.scroll.hide_cursor` | `true` | Hide the cursor while a smooth-scroll animation runs (needs `termguicolors`) |
 | `snacks.scroll.animate_repeat` | `{ delay = 300, duration = { step = 5, total = 15 } }` | Shorter animation for held or repeated scroll keys |
 

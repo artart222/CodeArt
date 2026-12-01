@@ -17,6 +17,10 @@
 - **Signature help:** replaced **lsp_signature.nvim** with **[blink.cmp](https://github.com/Saghen/blink.cmp)** signature help (on by default, like lsp_signature was) plus a built-in end-of-line hint for the active parameter (`lua/codeart/signature_hint.lua`). `<leader>ls` still opens `vim.lsp.buf.signature_help()`. In insert mode, `<C-k>` toggles blink's signature window (the default blink preset); this takes over Neovim's `i_CTRL-K` digraphs while blink.cmp is enabled. `disable_plugins.lsp_signature` is applied to `disable_plugins.signature_hint` (one-time notice if it was `true`); that also turns off blink's signature float unless you already set `config.blink.signature.enabled`. `config.lsp_signature` is no longer used (one-time notice); use `config.blink.signature` and `config.signature_hint`.
 - **Window resize:** replaced **vim-resize** with a built-in edge-aware resize module (`lua/codeart/resize.lua`). The default keys are now `<C-Left>`, `<C-Right>`, `<C-Up>` and `<C-Down>` in normal and terminal mode, so `H`, `J`, `K` and `L` work as in stock Vim. Set `config.resize.keys = "shift_hjkl"` to restore the old Shift+h/j/k/l maps (`step_h` / `step_v` are also configurable). On macOS, Ctrl+Left/Right switch Spaces by default (System Settings → Keyboard → Keyboard Shortcuts → Mission Control). `:call ResizeLeft(3)` (and Right/Up/Down) still work. `disable_plugins.vim_resize` is applied to `disable_plugins.resize` (one-time notice if it was `true`).
 
+### Added
+
+- `config.statusline_hide` and `config.cursorline_hide`: the filetypes whose windows hide the global statusline and the cursorline are now settings (`lua/codeart/defaults.lua`), so you can replace the lists from `codeart_settings.lua`.
+
 ### Documentation
 
 - **Docs website** at <https://artart222.github.io/CodeArt/>, built with MkDocs (Material) from `docs/` and deployed to GitHub Pages by `.github/workflows/docs.yml`. New pages: overview, plugins, migrating to 2.2 / 2.3, troubleshooting and FAQ, contributing and support. The configuration page now lists every `disable_plugins` flag and `config` key, and the key maps page lists every default map.

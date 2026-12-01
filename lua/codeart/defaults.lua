@@ -131,6 +131,29 @@ M.config = {
     step_v = 1,
   },
 
+  -- Filetypes whose windows hide the global statusline / the cursorline.
+  -- Setting either list replaces it (lists are not merged).
+  -- TODO: Complete this list.
+  statusline_hide = {
+    "alpha",
+    "TelescopePrompt",
+    "TelescopeResults",
+    "lazy",
+    "lspinfo",
+    "mason",
+    "neo-tree",
+  },
+  cursorline_hide = {
+    "alpha",
+    "dashboard",
+    "TelescopePrompt",
+    "TelescopeResults",
+    "lazy",
+    "lspinfo",
+    "mason",
+    "neo-tree",
+  },
+
   other_configs = function()
     vim.cmd("colorscheme enfocado")
   end,
