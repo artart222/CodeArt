@@ -2,9 +2,12 @@
 --
 --   languages = { "python", "web", "lua" }   -- in codeart_settings.lua
 --
--- Each pack in lua/codeart/languages/<name>.lua is a plain table that lists
+-- Each pack is a plain table that lists
 -- the language servers, formatters, linters, treesitter parsers, debug
--- adapter and Mason packages for that language. This module validates the
+-- adapter and Mason packages for that language. Built-in packs live in
+-- lua/codeart/languages/<name>.lua; your own go in <config>/languages/<name>.lua
+-- (next to codeart_settings.lua, git-ignored) and replace a built-in pack
+-- with the same name. This module validates the
 -- user's list, merges the active packs, and hands the result to the plugin
 -- configs (conform, nvim-lint, nvim-treesitter, mason-lspconfig, nvim-dap)
 -- and to the installer (lua/codeart/languages/install.lua).
@@ -32,13 +35,17 @@
 
 local M = {}
 
--- Packs shipped with CodeArt, in the order :CodeArtLanguages lists them.
-M.available = { "lua", "python", "web" }
+-- Packs shipped with CodeArt (lua/codeart/languages/<name>.lua).
+M.builtin = { "lua", "python", "web" }
+
+-- Every pack that can be used: built-in plus user packs (sorted; filled by
+-- scan_user()).
+M.available = vim.deepcopy(M.builtin)
 
 -- Used when `languages` is missing from codeart_settings.lua (see defaults.lua).
 M.default = { "lua" }
 
--- Names people are likely to try, mapped to the pack that covers them.
+-- Other names for a pack. `languages = { "c", "typescript" }` works.
 M.aliases = {
   javascript = "web",
   js = "web",
@@ -53,25 +60,173 @@ M.aliases = {
   luajit = "lua",
 }
 
+-- Fields a pack may have and their type (see the top of this file).
+M.fields = {
+  name = "string",
+  description = "string",
+  filetypes = "list",
+  lsp = "list",
+  lsp_config = "map_of_tables",
+  lsp_exclude = "list",
+  formatters_by_ft = "map_of_lists",
+  formatters = "map_of_tables",
+  linters_by_ft = "map_of_lists",
+  treesitter = "list",
+  dap = "function",
+  mason = "mason",
+}
+
 -- Filled by setup().
 M.names = {} -- active pack names, in the user's order, without duplicates
 M.packs = {} -- active pack tables
 M.unknown = {} -- { name = string, suggestion = string? }[]
 M.invalid = nil -- message when `languages` is not a list of strings
 M.tools = nil -- merged contributions of the active packs (M.merge)
+M.user_dir = vim.fs.joinpath(vim.fn.stdpath("config"), "languages")
+M.user_files = {} -- user pack name -> file
+M.errors = {} -- pack name -> message, for user packs that failed to load
+local cache = {}
 
 local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.WARN, { title = "CodeArt" })
 end
 
----Load a shipped pack by name. Returns nil for unknown names.
+local function is_list_of_strings(v)
+  if type(v) ~= "table" or not vim.islist(v) then
+    return false
+  end
+  for _, item in ipairs(v) do
+    if type(item) ~= "string" then
+      return false
+    end
+  end
+  return true
+end
+
+---Check a pack table. Returns a list of problems (empty when it is fine).
+---@param pack any
+---@param name? string the name the pack is loaded under
+---@return string[]
+function M.validate(pack, name)
+  if type(pack) ~= "table" then
+    return { "must return a table (got " .. type(pack) .. ")" }
+  end
+  local problems = {}
+  local function bad(field, want)
+    problems[#problems + 1] = string.format("`%s` must be %s", field, want)
+  end
+  local keys = vim.tbl_keys(pack)
+  table.sort(keys, function(a, b)
+    return tostring(a) < tostring(b)
+  end)
+  for _, key in ipairs(keys) do
+    local v = pack[key]
+    local kind = M.fields[key]
+    if not kind then
+      local s = type(key) == "string" and require("codeart.schema").suggest(key, vim.tbl_keys(M.fields)) or nil
+      problems[#problems + 1] =
+        string.format("unknown field `%s`%s", tostring(key), s and (" (did you mean `" .. s .. "`?)") or "")
+    elseif kind == "string" and type(v) ~= "string" then
+      bad(key, "a string")
+    elseif kind == "function" and type(v) ~= "function" then
+      bad(key, "a function(dap)")
+    elseif kind == "list" and not is_list_of_strings(v) then
+      bad(key, "a list of strings")
+    elseif kind == "map_of_lists" or kind == "map_of_tables" then
+      if type(v) ~= "table" then
+        bad(key, "a table")
+      else
+        for k, item in pairs(v) do
+          if type(k) ~= "string" then
+            bad(key, "a table with string keys")
+            break
+          elseif kind == "map_of_lists" and not is_list_of_strings(item) then
+            bad(key .. "." .. k, "a list of strings")
+          elseif kind == "map_of_tables" and type(item) ~= "table" then
+            bad(key .. "." .. k, "a table")
+          end
+        end
+      end
+    elseif kind == "mason" then
+      if type(v) ~= "table" or not vim.islist(v) then
+        bad(key, "a list")
+      else
+        for i, e in ipairs(v) do
+          local ok = type(e) == "string"
+            or (
+              type(e) == "table"
+              and type(e[1]) == "string"
+              and (e.needs == nil or type(e.needs) == "string" or is_list_of_strings(e.needs))
+            )
+          if not ok then
+            bad(string.format("mason[%d]", i), 'a package name or { "name", needs = "program" }')
+          end
+        end
+      end
+    end
+  end
+  if name and type(pack.name) == "string" and pack.name ~= name then
+    problems[#problems + 1] = string.format("`name` is %q but the file is %s.lua", pack.name, name)
+  end
+  return problems
+end
+
+---Find user packs in <config>/languages/*.lua and update M.available.
+function M.scan_user()
+  M.user_files = {}
+  if vim.uv.fs_stat(M.user_dir) then
+    for file, kind in vim.fs.dir(M.user_dir) do
+      local pack = file:match("^(.+)%.lua$")
+      if pack and (kind == "file" or kind == "link") then
+        M.user_files[pack] = vim.fs.joinpath(M.user_dir, file)
+      end
+    end
+  end
+  local all = vim.deepcopy(M.builtin)
+  for pack in pairs(M.user_files) do
+    if not vim.tbl_contains(all, pack) then
+      all[#all + 1] = pack
+    end
+  end
+  table.sort(all)
+  M.available = all
+  return M.user_files
+end
+
+---Load a pack by name: a user pack (<config>/languages/<name>.lua) first,
+---then a built-in one. Returns nil for unknown names and for user packs
+---that fail to load or validate (with M.errors[name] set) when there is no
+---built-in pack to fall back to.
 ---@param name string
 ---@return table?
 function M.get(name)
-  if not vim.tbl_contains(M.available, name) then
-    return nil
+  if cache[name] ~= nil then
+    return cache[name] or nil
   end
-  return require("codeart.languages." .. name)
+  local pack
+  local file = M.user_files[name]
+  if file then
+    local ok, result = pcall(dofile, file)
+    local problems = ok and M.validate(result, name) or { tostring(result) }
+    if #problems == 0 then
+      pack = result
+      pack.name = pack.name or name
+      pack.user = true
+    else
+      M.errors[name] = string.format(
+        "Language pack %s (%s) has problems and is %s:\n- %s",
+        name,
+        vim.fn.fnamemodify(file, ":~"),
+        vim.tbl_contains(M.builtin, name) and "ignored; using the built-in pack" or "skipped",
+        table.concat(problems, "\n- ")
+      )
+    end
+  end
+  if not pack and vim.tbl_contains(M.builtin, name) then
+    pack = require("codeart.languages." .. name)
+  end
+  cache[name] = pack or false
+  return pack
 end
 
 ---Suggest a pack for an unknown name (alias or close spelling).
@@ -81,9 +236,6 @@ function M.suggest(name)
   local lower = name:lower()
   if vim.tbl_contains(M.available, lower) then
     return lower
-  end
-  if M.aliases[lower] then
-    return M.aliases[lower]
   end
   return require("codeart.schema").suggest(name, M.available)
 end
@@ -124,9 +276,15 @@ function M.resolve(list)
       unknown[#unknown + 1] = { name = vim.inspect(name) }
     elseif not seen[name] then
       seen[name] = true
-      if M.get(name) then
-        names[#names + 1] = name
-      else
+      local canonical = name
+      if not vim.tbl_contains(M.available, name) and M.aliases[name:lower()] then
+        canonical = M.aliases[name:lower()]
+      end
+      if vim.tbl_contains(names, canonical) then
+      -- already listed under another name
+      elseif M.get(canonical) then
+        names[#names + 1] = canonical
+      elseif not M.errors[canonical] then
         unknown[#unknown + 1] = { name = name, suggestion = M.suggest(name) }
       end
     end
@@ -228,16 +386,27 @@ end
 ---:CodeArtLanguages. Called from user_config.setup() before any plugin loads.
 ---@param values table merged settings
 function M.setup(values)
+  cache, M.errors = {}, {}
+  M.scan_user()
   local names, unknown, invalid = M.resolve(values.languages)
   M.names, M.unknown, M.invalid = names, unknown, invalid
   M.packs = vim.tbl_map(M.get, names)
   M.tools = M.merge(M.packs)
   values.languages = vim.deepcopy(names)
 
+  local msgs = {}
   local msg = M.message(unknown, invalid)
   if msg then
+    msgs[#msgs + 1] = msg
+  end
+  for _, name in ipairs(M.available) do
+    if M.errors[name] then
+      msgs[#msgs + 1] = M.errors[name]
+    end
+  end
+  if #msgs > 0 then
     vim.schedule(function()
-      notify(msg)
+      notify(table.concat(msgs, "\n"))
     end)
   end
 

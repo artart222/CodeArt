@@ -264,7 +264,7 @@ function M.status_lines()
   end
   local missing_any = false
   for _, pack in ipairs(languages.packs) do
-    add(string.format("%s: %s", pack.name, pack.description or ""), "Title")
+    add(string.format("%s: %s%s", pack.name, pack.description or "", pack.user and " (your pack)" or ""), "Title")
     local parts = {}
     for _, entry in ipairs(pack.mason or {}) do
       local e = languages.mason_entry(entry)

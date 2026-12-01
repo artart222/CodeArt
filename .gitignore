@@ -3,6 +3,8 @@ plugin
 .audit/
 /codeart_settings.lua
 /codeart_settings.lua.bak-*
+# Your own language packs (<config>/languages/<name>.lua)
+/languages/
 
 # MkDocs build output
 site/
