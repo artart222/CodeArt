@@ -103,14 +103,14 @@ local plugins = {
         function()
           require("snacks").zen.zoom()
         end,
-        desc = "Maximize Current Buffer",
+        desc = "Zoom the current buffer",
       },
       {
         "<leader>bz",
         function()
           require("snacks").zen()
         end,
-        desc = "Zen Mode",
+        desc = "Zen mode",
       },
     },
     init = function()
@@ -350,7 +350,7 @@ local plugins = {
         function()
           require("which-key").show({ global = false })
         end,
-        desc = "Buffer Local Keymaps (which-key)",
+        desc = "Buffer-local key maps (which-key)",
       },
     },
     config = function()
