@@ -261,6 +261,7 @@ These keys are CodeArt's own:
 | Command | What it does |
 |---------|--------------|
 | `:CodeArtUpdate` | `git pull --ff-only` in the config folder, then `:Lazy sync` |
+| `:checkhealth codeart` | Check the Neovim version, your settings file (loads, pending migration, unknown keys) and the external tools CodeArt uses |
 | `:CodeArtConfig` | Open `codeart_settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
 | `:CodeArtMigrateSettings` | Copy edits from the legacy `lua/user_settings.lua` into `codeart_settings.lua` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |

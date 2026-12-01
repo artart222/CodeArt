@@ -1,6 +1,6 @@
 # Troubleshooting and FAQ
 
-Start with `:checkhealth` (or `:checkhealth vim.lsp`, `:checkhealth nvim-treesitter`, ...) and `:Lazy` to see which plugins failed to install or load. `:messages` shows earlier notices.
+Start with **`:checkhealth codeart`**. It checks your Neovim version, whether `codeart_settings.lua` exists and loads, a pending move of an edited `lua/user_settings.lua`, unknown or renamed settings, and the external tools CodeArt uses (git, ripgrep, fd, a C compiler and the tree-sitter CLI for treesitter, optional Node.js), and reminds you about Nerd Fonts. Then try `:checkhealth` (or `:checkhealth vim.lsp`, `:checkhealth nvim-treesitter`, ...) and `:Lazy` to see which plugins failed to install or load. `:messages` shows earlier notices.
 
 ## "CodeArt requires Neovim 0.12+"
 
