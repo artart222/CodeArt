@@ -22,6 +22,10 @@
 - `config.statusline_hide` and `config.cursorline_hide`: the filetypes whose windows hide the global statusline and the cursorline are now settings (`lua/codeart/defaults.lua`), so you can replace the lists from `codeart_settings.lua`. The defaults now also cover the dashboard statusline, neo-tree popups, and the cursorline in toggleterm and the DAP REPL/console.
 - `:CodeArtTransparent` also clears the background of float borders and titles, window separators, the tabline and winbar, the fold and sign columns (git and diagnostic signs), Telescope, neo-tree floats, which-key, lazy.nvim, Mason, trouble and lspsaga windows. Foreground colors are kept, groups the colorscheme doesn't define are skipped, and the statusline is left to lualine.
 
+### Fixed
+
+- The toggleterm terminal now goes back to insert mode when you return to its window (for example with `<A-j>` or `<C-w>j`), not only when you open it with `<C-t>`. CodeArt sets toggleterm's `persist_mode = false`; set it back to `true` under `config.toggleterm` if you prefer the terminal to remember its last mode.
+
 ### Documentation
 
 - **Docs website** at <https://artart222.github.io/CodeArt/>, built with MkDocs (Material) from `docs/` and deployed to GitHub Pages by `.github/workflows/docs.yml`. New pages: overview, plugins, migrating to 2.2 / 2.3, troubleshooting and FAQ, contributing and support. The configuration page now lists every `disable_plugins` flag and `config` key, and the key maps page lists every default map.

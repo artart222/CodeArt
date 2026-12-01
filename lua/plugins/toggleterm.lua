@@ -8,8 +8,10 @@ local toggleterm_config = {
   hide_numbers = true, -- hide the number column in toggleterm buffers
   shade_terminals = false,
   start_in_insert = true,
-  -- FIXME: When opening with Ctrl+t it will be in insert but when
-  -- When changing window it will not start in insert.
+  -- Always go back to insert mode when entering the terminal window. With
+  -- persist_mode the last mode is restored instead, and the window maps
+  -- (<A-h/j/k/l>, <Esc>) leave terminal mode first, so it came back in normal.
+  persist_mode = false,
   insert_mappings = true, -- whether or not the open mapping applies in insert mode
   persist_size = true,
   direction = "horizontal",
