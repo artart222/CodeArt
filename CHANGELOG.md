@@ -36,7 +36,7 @@
 - `disable_plugins.ts_context_commentstring`, `config.comment` and `config.ts_context_commentstring`. If you set `ts_context_commentstring = true`, ts-comments.nvim is disabled instead and a one-time notice is shown.
 
 
-## [2.2.0] - Unreleased
+## [2.2.0] - 2026-12-01
 
 ### Added
 
