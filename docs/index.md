@@ -1,6 +1,6 @@
 # CodeArt
 
-CodeArt is a general-purpose Neovim configuration (a "distro") written in Lua. It gives you a ready-to-use IDE-like setup — dashboard, file tree, fuzzy finder, LSP with completion, formatting and linting, treesitter highlighting, debugging, git integration and a set of themes — while keeping your own changes in a single settings file that updates never touch.
+CodeArt is a general-purpose Neovim configuration (a "distro") written in Lua. It gives you a ready-to-use IDE-like setup — dashboard, file tree, fuzzy finder, LSP with completion, formatting and linting, treesitter highlighting, debugging, git integration and a set of themes — while keeping your own changes in a single settings file that updates never touch. Pick your languages with one setting (`languages = { "python", "web", "lua" }`) and the [language packs](language-packs.md) install their servers, formatters, linters, parsers and debuggers for you.
 
 ![CodeArt demo](assets/demo.gif)
 

@@ -1,6 +1,6 @@
 <h1 align="center">CodeArt</h1>
 
-<p align="center"><b>A ready-to-use Neovim IDE in Lua: clone it, run the installer, start coding.</b></p>
+<p align="center"><b>A complete Neovim IDE: clone it, pick your languages, start coding.</b></p>
 
 <div align="center">
   <a href="https://github.com/artart222/CodeArt/blob/main/LICENSE">
@@ -44,6 +44,7 @@
 ## Why CodeArt?
 
 - **Works out of the box.** LSP, completion, formatting, linting, treesitter, debugging, git, a file tree, a fuzzy finder, a terminal and themes are set up and lazy-loaded. Installers for Linux, macOS and Windows install Neovim's helpers (ripgrep, fd, a Nerd Font, ...) where they can.
+- **Language packs.** `languages = { "python", "web", "lua" }` sets up the language servers, formatter, linter, treesitter parsers and debugger for each language and installs them with Mason in the background. 13 packs ship with CodeArt (Python, JavaScript/TypeScript, Lua, Go, Rust, C/C++, Java, C#, Bash, Markdown, YAML, TOML, Docker), and you can add your own.
 - **One settings file.** Your changes live in `codeart_settings.lua`, which git ignores and CodeArt merges over its defaults. `:CodeArtUpdate` never conflicts with it, and it backs up and restores local edits to tracked files.
 - **Few surprises.** Unknown or misspelled settings get a warning with a suggestion, renamed settings keep working with a one-time notice, and `:checkhealth codeart` checks your setup.
 - **Lean.** Where Neovim 0.12 does the job itself (commenting, LSP keys, signature help), CodeArt uses it instead of another plugin. Startup to the dashboard takes about 22 ms (see [startup time](#startup-time)).
@@ -53,13 +54,14 @@
 
 | Area | What you get |
 | --- | --- |
+| Language packs | One setting per language: servers, formatter, linter, parsers and debugger, installed with Mason (`:CodeArtLanguages`). Built in: `lua` (default), `python`, `web`, `go`, `rust`, `cpp`, `java`, `csharp`, `bash`, `markdown`, `yaml`, `toml`, `docker` ([Language packs](https://artart222.github.io/CodeArt/language-packs/)) |
 | Completion and LSP | [blink.cmp](https://github.com/saghen/blink.cmp) with documentation and signature help, [mason.nvim](https://github.com/mason-org/mason.nvim) to install servers (`:LspInstall <server>`), Neovim's built-in LSP UI, and an end-of-line hint for the parameter you are typing |
 | Formatting and linting | [conform.nvim](https://github.com/stevearc/conform.nvim) (format on save, LSP fallback) and [nvim-lint](https://github.com/mfussenegger/nvim-lint) |
 | Syntax | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main` branch) highlighting, [ts-comments.nvim](https://github.com/folke/ts-comments.nvim), auto-pairs and auto-tags |
 | Finding things | [Telescope](https://github.com/nvim-telescope/telescope.nvim) or the [snacks.nvim](https://github.com/folke/snacks.nvim) picker (`config.picker`) for files, grep, buffers, git and colorschemes |
 | Files and buffers | [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim), [bufferline](https://github.com/akinsho/bufferline.nvim), [lualine](https://github.com/nvim-lualine/lualine.nvim) and a [dashboard](https://github.com/nvimdev/dashboard-nvim) |
 | Git | [gitsigns](https://github.com/lewis6991/gitsigns.nvim) hunks, blame and diff, plus git pickers |
-| Debugging | [nvim-dap](https://github.com/mfussenegger/nvim-dap) with [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) |
+| Debugging | [nvim-dap](https://github.com/mfussenegger/nvim-dap) with [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui); adapters come with the language packs, and `F5`/`F9`/`F10`/`F11` work as in other IDEs ([Debugging](https://artart222.github.io/CodeArt/debugging/)) |
 | Editing | Built-in `gc` commenting plus block comments (`gb`), [nvim-surround](https://github.com/kylechui/nvim-surround), [vim-matchup](https://github.com/andymass/vim-matchup), edge-aware split resizing |
 | Terminal | [toggleterm](https://github.com/akinsho/toggleterm.nvim) (`<C-t>`), with LazyGit, Python and Node terminals when installed |
 | Focus | Zen mode and buffer zoom from snacks.nvim, optional smooth scrolling |
@@ -121,6 +123,8 @@ Then open Neovim, run `:Lazy sync`, restart, and run `:checkhealth codeart`. Deb
 ```lua
 local M = {}
 
+M.languages = { "python", "web", "lua" } -- default: { "lua" }
+
 M.disable_plugins = {
   catppuccin = false, -- turn on the Catppuccin themes
 }
@@ -137,6 +141,7 @@ return M
 
 Some settings people often change:
 
+- `languages`: the [language packs](https://artart222.github.io/CodeArt/language-packs/) to set up and install. `:CodeArtLanguages` shows what each one installed.
 - `config.picker`: `"telescope"` (default) or `"snacks"` for the fuzzy finder, git pickers and `vim.ui.select` menus.
 - `disable_plugins.<name> = true` turns a plugin off; `false` turns on the ones that are off by default, such as `lspsaga` (Neovim's built-in LSP UI is used instead), `catppuccin` and `smooth_scroll`.
 - `additional_plugins` adds your own lazy.nvim specs, and `extra_which_keys` your own key maps.
