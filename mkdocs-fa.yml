@@ -21,8 +21,10 @@ theme:
 nav:
   - خانه: index.md
   - نصب: installation.md
+  - راه‌اندازی سریع: setup.md
   - به‌روزرسانی: update.md
   - پیکربندی: configuration.md
   - کلیدهای میانبر: keymaps.md
   - بسته‌های زبان: language-packs.md
   - دیباگ: debugging.md
+  - عیب‌یابی: troubleshooting.md

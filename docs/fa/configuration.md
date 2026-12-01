@@ -1,11 +1,12 @@
 # پیکربندی
 
-تنظیمات شما در فایل **`codeart_settings.lua`** در ریشهٔ پیکربندی (کنار `init.lua`، مثلاً `~/.config/nvim/codeart_settings.lua`) قرار دارد. دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد.
+تنظیمات شما در فایل **`codeart_settings.lua`** در ریشهٔ پیکربندی (کنار `init.lua`، مثلاً `~/.config/nvim/codeart_settings.lua`) قرار دارد. دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد. دستور **`:CodeArtSetup`** انتخاب‌های رایج (زبان‌ها، تم، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره) را برایتان می‌نویسد؛ صفحهٔ [راه‌اندازی سریع](setup.md) را ببینید.
 
 - این فایل در اولین اجرا از روی `user_settings.example.lua` ساخته می‌شود و git آن را نادیده می‌گیرد؛ بنابراین `:CodeArtUpdate` هیچ‌وقت با آن تداخل ندارد.
 - محتوای آن روی تنظیمات پیش‌فرض (`lua/codeart/defaults.lua`) ادغام می‌شود، پس فقط مقدارهایی را بنویسید که می‌خواهید عوض شوند. فایل ناقص هم مشکلی ندارد.
 - جدول‌های تودرتو (`disable_plugins` و `config.*`) کلید به کلید ادغام می‌شوند. فهرست‌ها (`additional_plugins` و `extra_which_keys`) و تابع‌ها (`config.lsp` و `config.other_configs`) جای مقدار پیش‌فرض را می‌گیرند.
 - اگر کلیدی را بنویسید که CodeArt نمی‌شناسد، بعد از اجرا هشداری می‌بینید که آن را نام می‌برد و برای غلط‌های تایپی پیشنهاد «منظورتان این بود؟» می‌دهد.
+- برای استفاده از توابع کمکی CodeArt در این فایل، آن‌ها را با نام `codeart.` فراخوانی کنید، مثلاً `require("codeart.utils")`. نام‌های قدیمی (`utils`، `user_settings`، `plugins.…`) در نسخهٔ 2.5 حذف شده‌اند؛ صفحهٔ [عیب‌یابی](troubleshooting.md) را ببینید.
 - فایل‌های `lua/user_settings.lua` و `lua/codeart/defaults.lua` را ویرایش نکنید.
 
 یک نمونهٔ کوتاه:
@@ -115,7 +116,13 @@ end
 
 ### تم
 
-تمی که با `:colorscheme` انتخاب می‌کنید فقط تا بستن Neovim می‌ماند. برای ثابت کردنش:
+تمی که با `:colorscheme` انتخاب می‌کنید فقط تا بستن Neovim می‌ماند. برای ثابت کردنش (این کار را `:CodeArtSetup` هم انجام می‌دهد):
+
+```lua
+M.config.colorscheme = "nordic"
+```
+
+`config.colorscheme` (از نسخهٔ 2.5) بعد از `config.other_configs` اعمال می‌شود. اگر آن را تنظیم نکنید، مثل قبل می‌توانید تم را در `other_configs` انتخاب کنید:
 
 ```lua
 M.config.other_configs = function()
@@ -149,8 +156,11 @@ wk_add({
 
 | دستور | کارکرد |
 |-------|--------|
-| `:CodeArtUpdate` | `git fetch` و fast-forward پوشهٔ پیکربندی، سپس `:Lazy sync`. تغییرات محلی پشتیبان‌گیری و بعد برگردانده می‌شوند |
-| `:checkhealth codeart` | بررسی نسخهٔ Neovim، فایل تنظیمات و ابزارهای خارجی |
+| `:CodeArtSetup` | پرسیدن زبان‌ها، تم (با پیش‌نمایش زنده)، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره، و نوشتن `codeart_settings.lua` بعد از تأیید شما (فایل قبلی به‌صورت `.bak` می‌ماند). صفحهٔ [راه‌اندازی سریع](setup.md) |
+| `:CodeArtUpdate` | `git fetch` و fast-forward پوشهٔ پیکربندی، سپس نصب نسخه‌های `lazy-lock.json`، به‌روزرسانی ابزارهای Mason و `:TSUpdate`، و نمایش خلاصه. اگر فایل‌های ردیابی‌شده تغییر محلی داشته باشند متوقف می‌شود. صفحهٔ [به‌روزرسانی](update.md) |
+| `:CodeArtUpdate check` | نمایش آنچه به‌روزرسانی می‌آورد (نسخه، commitها، خطوط BREAKING) بدون هیچ تغییری |
+| `:CodeArtUpdate stash` | به‌روزرسانی با وجود تغییرات محلی: تغییرات ذخیره و بعد برگردانده می‌شوند |
+| `:checkhealth codeart` | بررسی نسخهٔ Neovim، فایل تنظیمات (کلیدهای ناشناخته و نوع اشتباه مقدارها)، runtimeهای لازم برای بسته‌های زبان، ابزارهای خارجی، clipboard و Nerd Font، با دستور نصب مخصوص سیستم شما. صفحهٔ [عیب‌یابی](troubleshooting.md) |
 | `:CodeArtConfig` | باز کردن `codeart_settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
 | `:CodeArtMigrateSettings` | کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `codeart_settings.lua` |
 | `:CodeArtTransparent` | شفاف کردن پس‌زمینه تا پس‌زمینهٔ ترمینال دیده شود |

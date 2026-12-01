@@ -35,8 +35,9 @@ powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\
 1. Neovim را باز کنید.
 2. دستور `:Lazy sync` را اجرا کنید.
 3. Neovim را دوباره باز کنید.
-4. با `:checkhealth codeart` ببینید ابزار خارجی‌ای کم نیست.
-5. ابزارهای زبان‌هایی را که لازم دارید نصب کنید؛ برای نمونه `:LspInstall lua_ls` برای سرور زبان Lua و `:TSInstall lua` برای parser آن.
+4. با `:CodeArtSetup` زبان‌ها، تم و افزونه‌ها را انتخاب کنید ([راه‌اندازی سریع](setup.md)) و Neovim را یک بار دیگر باز کنید.
+5. با `:checkhealth codeart` ببینید ابزار خارجی‌ای کم نیست؛ دستور نصب مخصوص سیستم شما را هم نشان می‌دهد.
+6. ابزارهای زبان‌هایی را که لازم دارید نصب کنید؛ برای نمونه `:LspInstall lua_ls` برای سرور زبان Lua و `:TSInstall lua` برای parser آن.
 
 اگر آیکون‌ها به شکل مربع یا علامت سؤال دیده می‌شوند، فونت ترمینال را روی یک Nerd Font (مثلاً JetBrains Mono Nerd Font) بگذارید.
 
@@ -55,7 +56,7 @@ NVIM_APPNAME=codeart nvim
 
 ## به‌روزرسانی
 
-داخل Neovim دستور `:CodeArtUpdate` را اجرا کنید. این دستور CodeArt و افزونه‌هایش را به‌روز می‌کند (`git fetch` و fast-forward، سپس `:Lazy sync`)، اما خود Neovim را نه. جزئیات در صفحهٔ [به‌روزرسانی](update.md) است.
+داخل Neovim دستور `:CodeArtUpdate` را اجرا کنید. این دستور CodeArt و افزونه‌هایش را به‌روز می‌کند (`git fetch` و fast-forward، سپس نصب نسخه‌های ثبت‌شدهٔ افزونه‌ها، ابزارهای Mason و parserهای Treesitter)، اما خود Neovim را نه. جزئیات در صفحهٔ [به‌روزرسانی](update.md) است.
 
 ## حذف
 

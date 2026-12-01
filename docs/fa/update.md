@@ -2,31 +2,40 @@
 
 ## `:CodeArtUpdate`
 
-این دستور **فقط پیکربندی CodeArt و افزونه‌ها** را به‌روز می‌کند:
+این دستور CodeArt و هر چیزی را که نصب می‌کند به این ترتیب به‌روز می‌کند:
 
-1. `git fetch` و fast-forward پوشهٔ پیکربندی (تغییرات محلی شما پشتیبان‌گیری و بعد برگردانده می‌شوند؛ پایین‌تر توضیح داده شده)
-2. `:Lazy sync`
+1. **خود CodeArt:** `git fetch` و سپس fast-forward پوشهٔ پیکربندی (`git merge --ff-only`). هیچ‌وقت merge نمی‌کند و تغییرات شما را بازنویسی نمی‌کند (پایین‌تر توضیح داده شده).
+2. **افزونه‌ها:** lazy.nvim نسخه‌هایی را که در `lazy-lock.json` جدید ثبت شده‌اند نصب می‌کند (`:Lazy restore`). برخلاف `:Lazy update`، فایل `lazy-lock.json` بازنویسی نمی‌شود و clone شما تمیز می‌ماند.
+3. **ابزارهای Mason:** همهٔ بسته‌های نصب‌شدهٔ Mason (language serverها، formatterها، linterها و debuggerها) به آخرین نسخه به‌روز می‌شوند.
+4. **parserهای Treesitter:** `:TSUpdate`.
 
-خود Neovim را **به‌روز نمی‌کند**. Neovim را با مدیر بستهٔ سیستم‌عامل (Homebrew، apt، pacman، winget و ...) نصب یا به‌روز کنید.
+در پایان یک خلاصه نشان می‌دهد: نسخهٔ قبلی و جدید، commitهای تازه، خطوط **BREAKING** از CHANGELOG (تغییرات ناسازگار نسبت به نسخهٔ قبلی شما)، افزونه‌هایی که نسخه‌شان عوض شده، ابزارهای Mason به‌روزشده و وضعیت parserها. اگر مرحله‌ای خطا بدهد (مثلاً دانلود یک ابزار Mason)، در خلاصه نام برده می‌شود و مراحل دیگر همچنان اجرا می‌شوند. اگر CodeArt از قبل به‌روز باشد، مراحل افزونه‌ها، Mason و parserها باز هم اجرا می‌شوند. بعد از به‌روزرسانی Neovim را دوباره باز کنید.
 
-### مراحل
+خود Neovim را **به‌روز نمی‌کند**. Neovim را با مدیر بستهٔ سیستم‌عامل (Homebrew، apt، pacman، winget و ...) نصب یا به‌روز کنید. اگر بعد از به‌روزرسانی CodeArt گفت نسخهٔ Neovim قدیمی است، اول Neovim را به‌روز کنید و بعد ویرایشگر را باز کنید.
 
-1. داخل Neovim دستور `:CodeArtUpdate` را اجرا کنید.
-2. Neovim را دوباره باز کنید.
-3. در صورت نیاز `:MasonUpdate` و `:TSUpdate` را اجرا کنید.
-4. Neovim را دوباره باز کنید.
+### `:CodeArtUpdate check`
 
-اگر بعد از به‌روزرسانی CodeArt گفت نسخهٔ Neovim قدیمی است، اول Neovim را به‌روز کنید و بعد ویرایشگر را باز کنید.
+فقط `fetch` می‌کند و گزارش می‌دهد: نسخهٔ فعلی، نسخه‌ای که به‌روزرسانی می‌آورد، commitهای تازه، خطوط BREAKING و هر چیزی که جلوی به‌روزرسانی را می‌گیرد (تغییرات یا commitهای محلی). هیچ چیز تغییر نمی‌کند.
 
 ## تنظیمات شخصی و تغییرات محلی
 
-تنظیمات خودتان را در `codeart_settings.lua` (در ریشهٔ پیکربندی، که git آن را نادیده می‌گیرد) بنویسید. صفحهٔ [پیکربندی](configuration.md) را ببینید.
+تنظیمات خودتان را در `codeart_settings.lua` (در ریشهٔ پیکربندی، که git آن را نادیده می‌گیرد) و بسته‌های زبان خودتان را در پوشهٔ `languages/` بگذارید. به‌روزرسانی هیچ‌وقت به آن‌ها دست نمی‌زند. صفحه‌های [پیکربندی](configuration.md) و [راه‌اندازی سریع](setup.md) را ببینید.
 
-اگر پیش از نسخهٔ 2.2 فایل `lua/user_settings.lua` را ویرایش کرده بودید، `:CodeArtMigrateSettings` را اجرا کنید (CodeArt در اولین اجرا خودش هم این را پیشنهاد می‌دهد) و بعد `git checkout -- lua/user_settings.lua` را بزنید. در غیر این صورت `:CodeArtUpdate` در هر به‌روزرسانی از آن تغییرات پشتیبان می‌گیرد و دوباره اعمالشان می‌کند.
+اگر پیش از نسخهٔ 2.2 فایل `lua/user_settings.lua` را ویرایش کرده بودید، `:CodeArtMigrateSettings` را اجرا کنید (CodeArt در اولین اجرا خودش هم این را پیشنهاد می‌دهد) و بعد `git checkout -- lua/user_settings.lua` را بزنید. در غیر این صورت آن تغییرات، تغییر محلی حساب می‌شوند و جلوی هر به‌روزرسانی را می‌گیرند.
 
 ### تغییرات محلی در فایل‌های ردیابی‌شده
 
-`:CodeArtUpdate` اول `fetch` می‌کند؛ پس اگر آفلاین باشید یا مخزن در دسترس نباشد، پیش از هر تغییری متوقف می‌شود. اگر فایل‌های ردیابی‌شده تغییر محلی داشته باشند:
+`:CodeArtUpdate` اول `fetch` می‌کند؛ پس اگر آفلاین باشید یا مخزن در دسترس نباشد، پیش از هر تغییری متوقف می‌شود. اگر فایل‌هایی را که git ردیابی می‌کند تغییر داده باشید (هر چیزی جز `codeart_settings.lua`، `languages/` و فایل‌های نادیده‌گرفته‌شدهٔ دیگر)، **پیش از به‌روزرسانی متوقف می‌شود**، فایل‌ها را نام می‌برد و سه راه پیشنهاد می‌دهد:
+
+- تنظیماتتان را به `codeart_settings.lua` منتقل کنید و تغییرات را دور بریزید: `git -C ~/.config/nvim checkout -- <file>`
+- یا `:CodeArtUpdate stash` را اجرا کنید (پایین را ببینید)
+- یا تغییرات را commit کنید و خودتان `git -C ~/.config/nvim pull --rebase` را اجرا کنید
+
+تغییر `lazy-lock.json` معمولاً از `:Lazy update` است. `:CodeArtUpdate` نسخه‌های ثبت‌شده را دوباره نصب می‌کند، پس می‌توانید آن را با `git -C ~/.config/nvim checkout -- lazy-lock.json` برگردانید.
+
+### `:CodeArtUpdate stash`
+
+تغییرات محلی شما را در طول به‌روزرسانی حفظ می‌کند:
 
 1. تغییرات را به‌صورت یک patch در `stdpath("state")/codeart/backups/<date-time>.patch` (در لینوکس و macOS: `~/.local/state/nvim/codeart/backups/`) و یک git stash با نام `CodeArtUpdate backup <date-time>` ذخیره می‌کند؛
 2. پیکربندی را به نسخهٔ جدید fast-forward می‌کند؛
@@ -43,4 +52,4 @@ git -C ~/.config/nvim apply --3way <path to patch>  # همان تغییرات، 
 
 ## مهاجرت از نسخه‌های قدیمی‌تر
 
-تغییرات ناسازگار در [CHANGELOG.md](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) و راهنمای [مهاجرت به 2.2 و 2.3](https://artart222.github.io/CodeArt/migration/) (به انگلیسی) آمده است.
+تغییرات ناسازگار در [CHANGELOG.md](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) و راهنمای [مهاجرت به 2.2 تا 2.5](https://artart222.github.io/CodeArt/migration/) (به انگلیسی) آمده است. در نسخهٔ 2.5 ماژول‌های Lua به `lua/codeart/` منتقل شده‌اند؛ اگر در `codeart_settings.lua` نامی مثل `require("utils")` به کار برده‌اید (که حالا `require("codeart.utils")` است)، صفحهٔ [عیب‌یابی](troubleshooting.md) جدول نام‌های جدید را دارد.
