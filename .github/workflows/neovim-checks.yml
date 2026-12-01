@@ -23,7 +23,7 @@ jobs:
       XDG_STATE_HOME: ${{ github.workspace }}/.ci-xdg/state
       XDG_CACHE_HOME: ${{ github.workspace }}/.ci-xdg/cache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: rhysd/action-setup-vim@v1
         with:
