@@ -7,6 +7,14 @@
     <img src="https://img.shields.io/github/license/artart222/CodeArt?color=important&style=flat-square" alt="License">
   </a>
 
+  <a href="https://github.com/artart222/CodeArt/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/artart222/CodeArt/ci.yml?branch=main&label=CI&style=flat-square" alt="CI status">
+  </a>
+
+  <a href="https://github.com/artart222/CodeArt/actions/workflows/install.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/artart222/CodeArt/install.yml?branch=main&label=fresh%20install%20(Linux%2C%20macOS%2C%20Windows)&style=flat-square" alt="Fresh install tests on Linux, macOS and Windows">
+  </a>
+
   <a href="https://github.com/artart222/CodeArt/releases">
     <img src="https://img.shields.io/github/v/release/artart222/CodeArt?style=flat-square" alt="Latest release">
   </a>
@@ -116,8 +124,7 @@ Requires **Neovim 0.12+**, git, a C compiler, [`tree-sitter-cli`](https://github
 
 ```bash
 git clone https://github.com/artart222/CodeArt ~/.config/nvim
-chmod +x ~/.config/nvim/installer/linux-mac.sh
-exec ~/.config/nvim/installer/linux-mac.sh
+bash ~/.config/nvim/installer/linux-mac.sh
 ```
 
 **Windows** (PowerShell as administrator)
@@ -127,7 +134,7 @@ git clone https://github.com/artart222/CodeArt $HOME\AppData\Local\nvim
 powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\windows.ps1
 ```
 
-Then open Neovim, run `:Lazy sync`, restart, run `:CodeArtSetup` to pick your languages, theme and plugins, and run `:checkhealth codeart`. Debian and Ubuntu often ship an older Neovim; see [Installation](https://artart222.github.io/CodeArt/installation/) for that and other details. To update later, run `:CodeArtUpdate` (`:CodeArtUpdate check` only shows what would change; see [Update](https://artart222.github.io/CodeArt/update/)). Coming from 2.4 or older and calling CodeArt modules such as `require("utils")` in your settings? Read [Migrating](https://artart222.github.io/CodeArt/migration/): they moved under `codeart.` in 2.5.
+Then open Neovim, wait for the plugins to install, restart, run `:CodeArtSetup` to pick your languages, theme and plugins, and run `:checkhealth codeart`. On Ubuntu and Debian, whose Neovim is too old, the installer puts the official Neovim release in `~/.local/bin`; see [Installation](https://artart222.github.io/CodeArt/installation/) for every system. A fresh install is tested on Ubuntu, Debian, Fedora, Arch, Alpine, macOS and Windows on every change. To update later, run `:CodeArtUpdate` (`:CodeArtUpdate check` only shows what would change; see [Update](https://artart222.github.io/CodeArt/update/)). Coming from 2.4 or older and calling CodeArt modules such as `require("utils")` in your settings? Read [Migrating](https://artart222.github.io/CodeArt/migration/): they moved under `codeart.` in 2.5.
 
 ## Configure
 
@@ -169,7 +176,7 @@ Measured on an Apple M5 Pro (macOS 27, Neovim 0.12.6, plugins installed, median 
 | `nvim` (dashboard) | about 22 ms | about 17 ms | 4 of 47 |
 | `nvim file.lua` | about 82 ms | about 77 ms | 21 of 47 |
 
-Opening a file loads completion, LSP, treesitter, git signs and the statusline. Measure your own setup with `:Lazy profile` (`<leader>pp`) or `nvim --startuptime startup.log`.
+Opening a file loads completion, LSP, treesitter, git signs and the statusline. Measure your own setup with `:Lazy profile` (`<leader>pp`) or `nvim --startuptime startup.log`. CI fails a change that makes startup slower than its [budget](https://artart222.github.io/CodeArt/contributing/#startup-budget) or loads more plugins at startup.
 
 ## Contributing
 
