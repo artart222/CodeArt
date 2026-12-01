@@ -30,10 +30,23 @@ On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `u
 | `lua/plugins.lua` | lazy.nvim plugin specs |
 | `lua/plugins/*.lua` | One setup file per plugin |
 | `lua/codeart/compat.lua`, `colors/nord.lua` | Map settings of replaced plugins onto their successors (one-time notices) |
+| `lua/codeart/languages/` | Language packs: `init.lua` (loader, validation, aliases), `install.lua` (Mason installer, `:CodeArtLanguages`), `util.lua` (helpers) and one `<name>.lua` per pack |
 | `lua/maps.lua`, `lua/plugins/which-key.lua` | Keymaps |
 | `docs/` | Documentation (synced to the GitHub wiki) |
 
 When you add a user option, give it a default in `lua/codeart/defaults.lua` and a commented example in `user_settings.example.lua`. Plugin setup files read options with `require("user_settings").config`, which returns the merged settings.
+
+## Adding a language pack
+
+A pack is one file, `lua/codeart/languages/<name>.lua`, that returns a table. The fields are listed in [docs/language-packs.md](docs/language-packs.md#pack-fields); copy a pack close to yours (`go.lua` for a compiled language, `yaml.lua` for a small one) and change it.
+
+1. **Pick the tools.** Use what Mason ships and what is well maintained: one language server (plus a lint server if the language has a standard one), the formatter the community uses, a linter only when the language server does not already lint, and a debug adapter if there is one.
+2. **Check the names.** `lsp` uses nvim-lspconfig names (`lsp/<name>.lua` in nvim-lspconfig), `formatters_by_ft` conform.nvim names, `linters_by_ft` nvim-lint names, `treesitter` nvim-treesitter parser names, and `mason` Mason package names (`:Mason`, or the [registry](https://mason-registry.dev/registry/list)). The settings tests check the first four against the installed plugins.
+3. **Declare toolchains.** If Mason needs a program to install a package (npm, go, cargo, dotnet, python3, java), write `{ "package", needs = "program" }`. Users without it get one notice instead of a failed install.
+4. **Do not surprise people.** A formatter that rewrites files in its own style when the project has no config for it should only run with a config file (`require_cwd = true`, see `lua.lua` and `cpp.lua`). Packs never replace a user's own dap configurations (`util.set_configs`). Only list parsers the language really needs; never install parsers for every filetype.
+5. **Register it.** Add the name to `M.builtin` and any common other names to `M.aliases` in `lua/codeart/languages/init.lua`, and update the built-in pack count in the "every built-in pack" test in `scripts/ci/settings_test.lua`.
+6. **Document it.** Add a row to the pack table in `docs/language-packs.md` and `docs/fa/language-packs.md` (and to `docs/debugging.md` if it has a debugger), and a CHANGELOG entry.
+7. **Test it.** `nvim -l scripts/ci/settings_test.lua` (all packs load and validate), then in a sandbox set `languages = { "<name>" }`, run `:CodeArtLanguages install`, open a file and check `:checkhealth vim.lsp`, formatting on save, and a debug session if the pack has one.
 
 ## Code style
 
@@ -54,6 +67,7 @@ nvim --headless -c "Lazy! sync" -c qa                     # plugins install with
 nvim --headless README.md -c "lua vim.wait(3000)" -c qa   # startup and opening a file work
 nvim -l scripts/ci/settings_test.lua                      # settings, migration, health and update tests
 nvim -l scripts/gen_keymaps.lua --check                  # docs/keymaps.md matches the key maps
+nvim --headless --cmd "luafile scripts/ci/smoke.lua"      # startup smoke test (run from the config dir)
 ```
 
 `scripts/ci/settings_test.lua` boots CodeArt in throwaway sandboxes (it never touches your own config or state), so it is safe to run anywhere. Set `CODEART_TEST_FILTER` to a Lua pattern to run only some cases, for example `CODEART_TEST_FILTER=update`. Add a case there when you change settings loading, migration, `:checkhealth codeart` or `:CodeArtUpdate`.
