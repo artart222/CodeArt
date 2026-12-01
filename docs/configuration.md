@@ -195,7 +195,7 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `mason_lspconfig` | `false` | mason-lspconfig.nvim |
 | `conform` | `false` | conform.nvim (formatting) |
 | `lint` | `false` | nvim-lint |
-| `lspsaga` | `false` | lspsaga.nvim (without it, the LSP maps use the built-in functions) |
+| `lspsaga` | **`true`** | lspsaga.nvim (off by default since 2.3; the LSP maps then use Neovim's built-in functions). `false` turns it back on |
 | `outline` | `false` | outline.nvim |
 | `trouble` | `false` | trouble.nvim |
 | `surround` | `false` | nvim-surround |

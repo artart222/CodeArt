@@ -119,7 +119,37 @@ These, the git pickers, the colorscheme pickers and the diagnostics fallback ope
 | `<leader>lI` | Open Mason |
 | `<leader>li` | LSP info (`:checkhealth vim.lsp`) |
 
-With lspsaga enabled (the default), code action, hover, rename, line diagnostics and diagnostic jumps use lspsaga; otherwise they use Neovim's built-in functions.
+Code action, hover, rename, line diagnostics and diagnostic jumps use Neovim's built-in functions (`vim.lsp.buf.*`, `vim.diagnostic.*`). Code actions show in the picker's menu with `config.picker = "snacks"` (see [Configuration](configuration.md#picker)).
+
+#### Neovim's own LSP keys
+
+Neovim 0.12 maps these by itself when a language server attaches, and CodeArt keeps them:
+
+| Keys | Action |
+|------|--------|
+| `K` | Hover documentation |
+| `grn` | Rename |
+| `gra` | Code action (normal and visual mode) |
+| `grr` | References |
+| `gri` | Go to implementation |
+| `grt` | Go to type definition |
+| `gO` | Document symbols |
+| `]d` / `[d` | Next / previous diagnostic |
+| `<C-w>d` | Diagnostics for the cursor position in a float |
+
+See `:help lsp-defaults` and `:help diagnostic-defaults`.
+
+#### lspsaga (optional)
+
+lspsaga.nvim is off by default since 2.3. To turn it back on, set this in `codeart_settings.lua` and restart:
+
+```lua
+M.disable_plugins = {
+  lspsaga = false,
+}
+```
+
+Then `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / `<leader>lgk` use lspsaga's code action, hover, rename, line diagnostics and diagnostic jumps again. Options go in `config.lspsaga`.
 
 ### Neo-tree
 

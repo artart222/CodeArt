@@ -58,6 +58,7 @@ If you set both the old and the new name, the new one wins. Each notice is shown
 - **macOS:** Ctrl+Left and Ctrl+Right switch Spaces by default, so the terminal never sees them. Turn those shortcuts off in System Settings → Keyboard → Keyboard Shortcuts → Mission Control, or use `keys = "shift_hjkl"`.
 - **`<C-k>` in insert mode** toggles blink.cmp's signature window, which takes over Neovim's `i_CTRL-K` digraphs while blink.cmp is enabled.
 - **Smooth scrolling** hides the cursor during the animation (`config.snacks.scroll.hide_cursor`, needs `termguicolors`).
+- **lspsaga is off by default.** `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / `<leader>lgk` use Neovim's built-in LSP functions, and Neovim's own `K`, `grn`, `gra`, `grr`, `gri`, `grt`, `gO`, `]d` / `[d` and `<C-w>d` work too (see [Key maps](keymaps.md#neovims-own-lsp-keys)). Set `disable_plugins.lspsaga = false` to turn lspsaga back on. A `codeart_settings.lua` migrated from a 2.1 `lua/user_settings.lua` contains `lspsaga = false` and keeps it on.
 
 ## Older versions
 

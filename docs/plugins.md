@@ -36,7 +36,7 @@ CodeArt's plugins are declared in `lua/plugins.lua`, managed by [lazy.nvim](http
 | [blink.cmp](https://github.com/saghen/blink.cmp) | Completion and signature help | `blink_cmp` |
 | [LuaSnip](https://github.com/L3MON4D3/LuaSnip) | Snippet engine | `luasnip` |
 | [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) | Snippet collection | `friendly_snippets` |
-| [lspsaga.nvim](https://github.com/nvimdev/lspsaga.nvim) | LSP UI (code actions, hover, rename) | `lspsaga` |
+| [lspsaga.nvim](https://github.com/nvimdev/lspsaga.nvim) | LSP UI (code actions, hover, rename); off by default since 2.3 | `lspsaga` (default `true`) |
 | [outline.nvim](https://github.com/hedyhli/outline.nvim) | Symbol outline | `outline` |
 | [trouble.nvim](https://github.com/folke/trouble.nvim) | Diagnostics list | `trouble` |
 | [conform.nvim](https://github.com/stevearc/conform.nvim) | Formatting | `conform` |
