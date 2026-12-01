@@ -1,5 +1,5 @@
 -- Headless tests for the settings loader, migration, unknown-key warnings,
--- :CodeArtConfig, :checkhealth codeart and :CodeArtUpdate.
+-- language packs, :CodeArtConfig, :checkhealth codeart and :CodeArtUpdate.
 --
 -- Run from the repo root after plugins are installed (CI: after `Lazy! sync`):
 --   nvim -l scripts/ci/settings_test.lua
@@ -728,6 +728,192 @@ test("lspsaga: disable_plugins.lspsaga = false brings it back", function()
   check(r.saga_spec, "lspsaga is not in the Lazy spec")
   eq(r.maps.la, ":Lspsaga code_action<CR>", "code action map")
   eq(r.maps.lh, ":Lspsaga hover_doc<CR>", "hover map")
+end)
+
+------------------------------------------------------------------------------
+-- Language packs (`languages`)
+------------------------------------------------------------------------------
+
+local LANG_PROBE = [[
+local L = require("codeart.languages")
+R.languages = vim.deepcopy(require("user_settings").languages)
+R.lang_names = vim.deepcopy(L.names)
+R.lang_mason = vim.tbl_map(function(e) return e.name end, L.get_tools().mason)
+R.lang_user = {}
+for _, p in ipairs(L.packs) do
+  R.lang_user[p.name] = { user = p.user == true, description = p.description }
+end
+R.lang_errors = vim.tbl_keys(L.errors)
+R.lang_cmd = vim.fn.exists(":CodeArtLanguages") == 2
+R.mason_loaded = package.loaded["mason-registry"] ~= nil
+]]
+
+local function lang_warnings(r)
+  local out = {}
+  for _, n in ipairs(r.notes or {}) do
+    if n.msg:find("language pack", 1, true) or n.msg:find("Language pack", 1, true) or n.msg:find("`languages`") then
+      out[#out + 1] = n.msg
+    end
+  end
+  return out
+end
+
+test("languages: default is the lua pack, no warning, no install without a UI", function()
+  local box = new_box()
+  local r = boot(box, LANG_PROBE)
+  eq(r.languages, { "lua" }, "languages")
+  eq(r.lang_names, { "lua" }, "active packs")
+  eq(r.lang_mason, { "lua-language-server", "stylua", "local-lua-debugger-vscode" }, "mason packages")
+  check(r.lang_cmd, ":CodeArtLanguages missing")
+  eq(lang_warnings(r), {}, "warnings")
+  eq(r.mason_loaded, false, "mason-registry loaded at startup (headless must not install)")
+end)
+
+test("languages: every built-in pack loads and passes validation", function()
+  local L = require("codeart.languages")
+  local data = vim.fn.stdpath("data")
+  local lazy = vim.fs.joinpath(data, "lazy")
+  local function has(path)
+    return exists(vim.fs.joinpath(lazy, path))
+  end
+  local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
+  local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
+  eq(#L.builtin, 13, "number of built-in packs")
+  for _, name in ipairs(L.builtin) do
+    local ok, pack = pcall(require, "codeart.languages." .. name)
+    check(ok, name .. ": failed to load: " .. tostring(pack))
+    eq(L.validate(pack, name), {}, name .. ": problems")
+    eq(pack.name, name, name .. ": name")
+    check(type(pack.description) == "string" and pack.description ~= "", name .. ": description")
+    check(#(pack.filetypes or {}) > 0, name .. ": filetypes")
+    check(#(pack.lsp or {}) > 0, name .. ": lsp")
+    check(#(pack.mason or {}) > 0, name .. ": mason")
+    if plugins then
+      for _, server in ipairs(pack.lsp) do
+        check(has("nvim-lspconfig/lsp/" .. server .. ".lua"), name .. ": unknown server " .. server)
+      end
+      for _, list in pairs(pack.formatters_by_ft or {}) do
+        for _, f in ipairs(list) do
+          check(has("conform.nvim/lua/conform/formatters/" .. f .. ".lua"), name .. ": unknown formatter " .. f)
+        end
+      end
+      for _, list in pairs(pack.linters_by_ft or {}) do
+        for _, l in ipairs(list) do
+          check(has("nvim-lint/lua/lint/linters/" .. l .. ".lua"), name .. ": unknown linter " .. l)
+        end
+      end
+      for _, lang in ipairs(pack.treesitter or {}) do
+        check(exists(vim.fs.joinpath(ts_queries, lang)), name .. ": unknown parser " .. lang)
+      end
+    end
+  end
+  for alias, target in pairs(L.aliases) do
+    check(vim.tbl_contains(L.builtin, target), "alias " .. alias .. " -> unknown pack " .. target)
+  end
+  check(#L.validate({ lsp = "x", mason = { 3 }, linterz = {} }) == 3, "validate misses problems")
+  if not plugins then
+    error("SKIP plugins not installed; checked pack shapes only", 0)
+  end
+end)
+
+test("languages: every built-in pack at once boots without errors", function()
+  local box = new_box()
+  local all = table.concat(
+    vim.tbl_map(function(n)
+      return string.format("%q", n)
+    end, require("codeart.languages").builtin),
+    ", "
+  )
+  write(box.user_file, "return { languages = { " .. all .. " } }\n")
+  local r = boot(box, LANG_PROBE)
+  eq(#r.lang_names, 13, "active packs")
+  eq(lang_warnings(r), {}, "warnings")
+  check(not has_note(r, ".", ERROR), "error notification")
+end)
+
+test("languages: aliases, duplicates and unknown names", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "c", "cpp", "TypeScript", "py", "pyhton", "cobol", 3 } }\n')
+  local r = boot(box, LANG_PROBE)
+  eq(r.lang_names, { "cpp", "web", "python" }, "active packs")
+  local w = lang_warnings(r)
+  eq(#w, 1, "one warning")
+  check(has_note(r, "Unknown language packs", WARN), "warning level")
+  check(w[1]:find('"pyhton" %(did you mean "python"%?%)'), "suggestion: " .. w[1])
+  check(w[1]:find('"cobol"'), "cobol: " .. w[1])
+  check(w[1]:find("3"), "non-string entry: " .. w[1])
+end)
+
+test("languages: {} turns every pack off", function()
+  local box = new_box()
+  write(box.user_file, "return { languages = {} }\n")
+  local r = boot(box, LANG_PROBE)
+  eq(r.lang_names, {}, "active packs")
+  eq(r.lang_mason, {}, "mason packages")
+  eq(lang_warnings(r), {}, "warnings")
+end)
+
+test("languages: a value that is not a list warns and uses the default", function()
+  local box = new_box()
+  write(box.user_file, "return { languages = 5, config = { language_packs = { auto_instal = false } } }\n")
+  local r = boot(box, LANG_PROBE)
+  eq(r.lang_names, { "lua" }, "active packs")
+  check(has_note(r, "`languages` must be a list", WARN), "warning")
+  check(
+    table.concat(r.issues, "\n"):find("did you mean `config%.language_packs%.auto_install`"),
+    "language_packs typo not reported"
+  )
+end)
+
+test("languages: user packs are added and can replace a built-in pack", function()
+  local box = new_box()
+  write(
+    vim.fs.joinpath(box.config, "languages", "zig.lua"),
+    'return { description = "Zig", filetypes = { "zig" }, lsp = { "zls" }, mason = { "zls" } }\n'
+  )
+  write(
+    vim.fs.joinpath(box.config, "languages", "lua.lua"),
+    'return { name = "lua", description = "My Lua", lsp = { "lua_ls" }, mason = { "lua-language-server" } }\n'
+  )
+  write(box.user_file, 'return { languages = { "zig", "lua" } }\n')
+  local r = boot(box, LANG_PROBE)
+  eq(r.lang_names, { "zig", "lua" }, "active packs")
+  eq(r.lang_user.zig, { user = true, description = "Zig" }, "zig")
+  eq(r.lang_user.lua, { user = true, description = "My Lua" }, "lua override")
+  eq(r.lang_mason, { "zls", "lua-language-server" }, "mason packages")
+  eq(lang_warnings(r), {}, "warnings")
+end)
+
+test("languages: broken user packs warn; a built-in pack is used instead", function()
+  local box = new_box()
+  write(vim.fs.joinpath(box.config, "languages", "python.lua"), "return { lsp = 'pyright', linterz = {} }\n")
+  write(vim.fs.joinpath(box.config, "languages", "foo.lua"), "return {\n")
+  write(box.user_file, 'return { languages = { "python", "foo" } }\n')
+  local r = boot(box, LANG_PROBE)
+  eq(r.lang_names, { "python" }, "active packs")
+  eq(r.lang_user.python.user, false, "built-in python used")
+  local all = table.concat(lang_warnings(r), "\n")
+  check(all:find("Language pack python"), "python warning: " .. all)
+  check(all:find("using the built%-in pack"), "fallback: " .. all)
+  check(all:find("`lsp` must be a list of strings"), "lsp problem: " .. all)
+  check(all:find("unknown field `linterz`"), "unknown field: " .. all)
+  check(all:find("Language pack foo"), "foo warning: " .. all)
+  check(all:find("is skipped"), "foo skipped: " .. all)
+end)
+
+test("languages: pack formatters reach conform and config.conform wins", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    'return { languages = { "python", "lua" }, config = { conform = { formatters_by_ft = { lua = { "my_fmt" } } } } }\n'
+  )
+  local r = boot(box, LANG_PROBE .. [[
+require("lazy").load({ plugins = { "conform.nvim" } })
+R.fmt_python = require("conform").formatters_by_ft.python
+R.fmt_lua = require("conform").formatters_by_ft.lua
+]])
+  eq(r.fmt_python, { "ruff_format" }, "python formatters")
+  eq(r.fmt_lua, { "my_fmt" }, "lua formatters")
 end)
 
 ------------------------------------------------------------------------------
