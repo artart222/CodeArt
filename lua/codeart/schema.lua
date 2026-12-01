@@ -57,6 +57,7 @@ M.config = {
   which_key = "free",
   -- CodeArt's own.
   picker = "value",
+  colorscheme = "value",
   lsp = "value",
   other_configs = "value",
   user_lualine_style = "value",
@@ -238,6 +239,7 @@ M.top_types = {
 
 M.config_types = {
   picker = { "string" },
+  colorscheme = { "string" },
   lsp = { "function" },
   other_configs = { "function" },
   user_lualine_style = { "number", "table" },

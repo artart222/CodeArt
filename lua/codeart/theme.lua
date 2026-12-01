@@ -193,4 +193,20 @@ function M.make_codeart_transparent()
   end
 end
 
+---Apply config.colorscheme (set by :CodeArtSetup) after other_configs.
+---@param name? string
+function M.apply_colorscheme(name)
+  if type(name) ~= "string" or name == "" then
+    return
+  end
+  local ok, err = pcall(vim.cmd.colorscheme, name)
+  if not ok then
+    vim.notify(
+      "config.colorscheme: could not load " .. name .. ":\n" .. tostring(err),
+      vim.log.levels.WARN,
+      { title = "CodeArt" }
+    )
+  end
+end
+
 return M

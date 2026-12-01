@@ -200,6 +200,12 @@ end, {
   desc = "Update CodeArt, plugins, Mason tools and parsers (check: only report; stash: keep local changes)",
 })
 
+-- :CodeArtSetup asks a few questions and writes codeart_settings.lua. It
+-- only runs when you call it.
+vim.api.nvim_create_user_command("CodeArtSetup", function()
+  require("codeart.setup").run()
+end, { nargs = 0, desc = "Pick languages, theme, picker and plugins; writes codeart_settings.lua" })
+
 -- NOTE: Set your shell to powershell because of :CodeArtUpdate command and
 -- other problems with cmd in Windows.
 if require("codeart.utils").os == "Windows_NT" then

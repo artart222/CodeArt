@@ -1203,6 +1203,302 @@ test("health: install hints per OS and package manager", function()
 end)
 
 ------------------------------------------------------------------------------
+-- :CodeArtSetup
+------------------------------------------------------------------------------
+
+-- Runs the wizard in the child with scripted answers. Each answer is a Lua
+-- pattern matched against the shown labels, or false to cancel.
+local function wizard_probe(answers)
+  return string.format(
+    [[
+local script = vim.json.decode(%q)
+local i = 0
+R.prompts = {}
+R.colors_before = vim.g.colors_name
+local function sel(items, o, cb)
+  i = i + 1
+  local want = script[i]
+  R.prompts[#R.prompts + 1] = o.prompt
+  if want == nil or want == vim.NIL or want == false then
+    return cb(nil, nil)
+  end
+  for idx, it in ipairs(items) do
+    local label = o.format_item and o.format_item(it) or tostring(it)
+    if label:find(want) then
+      return cb(it, idx)
+    end
+  end
+  error("no item matches " .. want .. " in: " .. tostring(o.prompt))
+end
+_G.__codeart_async = function(R, done)
+  require("codeart.setup").run({
+    select = sel,
+    on_done = function(res)
+      R.result = { status = res.status, mode = res.mode, backup = res.backup, reason = res.reason }
+      R.colors_after = vim.g.colors_name
+      R.asked = i
+      vim.defer_fn(done, 50)
+    end,
+  })
+end
+]],
+    vim.json.encode(answers)
+  )
+end
+
+-- Answers for: languages (+python), theme tokyonight (keep), picker snacks,
+-- no file tree, lspsaga on, no format on save, write.
+local FULL_ANSWERS = {
+  "%[ %] python",
+  "^Done",
+  "^tokyonight$",
+  "^Yes, use",
+  "^snacks",
+  "^None",
+  "%[ %] lspsaga",
+  "^Done",
+  "^No",
+  "^Write",
+}
+
+local function load_settings(path)
+  return dofile(path)
+end
+
+test("setup wizard: writes the answers into the example file in place", function()
+  local box = new_box()
+  boot(box) -- creates codeart_settings.lua from the example
+  local before = read(box.user_file)
+  local r = boot(box, wizard_probe(FULL_ANSWERS))
+  eq(r.result.status, "written", "status")
+  eq(r.result.mode, "in_place", "mode")
+  eq(r.asked, #FULL_ANSWERS, "questions asked")
+  eq(read(box.user_file .. ".bak"), before, "backup")
+  -- tokyonight names itself tokyonight-<style>.
+  check(r.colors_after:find("^tokyonight"), "theme applied: " .. tostring(r.colors_after))
+  local after = read(box.user_file)
+  -- Everything else in the file is unchanged: the diff only adds lines.
+  local diff = vim.diff(before, after, { result_type = "indices" })
+  for _, h in ipairs(diff) do
+    eq(h[2], 0, "a line of the original file was changed or removed")
+  end
+  local s = load_settings(box.user_file)
+  eq(s.languages, { "lua", "python" }, "languages")
+  eq(s.config.colorscheme, "tokyonight", "colorscheme")
+  eq(s.config.picker, "snacks", "picker")
+  eq(s.disable_plugins.neo_tree, true, "neo_tree")
+  eq(s.disable_plugins.lspsaga, false, "lspsaga")
+  eq(s.config.conform.format_on_save, false, "format_on_save")
+  -- A restart uses the new settings and the theme.
+  local r2 = boot(
+    box,
+    [[
+R.colors = vim.g.colors_name
+R.picker = require("codeart.settings").config.picker
+R.needs_setup = require("codeart.setup").needs_setup()
+]]
+  )
+  check(r2.colors:find("^tokyonight"), "theme after restart: " .. tostring(r2.colors))
+  eq(r2.picker, "snacks", "picker after restart")
+  eq(r2.disable.neo_tree, true, "neo_tree after restart")
+  eq(r2.issues, {}, "issues")
+  eq(r2.needs_setup, false, "needs_setup after writing")
+  check(not has_note(r2, ".", ERROR), "error after restart")
+end)
+
+test("setup wizard: cancelling at any question changes nothing and restores the theme", function()
+  for _, n in ipairs({ 1, 4, 5, 9, 10 }) do
+    local box = new_box()
+    boot(box)
+    local before = read(box.user_file)
+    local answers = vim.list_slice(FULL_ANSWERS, 1, n - 1)
+    answers[n] = false
+    local r = boot(box, wizard_probe(answers))
+    eq(r.result.status, "cancelled", "status when cancelling question " .. n)
+    eq(read(box.user_file), before, "file changed when cancelling question " .. n)
+    check(not exists(box.user_file .. ".bak"), "backup written when cancelling question " .. n)
+    eq(r.colors_after, r.colors_before, "theme not restored when cancelling question " .. n)
+  end
+end)
+
+test("setup wizard: 'choose another theme' previews and goes back", function()
+  local box = new_box()
+  boot(box)
+  local answers = vim.list_slice(FULL_ANSWERS, 1, 2)
+  vim.list_extend(answers, { "^onedark$", "^No, choose another", "^tokyonight%-moon$", "^Yes, use" })
+  vim.list_extend(answers, vim.list_slice(FULL_ANSWERS, 5))
+  local r = boot(box, wizard_probe(answers))
+  eq(r.result.status, "written", "status")
+  eq(load_settings(box.user_file).config.colorscheme, "tokyonight-moon", "theme")
+end)
+
+test("setup wizard: same answers as now writes nothing", function()
+  local box = new_box()
+  boot(box)
+  local before = read(box.user_file)
+  local r = boot(box, wizard_probe({ "^Done", "^enfocado$", "^Yes, use", "^Telescope", "^neo%-tree", "^Done", "^Yes" }))
+  eq(r.result.status, "unchanged", "status")
+  eq(read(box.user_file), before, "file")
+  check(not exists(box.user_file .. ".bak"), "backup written")
+end)
+
+test("setup wizard: keeps your own keys and comments and changes only answered keys", function()
+  local box = new_box()
+  local mine = [[
+-- my settings
+return {
+  languages = { "go", "py" }, -- py is an alias
+  additional_plugins = { { "tpope/vim-sleuth" } },
+  config = {
+    picker = "telescope",
+    lsp = function()
+      -- my servers
+    end,
+  },
+}
+]]
+  write(box.user_file, mine)
+  local answers =
+    { "%[x%] go", "^Done", "^tokyonight$", "^Yes, use", "^Telescope", "^neo%-tree", "^Done", "^Yes", "^Write" }
+  local r = boot(box, wizard_probe(answers))
+  eq(r.result.status, "written", "status")
+  eq(r.result.mode, "in_place", "mode")
+  eq(read(box.user_file .. ".bak"), mine, "backup")
+  local after = read(box.user_file)
+  check(after:find("-- my servers", 1, true) and after:find("vim-sleuth", 1, true), "own content lost\n" .. after)
+  check(after:find('languages = { "python" }, -- py is an alias', 1, true), "languages not edited in place\n" .. after)
+  check(after:find('picker = "telescope"', 1, true), "unchanged picker rewritten\n" .. after)
+  local s = load_settings(box.user_file)
+  eq(s.languages, { "python" }, "languages")
+  eq(s.config.colorscheme, "tokyonight", "colorscheme")
+  eq(s.disable_plugins, nil, "disable_plugins written although unchanged")
+end)
+
+test("setup wizard: falls back to a CodeArtSetup block when a key cannot be edited in place", function()
+  local box = new_box()
+  local mine = [[
+local M = {}
+M.config = vim.tbl_extend("force", {}, { picker = "telescope" })
+return M
+]]
+  write(box.user_file, mine)
+  local answers = { "^Done", "^enfocado$", "^Yes, use", "^snacks", "^neo%-tree", "^Done", "^Yes", "^Write" }
+  local r = boot(box, wizard_probe(answers))
+  eq(r.result.status, "written", "status")
+  eq(r.result.mode, "block", "mode")
+  local after = read(box.user_file)
+  check(after:find(">>> CodeArtSetup", 1, true), "no block\n" .. after)
+  check(after:find('M.config = vim.tbl_extend("force", {}, { picker = "telescope" })', 1, true), "own line changed")
+  eq(load_settings(box.user_file).config.picker, "snacks", "picker")
+  -- Running it again updates the same block.
+  local r2 =
+    boot(box, wizard_probe({ "^Done", "^enfocado$", "^Yes, use", "^Telescope", "^None", "^Done", "^Yes", "^Write" }))
+  eq(r2.result.status, "written", "second status")
+  local again = read(box.user_file)
+  local _, blocks = again:gsub(">>> CodeArtSetup", "")
+  eq(blocks, 1, "blocks after a second run")
+  local s = load_settings(box.user_file)
+  eq(s.config.picker, "telescope", "picker after second run")
+  eq(s.disable_plugins.neo_tree, true, "neo_tree after second run")
+  check(not has_note(boot(box), ".", ERROR), "error after restart")
+end)
+
+test("setup wizard: never runs on start; dashboard hint only while the file is the example", function()
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+R.cmd = vim.fn.exists(":CodeArtSetup") == 2
+R.needs = require("codeart.setup").needs_setup()
+R.selects = _G.__codeart_selects
+local ok = pcall(vim.cmd, "Dashboard")
+vim.wait(200)
+local lines = {}
+for _, b in ipairs(vim.api.nvim_list_bufs()) do
+  if vim.bo[b].filetype == "dashboard" then
+    vim.list_extend(lines, vim.api.nvim_buf_get_lines(b, 0, -1, false))
+  end
+end
+R.dashboard = table.concat(lines, "\n")
+]]
+  )
+  check(r.cmd, ":CodeArtSetup missing")
+  eq(r.needs, true, "needs_setup with the example file")
+  check(r.dashboard:find(":CodeArtSetup", 1, true), "no dashboard hint\n" .. r.dashboard)
+  write(box.user_file, "return {}\n")
+  local r2 = boot(
+    box,
+    [[
+R.needs = require("codeart.setup").needs_setup()
+pcall(vim.cmd, "Dashboard")
+vim.wait(200)
+local lines = {}
+for _, b in ipairs(vim.api.nvim_list_bufs()) do
+  if vim.bo[b].filetype == "dashboard" then
+    vim.list_extend(lines, vim.api.nvim_buf_get_lines(b, 0, -1, false))
+  end
+end
+R.dashboard = table.concat(lines, "\n")
+]]
+  )
+  eq(r2.needs, false, "needs_setup with an edited file")
+  check(r2.dashboard ~= "" and not r2.dashboard:find(":CodeArtSetup", 1, true), "hint shown for an edited file")
+end)
+
+test("setup: in-place Lua editing", function()
+  local e = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "setup", "lua_edit.lua"))
+  local function set(src, path, value)
+    local out, err = e.set(src, path, value)
+    assert(out, err)
+    return out
+  end
+  -- return { ... }
+  local src = 'return {\n  languages = { "lua" }, -- keep me\n  config = {\n    lsp = function() end,\n  },\n}\n'
+  src = set(src, { "languages" }, { "go" })
+  src = set(src, { "config", "picker" }, "snacks")
+  src = set(src, { "disable_plugins", "neo_tree" }, true)
+  src = set(src, { "config", "conform", "format_on_save" }, { timeout_ms = 500, lsp_fallback = true })
+  check(src:find("-- keep me", 1, true) and src:find("lsp = function() end", 1, true), src)
+  local t = loadstring(src)()
+  eq(t.languages, { "go" }, "languages")
+  eq(t.config.picker, "snacks", "picker")
+  eq(t.disable_plugins.neo_tree, true, "neo_tree")
+  eq(t.config.conform.format_on_save, { timeout_ms = 500, lsp_fallback = true }, "format_on_save")
+  -- local M = {} ... return M
+  local m = 'local M = {}\n\nM.config = {\n  picker = "telescope",\n}\n\nreturn M\n'
+  m = set(m, { "config", "picker" }, "snacks")
+  m = set(m, { "languages" }, { "rust" })
+  m = set(m, { "config", "colorscheme" }, "nordic")
+  local tm = loadstring(m)()
+  eq(tm.config, { picker = "snacks", colorscheme = "nordic" }, "config")
+  eq(tm.languages, { "rust" }, "languages")
+  -- One-line tables, ["key"] fields and a value replaced in place.
+  local one = set('return { ["languages"] = { "a" }, config = {} }', { "config", "picker" }, "x")
+  one = set(one, { "languages" }, { "b" })
+  eq(loadstring(one)(), { languages = { "b" }, config = { picker = "x" } }, "one-line")
+  -- Unsupported shapes fail instead of guessing.
+  check(not e.set('return vim.tbl_extend("force", {}, {})', { "languages" }, { "x" }), "call result")
+  check(not e.set("return {", { "languages" }, { "x" }), "syntax error")
+  check(not e.set("return { config = make() }", { "config", "picker" }, "x"), "nested call")
+  check(not e.set("local x = 1\n", { "languages" }, { "x" }), "no return")
+  -- Managed block.
+  local b = assert(e.apply_block("local M = {}\nM.config = make()\nreturn M\n", { config = { picker = "snacks" } }))
+  check(b:find('return require("codeart.setup").merge(M, codeart_setup)', 1, true), b)
+  local b2 = assert(e.apply_block(b, { languages = { "go" } }))
+  local _, n = b2:gsub(">>> CodeArtSetup", "")
+  eq(n, 1, "one block after two runs")
+  eq(e.read_block(b2), { config = { picker = "snacks" }, languages = { "go" } }, "block values merged")
+  -- Serializer.
+  eq(e.serialize({ "a", "b" }), '{ "a", "b" }', "list")
+  eq(e.serialize(false), "false", "boolean")
+  eq(
+    loadstring("return " .. e.serialize({ x = { y = 1 }, ["a-b"] = "q" }))(),
+    { x = { y = 1 }, ["a-b"] = "q" },
+    "table"
+  )
+end)
+
+------------------------------------------------------------------------------
 -- :CodeArtUpdate
 ------------------------------------------------------------------------------
 

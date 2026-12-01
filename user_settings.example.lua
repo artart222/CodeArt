@@ -16,7 +16,8 @@
 --     to the plugin as-is and not checked.
 --
 -- Everything below is commented out, so an unedited copy behaves exactly like
--- the defaults. Uncomment and change what you need.
+-- the defaults. Uncomment and change what you need, or run :CodeArtSetup to
+-- set the languages, theme, picker and plugins with a few questions.
 
 local M = {}
 
@@ -116,6 +117,10 @@ M.config = {
   -- snacks.nvim picker; Telescope is then not loaded). Picker options go in
   -- config.telescope or config.snacks.picker.
   -- picker = "telescope",
+
+  -- Colorscheme, applied after other_configs (so it wins over a colorscheme
+  -- set there). :CodeArtSetup sets this with a live preview.
+  -- colorscheme = "tokyonight",
 
   -- Language packs (see M.languages above). Set auto_install = false to
   -- install pack tools only with :CodeArtLanguages install.

@@ -101,6 +101,11 @@ M.config = {
   -- Telescope and its extensions are not loaded).
   picker = "telescope",
 
+  -- Colorscheme applied after other_configs (so it wins over a
+  -- `vim.cmd("colorscheme ...")` there). nil: other_configs decides.
+  -- :CodeArtSetup sets this.
+  -- colorscheme = "tokyonight",
+
   -- Language packs (see `languages` above). auto_install: install missing
   -- pack tools and parsers in the background after startup (UI only).
   -- With false, run :CodeArtLanguages install yourself.
