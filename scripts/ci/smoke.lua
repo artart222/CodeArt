@@ -60,8 +60,11 @@ vim.api.nvim_create_autocmd("VimEnter", {
       end)
       vim.wait(500)
 
+      -- v:errmsg also holds errors that pcall() or :silent! handled on
+      -- purpose (Neovim's own ftplugins unmap with :silent!), so it is only
+      -- printed; real errors show up in :messages or as notifications.
       if vim.v.errmsg ~= "" then
-        problems[#problems + 1] = "v:errmsg: " .. vim.v.errmsg
+        out("v:errmsg (not a failure): " .. vim.v.errmsg)
       end
       for _, line in ipairs(vim.split(vim.fn.execute("messages"), "\n")) do
         if line:find("E%d+:") or line:find("^Error") or line:find("stack traceback") then
