@@ -23,9 +23,17 @@ end
 
 local lint_augroup = vim.api.nvim_create_augroup("CodeArtLint", { clear = true })
 
+local user_linters = (config.lint and config.lint.linters_by_ft) or {}
+
 vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
   group = lint_augroup,
-  callback = function()
-    lint.try_lint()
+  callback = function(args)
+    local ft = vim.bo[args.buf].filetype
+    if packs.linters_by_ft[ft] and not user_linters[ft] then
+      -- Pack linters run once Mason has installed them; no errors before that.
+      lint.try_lint(require("plugins.lsp.utils").list_available_linters(args.buf))
+    else
+      lint.try_lint()
+    end
   end,
 })

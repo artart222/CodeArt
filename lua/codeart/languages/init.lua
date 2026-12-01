@@ -36,7 +36,21 @@
 local M = {}
 
 -- Packs shipped with CodeArt (lua/codeart/languages/<name>.lua).
-M.builtin = { "lua", "python", "web" }
+M.builtin = {
+  "bash",
+  "cpp",
+  "csharp",
+  "docker",
+  "go",
+  "java",
+  "lua",
+  "markdown",
+  "python",
+  "rust",
+  "toml",
+  "web",
+  "yaml",
+}
 
 -- Every pack that can be used: built-in plus user packs (sorted; filled by
 -- scan_user()).
@@ -47,6 +61,24 @@ M.default = { "lua" }
 
 -- Other names for a pack. `languages = { "c", "typescript" }` works.
 M.aliases = {
+  c = "cpp",
+  ["c++"] = "cpp",
+  cxx = "cpp",
+  objc = "cpp",
+  ["c#"] = "csharp",
+  cs = "csharp",
+  dotnet = "csharp",
+  dockerfile = "docker",
+  compose = "docker",
+  golang = "go",
+  md = "markdown",
+  py = "python",
+  python3 = "python",
+  luajit = "lua",
+  rs = "rust",
+  sh = "bash",
+  shell = "bash",
+  zsh = "bash",
   javascript = "web",
   js = "web",
   typescript = "web",
@@ -55,9 +87,7 @@ M.aliases = {
   css = "web",
   json = "web",
   node = "web",
-  py = "python",
-  python3 = "python",
-  luajit = "lua",
+  yml = "yaml",
 }
 
 -- Fields a pack may have and their type (see the top of this file).
