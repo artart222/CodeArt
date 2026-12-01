@@ -1,11 +1,41 @@
 #!/usr/bin/env bash
-# Install CodeArt system dependencies for Linux and macOS.
+# Install CodeArt's system dependencies on Linux and macOS.
+#
+#   bash ~/.config/nvim/installer/linux-mac.sh
+#
+# Uses the system package manager (pacman, apt-get, dnf, zypper, apk, emerge
+# or Homebrew). When the distribution's Neovim is older than 0.12, or its
+# tree-sitter CLI older than 0.26.1, the official release binaries are put in
+# ~/.local/bin instead (glibc Linux on x86_64 and arm64).
+#
+# Environment:
+#   CODEART_SKIP_FONT=1  do not download JetBrainsMono Nerd Font
+#   CODEART_LOCAL_DIR    where release binaries go (default ~/.local)
 
 set -euo pipefail
 
+NVIM_MIN="0.12.0"
+TREE_SITTER_MIN="0.26.1"
+LOCAL_DIR="${CODEART_LOCAL_DIR:-${HOME}/.local}"
+LOCAL_BIN="${LOCAL_DIR}/bin"
 PACKAGE_MANAGER=""
+OS="$(uname)"
 
-if [[ "$(uname)" == "Linux" ]]; then
+say() { printf '%s\n' "$*"; }
+warn() { printf '\033[1;33m%s\033[0m\n' "$*" >&2; }
+die() {
+  printf '\033[1;31m%s\033[0m\n' "$*" >&2
+  exit 1
+}
+
+# Root (containers, some servers) needs no sudo; everyone else does.
+SUDO=""
+if [[ "$OS" == "Linux" && "$(id -u)" -ne 0 ]]; then
+  command -v sudo >/dev/null 2>&1 || die "sudo is needed to install packages (or run this script as root)."
+  SUDO="sudo"
+fi
+
+if [[ "$OS" == "Linux" ]]; then
   if command -v pacman >/dev/null 2>&1; then
     PACKAGE_MANAGER="pacman"
   elif command -v apt-get >/dev/null 2>&1; then
@@ -14,198 +44,248 @@ if [[ "$(uname)" == "Linux" ]]; then
     PACKAGE_MANAGER="dnf"
   elif command -v zypper >/dev/null 2>&1; then
     PACKAGE_MANAGER="zypper"
+  elif command -v apk >/dev/null 2>&1; then
+    PACKAGE_MANAGER="apk"
   elif command -v emerge >/dev/null 2>&1; then
     PACKAGE_MANAGER="emerge"
   else
-    echo "No supported package manager found (pacman, apt-get, dnf, zypper, emerge)."
-    exit 1
+    die "No supported package manager found (pacman, apt-get, dnf, zypper, apk, emerge)."
   fi
-elif [[ "$(uname)" == "Darwin" ]]; then
+elif [[ "$OS" == "Darwin" ]]; then
   PACKAGE_MANAGER="brew"
   if ! command -v brew >/dev/null 2>&1; then
-    echo "brew is not installed"
-    echo "Installing brew"
+    say "Homebrew is not installed. Installing Homebrew"
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    # Apple Silicon Homebrew is not on PATH until shell config is updated.
+    # Homebrew is not on PATH until the shell config is updated.
     if [[ -x /opt/homebrew/bin/brew ]]; then
       eval "$(/opt/homebrew/bin/brew shellenv)"
     elif [[ -x /usr/local/bin/brew ]]; then
       eval "$(/usr/local/bin/brew shellenv)"
     fi
-  else
-    echo "brew is installed. Checking next dependency.."
   fi
 else
-  echo "Unsupported OS: $(uname)"
-  exit 1
+  die "Unsupported OS: $OS"
 fi
 
-# Ensure user-local bin is available (used for apt fdfind -> fd symlink).
-mkdir -p "${HOME}/.local/bin"
+mkdir -p "$LOCAL_BIN"
 case ":${PATH}:" in
-  *":${HOME}/.local/bin:"*) ;;
-  *) export PATH="${HOME}/.local/bin:${PATH}" ;;
+  *":${LOCAL_BIN}:"*) ;;
+  *) export PATH="${LOCAL_BIN}:${PATH}" ;;
 esac
 
-# Args: pm binary pacman apt dnf zypper emerge brew
-# Pass "-" for a package slot to skip that package manager (e.g. npm on brew).
-pack_manager_install() {
-  local pm="$1"
-  local binary="$2"
-  local pacman_pkg="$3"
-  local apt_pkg="$4"
-  local dnf_pkg="$5"
-  local zypper_pkg="$6"
-  local emerge_pkg="$7"
-  local brew_pkg="$8"
-  local pkg=""
+# Refresh the package index once.
+case "$PACKAGE_MANAGER" in
+  apt-get) $SUDO env DEBIAN_FRONTEND=noninteractive apt-get update -q ;;
+  pacman) $SUDO pacman -Sy --noconfirm ;;
+  zypper) $SUDO zypper --non-interactive refresh ;;
+  apk) $SUDO apk update -q ;;
+esac
 
-  if command -v "$binary" >/dev/null 2>&1; then
-    echo "$binary is installed. Checking next dependency.."
-    return 0
-  fi
-
-  case "$pm" in
-    pacman) pkg="$pacman_pkg" ;;
-    apt-get) pkg="$apt_pkg" ;;
-    dnf) pkg="$dnf_pkg" ;;
-    zypper) pkg="$zypper_pkg" ;;
-    emerge) pkg="$emerge_pkg" ;;
-    brew) pkg="$brew_pkg" ;;
-    *)
-      echo "Unknown package manager: $pm"
-      return 1
-      ;;
-  esac
-
-  if [[ -z "$pkg" || "$pkg" == "-" ]]; then
-    echo "No package mapped for $binary on $pm; skipping."
-    return 0
-  fi
-
-  echo "$binary is not installed."
-  echo "Installing $binary ($pkg)"
-
-  case "$pm" in
-    pacman)
-      sudo pacman -Sy "$pkg" --noconfirm
-      ;;
-    apt-get)
-      sudo apt update
-      sudo apt install "$pkg" -y
-      ;;
-    dnf)
-      sudo dnf install "$pkg" -y
-      ;;
-    zypper)
-      sudo zypper ref
-      sudo zypper install -n "$pkg"
-      ;;
-    emerge)
-      sudo emerge "$pkg"
-      ;;
-    brew)
-      brew install "$pkg"
-      ;;
+# install_pkgs PKG... : install packages with the detected package manager.
+install_pkgs() {
+  [[ $# -gt 0 ]] || return 0
+  say "Installing $*"
+  case "$PACKAGE_MANAGER" in
+    pacman) $SUDO pacman -S --needed --noconfirm "$@" ;;
+    apt-get) $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@" ;;
+    dnf) $SUDO dnf install -y -q "$@" ;;
+    zypper) $SUDO zypper --non-interactive install "$@" ;;
+    apk) $SUDO apk add -q "$@" ;;
+    emerge) $SUDO emerge --noreplace "$@" ;;
+    brew) brew install "$@" ;;
   esac
 }
 
-# Debian/Ubuntu ship sharkdp/fd as fdfind; create an fd shim when needed.
-ensure_fd_shim() {
-  if command -v fd >/dev/null 2>&1; then
+# need BINARY PACMAN APT DNF ZYPPER APK EMERGE BREW
+# Installs the package for this package manager unless BINARY is on PATH.
+# "-" skips that package manager.
+need() {
+  local binary="$1" pkg=""
+  if command -v "$binary" >/dev/null 2>&1; then
+    say "$binary is installed."
     return 0
   fi
-  if command -v fdfind >/dev/null 2>&1; then
-    ln -sf "$(command -v fdfind)" "${HOME}/.local/bin/fd"
-    echo "Created fd shim at ${HOME}/.local/bin/fd -> $(command -v fdfind)"
+  case "$PACKAGE_MANAGER" in
+    pacman) pkg="$2" ;;
+    apt-get) pkg="$3" ;;
+    dnf) pkg="$4" ;;
+    zypper) pkg="$5" ;;
+    apk) pkg="$6" ;;
+    emerge) pkg="$7" ;;
+    brew) pkg="$8" ;;
+  esac
+  if [[ -z "$pkg" || "$pkg" == "-" ]]; then
+    say "No package for $binary on $PACKAGE_MANAGER; skipping."
+    return 0
   fi
+  # shellcheck disable=SC2086 # a slot may list several packages
+  install_pkgs $pkg
+}
+
+# version_ge A B : true when version A >= version B (numeric x.y.z).
+version_ge() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    split(a, x, "."); split(b, y, ".")
+    for (i = 1; i <= 3; i++) {
+      if ((x[i] + 0) > (y[i] + 0)) exit 0
+      if ((x[i] + 0) < (y[i] + 0)) exit 1
+    }
+    exit 0
+  }'
+}
+
+nvim_version() {
+  command -v nvim >/dev/null 2>&1 || return 0
+  # sed reads all of the output: `head` would end the pipe early (SIGPIPE).
+  nvim --version 2>/dev/null | sed -n -E '1s/^NVIM v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' || true
+}
+
+tree_sitter_version() {
+  command -v tree-sitter >/dev/null 2>&1 || return 0
+  tree-sitter --version 2>/dev/null | sed -n -E '1s/^tree-sitter ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' || true
+}
+
+# Release binaries need glibc on x86_64 or arm64.
+release_arch() {
+  [[ "$OS" == "Linux" ]] || return 1
+  if ldd --version 2>&1 | grep -qi musl; then
+    return 1
+  fi
+  case "$(uname -m)" in
+    x86_64 | amd64) echo "x86_64" ;;
+    aarch64 | arm64) echo "arm64" ;;
+    *) return 1 ;;
+  esac
+}
+
+download() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --retry 3 -o "$2" "$1"
+  else
+    wget -q -O "$2" "$1"
+  fi
+}
+
+install_nvim_release() {
+  local arch dir tmp
+  arch="$(release_arch)" || return 1
+  dir="${LOCAL_DIR}/share/codeart/nvim"
+  tmp="$(mktemp -d)"
+  say "Downloading the latest stable Neovim release (nvim-linux-${arch}.tar.gz) to ${dir}"
+  download "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${arch}.tar.gz" "$tmp/nvim.tar.gz"
+  rm -rf "$dir"
+  mkdir -p "$dir"
+  tar -xzf "$tmp/nvim.tar.gz" -C "$dir" --strip-components=1
+  rm -rf "$tmp"
+  ln -sfn "$dir/bin/nvim" "$LOCAL_BIN/nvim"
+  hash -r
+}
+
+install_tree_sitter_release() {
+  local arch tmp
+  arch="$(release_arch)" || return 1
+  [[ "$arch" == "x86_64" ]] && arch="x64"
+  tmp="$(mktemp -d)"
+  say "Downloading the latest tree-sitter CLI release (tree-sitter-linux-${arch}) to ${LOCAL_BIN}"
+  download "https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-${arch}.gz" "$tmp/ts.gz"
+  gunzip -c "$tmp/ts.gz" >"$LOCAL_BIN/tree-sitter"
+  chmod +x "$LOCAL_BIN/tree-sitter"
+  rm -rf "$tmp"
+  hash -r
 }
 
 install_font() {
-  echo "Downloading JetBrainsMono Nerd Font"
-  echo "Please wait"
-  mkdir -p "${HOME}/Downloads"
-  local zip="${HOME}/Downloads/JetBrainsMono.zip"
-  local extract_dir="${HOME}/Downloads/JetBrainsMono"
-  wget "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/JetBrainsMono.zip" \
-    --output-document="$zip"
-  rm -rf "$extract_dir"
-  unzip -o "$zip" -d "$extract_dir"
-
-  local font_file
-  font_file="$(find "$extract_dir" -type f \( -name '*NerdFontMono*.ttf' -o -name '*Nerd Font Mono*.ttf' -o -name '*.ttf' \) | head -n 1)"
-  if [[ -z "$font_file" ]]; then
-    echo "Could not find a JetBrainsMono font file in the archive."
-    return 1
+  if [[ "${CODEART_SKIP_FONT:-0}" == "1" ]]; then
+    say "CODEART_SKIP_FONT=1: not installing JetBrainsMono Nerd Font."
+    return 0
   fi
-
-  if [[ "$PACKAGE_MANAGER" == "brew" ]]; then
-    mkdir -p "${HOME}/Library/Fonts"
-    cp "$font_file" "${HOME}/Library/Fonts/"
+  say "Downloading JetBrainsMono Nerd Font"
+  local tmp font_dir
+  tmp="$(mktemp -d)"
+  download "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/JetBrainsMono.zip" "$tmp/JetBrainsMono.zip"
+  unzip -q -o "$tmp/JetBrainsMono.zip" -d "$tmp/JetBrainsMono"
+  if [[ "$OS" == "Darwin" ]]; then
+    font_dir="${HOME}/Library/Fonts"
   else
-    mkdir -p "${HOME}/.local/share/fonts"
-    cp "$font_file" "${HOME}/.local/share/fonts/"
-    fc-cache -f -v
+    font_dir="${HOME}/.local/share/fonts"
   fi
-  echo "Font installed"
+  mkdir -p "$font_dir"
+  find "$tmp/JetBrainsMono" -type f -name 'JetBrainsMonoNerdFont-*.ttf' -exec cp {} "$font_dir/" \;
+  rm -rf "$tmp"
+  if command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -f >/dev/null
+  fi
+  say "Font installed in $font_dir. Select \"JetBrainsMono Nerd Font\" in your terminal."
 }
 
-echo "Installing dependencies"
+say "Installing dependencies with $PACKAGE_MANAGER"
 
-# Neovim: skip stock install on Debian (README asks users to use testing/backports).
-if [[ "$(uname)" == "Darwin" ]]; then
-  pack_manager_install "$PACKAGE_MANAGER" "nvim" "neovim" "neovim" "neovim" "neovim" "app-editors/neovim" "neovim"
-elif [[ "$(uname)" == "Linux" ]]; then
-  if grep -q '^ID=debian$' /etc/os-release 2>/dev/null; then
-    # Red so Debian users notice they must install Neovim 0.12+ themselves.
-    echo -e "\033[1;31mDebian detected: install Neovim 0.12+ yourself (see README), then continue.\033[0m"
-  elif [[ "$PACKAGE_MANAGER" == "apt-get" ]]; then
-    sudo apt install software-properties-common -y
-    sudo add-apt-repository ppa:neovim-ppa/stable -y
-    sudo apt update
-    pack_manager_install "$PACKAGE_MANAGER" "nvim" "-" "neovim" "-" "-" "-" "-"
-  else
-    pack_manager_install "$PACKAGE_MANAGER" "nvim" "neovim" "neovim" "neovim" "neovim" "app-editors/neovim" "neovim"
+#    binary       pacman            apt-get                     dnf                   zypper              apk                  emerge                  brew
+need curl         curl              curl                        curl                  curl                curl                 net-misc/curl           curl
+need git          git               git                         git                   git                 git                  dev-vcs/git             git
+need unzip        unzip             unzip                       unzip                 unzip               unzip                app-arch/unzip          -
+need wget         wget              wget                        wget                  wget                wget                 net-misc/wget           wget
+need gzip         gzip              gzip                        gzip                  gzip                gzip                 app-arch/gzip           -
+need tar          tar               tar                         tar                   tar                 tar                  app-arch/tar            -
+need gcc          gcc               gcc                         gcc                   gcc                 "gcc musl-dev"       sys-devel/gcc           -
+need make         make              make                        make                  make                make                 dev-build/make          make
+need rg           ripgrep           ripgrep                     ripgrep               ripgrep             ripgrep              sys-apps/ripgrep        ripgrep
+need fd           fd                fd-find                     fd-find               fd                  fd                   sys-apps/fd             fd
+need node         nodejs            nodejs                      nodejs                nodejs              nodejs               net-libs/nodejs         node
+need npm          npm               npm                         npm                   npm                 npm                  -                       -
+need python3      python            python3                     python3               python3             python3              -                       python
+if [[ "$OS" == "Linux" ]]; then
+  # Mason installs Python tools (basedpyright, debugpy) into a venv.
+  case "$PACKAGE_MANAGER" in
+    apt-get) install_pkgs python3-venv python3-pip ;;
+    pacman) install_pkgs python-pip ;;
+    dnf | zypper) install_pkgs python3-pip ;;
+    apk) install_pkgs py3-pip ;;
+  esac
+  # Mason's lua-language-server needs glibc; Alpine packages a musl build, and
+  # CodeArt uses a system tool instead of Mason's on musl systems.
+  if [[ "$PACKAGE_MANAGER" == "apk" ]]; then
+    need lua-language-server - - - - lua-language-server - -
   fi
+  need fc-cache   fontconfig        fontconfig                  fontconfig            fontconfig          fontconfig           media-libs/fontconfig   -
+  # Clipboard for X11; Wayland users want wl-clipboard as well.
+  need xclip      xclip             xclip                       xclip                 xclip               xclip                x11-misc/xclip          -
 fi
 
-pack_manager_install "$PACKAGE_MANAGER" "curl" "curl" "curl" "curl" "curl" "net-misc/curl" "curl"
-pack_manager_install "$PACKAGE_MANAGER" "git" "git" "git" "git" "git" "dev-vcs/git" "git"
-pack_manager_install "$PACKAGE_MANAGER" "unzip" "unzip" "unzip" "unzip" "unzip" "app-arch/unzip" "unzip"
-pack_manager_install "$PACKAGE_MANAGER" "node" "nodejs" "nodejs" "nodejs" "nodejs" "net-libs/nodejs" "node"
-# npm ships with node on Homebrew; Gentoo nodejs typically provides npm via USE flags.
-pack_manager_install "$PACKAGE_MANAGER" "npm" "npm" "npm" "npm" "npm" "-" "-"
-# xclip is an X11 clipboard tool; skip on macOS (Neovim uses pbcopy/pbpaste).
-if [[ "$(uname)" == "Linux" ]]; then
-  pack_manager_install "$PACKAGE_MANAGER" "xclip" "xclip" "xclip" "xclip" "xclip" "x11-misc/xclip" "-"
-fi
-pack_manager_install "$PACKAGE_MANAGER" "gcc" "gcc" "gcc" "gcc" "gcc" "sys-devel/gcc" "gcc"
-pack_manager_install "$PACKAGE_MANAGER" "make" "make" "make" "make" "make" "sys-devel/make" "make"
-# ripgrep package installs the `rg` binary.
-pack_manager_install "$PACKAGE_MANAGER" "rg" "ripgrep" "ripgrep" "ripgrep" "ripgrep" "sys-apps/ripgrep" "ripgrep"
-# Fedora/Debian package is fd-find; Arch/openSUSE/Homebrew/Gentoo use fd.
-pack_manager_install "$PACKAGE_MANAGER" "fd" "fd" "fd-find" "fd-find" "fd" "sys-apps/fd" "fd"
-ensure_fd_shim
-pack_manager_install "$PACKAGE_MANAGER" "wget" "wget" "wget" "wget" "wget" "net-misc/wget" "wget"
-# CLI package names: brew/pacman/apt/dnf/emerge use tree-sitter-cli; openSUSE ships tree-sitter.
-pack_manager_install "$PACKAGE_MANAGER" "tree-sitter" "tree-sitter-cli" "tree-sitter-cli" "tree-sitter-cli" "tree-sitter" "dev-util/tree-sitter-cli" "tree-sitter-cli"
-
-install_font
-
-if command -v pip3 >/dev/null 2>&1; then
-  pip3 install --user pynvim
-elif command -v pip >/dev/null 2>&1; then
-  pip install --user pynvim
-else
-  echo "pip3 not found; skip pynvim (install python3-pip if you need it)."
+# Debian and Ubuntu ship fd as fdfind.
+if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then
+  ln -sf "$(command -v fdfind)" "$LOCAL_BIN/fd"
+  say "Linked $LOCAL_BIN/fd -> $(command -v fdfind)"
 fi
 
-if command -v npm >/dev/null 2>&1; then
-  npm install -g neovim
-else
-  echo "npm not found; skip neovim npm package."
+# Neovim 0.12+: the package manager's when it is new enough, else the release.
+if [[ -z "$(nvim_version)" ]]; then
+  need nvim neovim - neovim neovim neovim app-editors/neovim neovim
 fi
+v="$(nvim_version)"
+if [[ -z "$v" ]] || ! version_ge "$v" "$NVIM_MIN"; then
+  if [[ -n "$v" ]]; then say "Neovim $v is older than $NVIM_MIN."; fi
+  install_nvim_release || die "Install Neovim $NVIM_MIN or newer yourself (https://github.com/neovim/neovim/blob/master/INSTALL.md), then run this script again."
+fi
+say "Neovim $(nvim_version) ($(command -v nvim))"
 
-echo "Dependencies installed"
-echo
-echo "Installation finished"
+# tree-sitter CLI 0.26.1+ (nvim-treesitter builds the parsers with it).
+if [[ -z "$(tree_sitter_version)" ]]; then
+  need tree-sitter tree-sitter-cli - tree-sitter-cli tree-sitter tree-sitter-cli dev-util/tree-sitter-cli tree-sitter-cli
+fi
+v="$(tree_sitter_version)"
+if [[ -z "$v" ]] || ! version_ge "$v" "$TREE_SITTER_MIN"; then
+  if [[ -n "$v" ]]; then say "tree-sitter $v is older than $TREE_SITTER_MIN."; fi
+  install_tree_sitter_release || warn "Install tree-sitter CLI $TREE_SITTER_MIN or newer yourself (https://github.com/tree-sitter/tree-sitter/releases or cargo install tree-sitter-cli); treesitter parsers need it."
+fi
+if [[ -n "$(tree_sitter_version)" ]]; then say "tree-sitter $(tree_sitter_version) ($(command -v tree-sitter))"; fi
+
+install_font || warn "Could not install the Nerd Font; install one from https://www.nerdfonts.com yourself."
+
+say
+say "Dependencies installed."
+if [[ -e "$LOCAL_BIN/nvim" || -e "$LOCAL_BIN/tree-sitter" || -e "$LOCAL_BIN/fd" ]]; then
+  say "Some tools were put in $LOCAL_BIN. Make sure it is on your PATH, for example:"
+  say "  echo 'export PATH=\"$LOCAL_BIN:\$PATH\"' >> ~/.bashrc   # or ~/.zshrc"
+fi
+say "Next: open nvim, wait for the plugins to install, run :CodeArtSetup, then :checkhealth codeart."
