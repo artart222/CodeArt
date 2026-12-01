@@ -7,7 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/): a patch for fixes on
 ## 1. Prepare the branch
 
 - [ ] Start from an up-to-date `main`: `git fetch origin && git switch -c release-X.Y.Z origin/main`.
-- [ ] Every user-visible change has a line under `## [X.Y.Z] - Unreleased` in `CHANGELOG.md` (Changed, Added, Fixed, Documentation, Removed), and the docs pages match the code.
+- [ ] Every user-visible change has a line under `## [Unreleased]` in `CHANGELOG.md` (Changed, Added, Fixed, Documentation, Removed), and the docs pages match the code.
 - [ ] Renamed or removed settings still work through `lua/codeart/compat.lua` with a one-time notice, and [Migrating](migration.md) explains them.
 
 ## 2. Update plugins
@@ -44,7 +44,7 @@ Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/
 
 ## 4. Date the CHANGELOG and push
 
-- [ ] Change `## [X.Y.Z] - Unreleased` to `## [X.Y.Z] - YYYY-MM-DD` and commit it alone: `docs(changelog): release X.Y.Z`.
+- [ ] Change `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and commit it alone: `docs(changelog): release X.Y.Z`.
 - [ ] Fast-forward `main`: `git push origin release-X.Y.Z:main`. Never force-push `main`. If `main` moved, rebase onto it and run the checks again.
 - [ ] Wait for CI on `main` to pass: `gh run list --branch main` and `gh run watch <id>`.
 

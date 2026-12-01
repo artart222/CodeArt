@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Key descriptions:** which-key labels are clearer and consistent (sentence case). Some groups were renamed: "Plugins", "Colorscheme", "Go to", "Workspace folders", "Lists" and "Breakpoints". The key maps themselves are unchanged.
+
+### Documentation
+
+- **README rewrite:** a shorter README with the demo GIF, a feature table, new screenshots, a fair comparison with LazyVim, AstroNvim, NvChad and kickstart, install and configuration pointers, current startup times, and a Donate section with the wallet addresses from `DONATE.md`.
+- **New screenshots** in `docs/assets/screenshots/`, recorded with `scripts/demo/screenshots.tape` and compressed with `scripts/demo/optimize.sh` (see "Re-recording the demo GIF and screenshots" in the contributing guide). The 2022 screenshots in `utils/media/` (25 files, 5.6 MB) are removed.
+- **Themes page** (`docs/themes.md`), and the LSP page now covers formatting (conform.nvim, format on save) and linting (nvim-lint).
+- **Persian (فارسی) docs** in `docs/fa/`: home, installation, update, configuration and key maps, built right to left from `mkdocs-fa.yml` and published at `/fa/` with a language switcher.
+- **Key map tables generated from the real maps:** `nvim -l scripts/gen_keymaps.lua` rewrites the leader tables in `docs/keymaps.md`, and CI fails when the page is out of date (`--check`).
+- **Wiki generated from `docs/`:** `scripts/wiki/build_wiki.py` turns every docs page (English and Persian) into a wiki page with a generated sidebar and footer, and the sync removes wiki pages that no longer exist in `docs/`.
+- **Release checklist** (`docs/release-checklist.md`) for the manual release flow.
+
 ## [2.3.0] - 2026-12-01
 
 ### Changed
