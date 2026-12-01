@@ -3,7 +3,8 @@ name: Neovim checks
 # Reusable: boots CodeArt from this checkout in an XDG sandbox on one Neovim
 # version, syncs plugins, checks the settings loader, runs
 # scripts/ci/settings_test.lua (settings, migration, health, update), checks
-# that docs/keymaps.md matches the key maps, and opens a file.
+# that docs/keymaps.md matches the key maps, and opens a file. (The startup
+# smoke test on Linux, macOS and Windows is the `smoke` job in ci.yml.)
 # Called by ci.yml (pinned minimum + stable) and nightly.yml (nightly).
 
 on:
@@ -89,6 +90,15 @@ jobs:
         # fails with a diff if someone changed a map without running
         # `nvim -l scripts/gen_keymaps.lua`.
         run: nvim -l scripts/gen_keymaps.lua --check
+        timeout-minutes: 5
+
+      - name: Startup smoke with every language pack
+        # scripts/ci/smoke.lua fails on any Lua error, E-message or error
+        # notification (the ci.yml `smoke` job runs it on every OS).
+        run: |
+          printf 'return { languages = { %s } }\n' "$(nvim --clean -l scripts/ci/list_packs.lua)" > codeart_settings.lua
+          nvim --headless --cmd "luafile scripts/ci/smoke.lua"
+          rm -f codeart_settings.lua
         timeout-minutes: 5
 
       - name: Smoke open a file

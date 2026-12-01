@@ -28,3 +28,56 @@ jobs:
     uses: ./.github/workflows/neovim-checks.yml
     with:
       neovim: ${{ matrix.neovim }}
+
+  smoke:
+    # Headless startup on every OS with every built-in language pack on:
+    # installs the plugins from lazy-lock.json, then scripts/ci/smoke.lua
+    # opens a few files, runs :CodeArtLanguages and :checkhealth codeart,
+    # and fails on any Lua error, E-message or error notification.
+    name: startup smoke (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Sandbox config with every language pack
+        run: |
+          base="$PWD/.ci-xdg"
+          if command -v cygpath >/dev/null; then base="$(cygpath -m "$base")"; fi
+          mkdir -p "$base/config/nvim" "$base/data" "$base/state" "$base/cache"
+          cp -R init.lua lua colors user_settings.example.lua lazy-lock.json scripts README.md "$base/config/nvim/"
+          packs=$(nvim --clean -l scripts/ci/list_packs.lua)
+          # telescope-fzf-native builds with make, which Windows runners lack.
+          fzf_off=false
+          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
+          printf 'return { languages = { %s }, disable_plugins = { telescope_fzf_native = %s } }\n' \
+            "$packs" "$fzf_off" > "$base/config/nvim/codeart_settings.lua"
+          cat "$base/config/nvim/codeart_settings.lua"
+          {
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+            echo "SMOKE_DIR=$base/config/nvim"
+          } >> "$GITHUB_ENV"
+
+      - name: Install plugins
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: Headless startup, no errors
+        run: |
+          cd "$SMOKE_DIR"
+          nvim --headless --cmd "luafile scripts/ci/smoke.lua"
+        timeout-minutes: 5
