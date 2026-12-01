@@ -7,11 +7,13 @@ edit_uri: edit/main/docs/
 copyright: CodeArt is released under the GPL-3.0 license.
 
 docs_dir: docs
-# docs/README.md is the GitHub wiki's home page (scripts/sync-wiki.sh);
-# announcements/ holds drafts that are not part of the site.
+# docs/README.md describes the docs folder on GitHub; fa/ is the Persian
+# edition (built separately with mkdocs-fa.yml); announcements/ holds drafts
+# that are not part of the site.
 exclude_docs: |
   README.md
   announcements/
+  fa/
   requirements.txt
 
 theme:
@@ -38,6 +40,15 @@ theme:
     - search.highlight
     - content.code.copy
     - content.action.edit
+
+extra:
+  alternate:
+    - name: English
+      link: /CodeArt/
+      lang: en
+    - name: فارسی
+      link: /CodeArt/fa/
+      lang: fa
 
 markdown_extensions:
   - admonition

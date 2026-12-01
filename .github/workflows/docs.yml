@@ -1,6 +1,7 @@
 name: Docs
 
-# Builds the MkDocs site from docs/ and publishes it to GitHub Pages.
+# Builds the MkDocs site from docs/ (English) and docs/fa/ (Persian) and
+# publishes it to GitHub Pages.
 # Needs Settings → Pages → Source: "GitHub Actions" in the repository.
 
 on:
@@ -9,12 +10,14 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "mkdocs-fa.yml"
       - ".github/workflows/docs.yml"
   pull_request:
     branches: [main]
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "mkdocs-fa.yml"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -41,7 +44,11 @@ jobs:
         run: pip install -r docs/requirements.txt
 
       - name: Build (strict)
-        run: mkdocs build --strict
+        # English site into site/, then the Persian edition (docs/fa/) into
+        # site/fa/. The English build cleans site/, so it must run first.
+        run: |
+          mkdocs build --strict
+          mkdocs build --strict -f mkdocs-fa.yml
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'

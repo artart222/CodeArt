@@ -1,0 +1,158 @@
+# پیکربندی
+
+تنظیمات شما در فایل **`codeart_settings.lua`** در ریشهٔ پیکربندی (کنار `init.lua`، مثلاً `~/.config/nvim/codeart_settings.lua`) قرار دارد. دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد.
+
+- این فایل در اولین اجرا از روی `user_settings.example.lua` ساخته می‌شود و git آن را نادیده می‌گیرد؛ بنابراین `:CodeArtUpdate` هیچ‌وقت با آن تداخل ندارد.
+- محتوای آن روی تنظیمات پیش‌فرض (`lua/codeart/defaults.lua`) ادغام می‌شود، پس فقط مقدارهایی را بنویسید که می‌خواهید عوض شوند. فایل ناقص هم مشکلی ندارد.
+- جدول‌های تودرتو (`disable_plugins` و `config.*`) کلید به کلید ادغام می‌شوند. فهرست‌ها (`additional_plugins` و `extra_which_keys`) و تابع‌ها (`config.lsp` و `config.other_configs`) جای مقدار پیش‌فرض را می‌گیرند.
+- اگر کلیدی را بنویسید که CodeArt نمی‌شناسد، بعد از اجرا هشداری می‌بینید که آن را نام می‌برد و برای غلط‌های تایپی پیشنهاد «منظورتان این بود؟» می‌دهد.
+- فایل‌های `lua/user_settings.lua` و `lua/codeart/defaults.lua` را ویرایش نکنید.
+
+یک نمونهٔ کوتاه:
+
+```lua
+local M = {}
+
+M.disable_plugins = {
+  catppuccin = false, -- تم‌های Catppuccin را فعال می‌کند
+}
+
+M.config = {
+  picker = "snacks", -- یا "telescope" (پیش‌فرض)
+  other_configs = function()
+    vim.cmd("colorscheme tokyonight")
+  end,
+}
+
+return M
+```
+
+## خاموش و روشن کردن افزونه‌ها
+
+پرچم‌های `M.disable_plugins` یک افزونه یا قابلیت داخلی را خاموش (`true`) یا روشن (`false`) می‌کنند:
+
+```lua
+M.disable_plugins = {
+  neo_tree = true,       -- درخت فایل خاموش
+  lspsaga = false,       -- lspsaga.nvim روشن (از 2.3 به‌طور پیش‌فرض خاموش است)
+  smooth_scroll = false, -- اسکرول نرم snacks.nvim روشن (پیش‌فرض خاموش)
+}
+```
+
+چند نکته:
+
+- **lspsaga** از نسخهٔ 2.3 به‌طور پیش‌فرض خاموش است، چون رابط LSP داخلی Neovim (`K`، `grn`، `gra`، `grr` و ...) کار آن را انجام می‌دهد. کلیدهای `<leader>la`، `<leader>lh`، `<leader>lr`، `<leader>ld` و `<leader>lgj`/`<leader>lgk` با توابع داخلی `vim.lsp.buf` و `vim.diagnostic` کار می‌کنند. با `lspsaga = false` دوباره روشن می‌شود.
+- **catppuccin** به‌طور پیش‌فرض خاموش است؛ با `catppuccin = false` روشنش کنید.
+- **snacks** حالت تمرکز (`<leader>bz`)، بزرگ‌نمایی بافر (`<leader>bm`) و اسکرول نرم را فراهم می‌کند. `snacks = true` همهٔ این‌ها را خاموش می‌کند.
+
+فهرست کامل پرچم‌ها در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#mdisable_plugins) آمده است.
+
+## گزینه‌های افزونه‌ها (`M.config`)
+
+بیشتر افزونه‌ها جدول شما را با تنظیمات پیش‌فرض CodeArt ادغام می‌کنند؛ پس می‌توانید فقط یک کلید تودرتو را عوض کنید و بقیه سر جایشان می‌مانند. برای یک تنظیم کاملاً سفارشی، افزونه را خاموش کنید و نسخهٔ خودتان را با `additional_plugins` اضافه کنید.
+
+### Picker (جست‌وجوگر)
+
+کلیدهای جست‌وجو (`<leader>f…`)، کلیدهای تاریخچه/شاخه/وضعیت git، انتخاب‌گرهای تم، فهرست diagnostics و دکمه‌های داشبورد همه از picker انتخاب‌شده در `config.picker` استفاده می‌کنند:
+
+```lua
+M.config.picker = "snacks" -- یا "telescope" (پیش‌فرض)
+```
+
+- `"telescope"`: همان telescope.nvim همیشگی. گزینه‌ها در `config.telescope`.
+- `"snacks"`: picker افزونهٔ [snacks.nvim](https://github.com/folke/snacks.nvim). در این حالت telescope.nvim و دو افزونهٔ جانبی‌اش بارگذاری نمی‌شوند. گزینه‌ها در `config.snacks.picker`.
+
+منوهای `vim.ui.select` (مثل code actionهای LSP) هم در حالت `"snacks"` از picker افزونهٔ snacks استفاده می‌کنند؛ با `config.snacks.picker.ui_select = false` منوی داخلی Neovim می‌ماند. هر مقدار دیگر، یا `"snacks"` وقتی snacks خاموش است، هشدار می‌دهد و Telescope را به کار می‌برد. `:checkhealth codeart` picker فعال را نشان می‌دهد.
+
+### قالب‌بندی (Conform)
+
+تنظیمات پیش‌فرض، قالب‌بندی هنگام ذخیره را با LSP به‌عنوان جایگزین روشن می‌کنند. خود ابزارهای قالب‌بندی را باید انتخاب کنید:
+
+```lua
+M.config.conform = {
+  formatters_by_ft = {
+    lua = { "stylua" },
+    python = { "black" },
+  },
+}
+```
+
+قالب‌بندی دستی: `<leader>r`.
+
+### Lint
+
+به‌طور پیش‌فرض هیچ linterی تنظیم نشده است:
+
+```lua
+M.config.lint = {
+  linters_by_ft = {
+    python = { "flake8" },
+    sh = { "shellcheck" },
+  },
+}
+```
+
+### Parserهای Treesitter
+
+CodeArt هیچ parser پیش‌فرضی نصب نمی‌کند. یا با `:TSInstall <language>` نصب کنید، یا:
+
+```lua
+M.config.treesitter = {
+  ensure_installed = { "lua", "vim", "python" },
+}
+```
+
+### LSP
+
+سرورها را با `:LspInstall <server>` نصب کنید و در صورت نیاز این‌جا تنظیمشان کنید:
+
+```lua
+M.config.lsp = function()
+  -- vim.lsp.config("lua_ls", {})
+  -- vim.lsp.enable("lua_ls")
+end
+```
+
+### تم
+
+تمی که با `:colorscheme` انتخاب می‌کنید فقط تا بستن Neovim می‌ماند. برای ثابت کردنش:
+
+```lua
+M.config.other_configs = function()
+  vim.cmd("colorscheme nordic")
+end
+```
+
+تم‌های همراه: `enfocado` (پیش‌فرض)، `tokyonight`، `nightfly`، `moonfly`، `nordic`، `onedark` و `catppuccin` (خاموش). جزئیات بیشتر در [صفحهٔ تم‌ها (انگلیسی)](https://artart222.github.io/CodeArt/themes/).
+
+## افزونه‌های اضافه
+
+`M.additional_plugins` مشخصه‌های lazy.nvim را می‌پذیرد:
+
+```lua
+M.additional_plugins = {
+  { "rebelot/kanagawa.nvim", colorscheme = "kanagawa" },
+}
+```
+
+## کلیدهای اضافه در which-key
+
+```lua
+local wk_add = require("utils").wk_add
+
+wk_add({
+  { "<leader>ff", ":Telescope find_files<CR>", desc = "Find File" },
+}, { mode = "n" }, M.extra_which_keys)
+```
+
+## دستورها
+
+| دستور | کارکرد |
+|-------|--------|
+| `:CodeArtUpdate` | `git fetch` و fast-forward پوشهٔ پیکربندی، سپس `:Lazy sync`. تغییرات محلی پشتیبان‌گیری و بعد برگردانده می‌شوند |
+| `:checkhealth codeart` | بررسی نسخهٔ Neovim، فایل تنظیمات و ابزارهای خارجی |
+| `:CodeArtConfig` | باز کردن `codeart_settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
+| `:CodeArtMigrateSettings` | کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `codeart_settings.lua` |
+| `:CodeArtTransparent` | شفاف کردن پس‌زمینه تا پس‌زمینهٔ ترمینال دیده شود |
+
+فهرست کامل گزینه‌ها و مقدارهای پیش‌فرضشان در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#reference) است.

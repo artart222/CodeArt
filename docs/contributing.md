@@ -17,6 +17,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r docs/requirements.txt
 .venv/bin/mkdocs serve        # http://127.0.0.1:8000
 .venv/bin/mkdocs build --strict
+.venv/bin/mkdocs build --strict -f mkdocs-fa.yml   # Persian pages (docs/fa/)
 ```
 
 Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.yml`). The pages that also exist in the [GitHub wiki](https://github.com/artart222/CodeArt/wiki) are copied there by `scripts/sync-wiki.sh`.

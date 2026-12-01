@@ -34,9 +34,12 @@ See [Installation](installation.md) for the requirements and the full install.
 - [Installation](installation.md): requirements, install, update, uninstall
 - [Configuration](configuration.md): the settings file and every option
 - [Key maps](keymaps.md)
+- [LSP, formatting and Treesitter](lsp-treesitter.md)
+- [Themes](themes.md)
 - [Plugins](plugins.md): what is included and the flag that turns each one off
 - [Migrating to 2.2 / 2.3](migration.md): renamed settings and replaced plugins
 - [Troubleshooting and FAQ](troubleshooting.md)
 - [Contributing and donating](contributing.md)
+- [فارسی](https://artart222.github.io/CodeArt/fa/): the main pages in Persian
 
 CodeArt requires **Neovim 0.12+**. It is released under the [GPL-3.0 license](https://github.com/artart222/CodeArt/blob/main/LICENSE).

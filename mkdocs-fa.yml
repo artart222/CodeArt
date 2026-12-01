@@ -1,0 +1,26 @@
+# Persian (فارسی) edition of the docs, from docs/fa/. Built after the English
+# site into site/fa/ (see .github/workflows/docs.yml):
+#   mkdocs build --strict && mkdocs build --strict -f mkdocs-fa.yml
+INHERIT: mkdocs.yml
+
+site_name: CodeArt (فارسی)
+site_description: پیکربندی آماده و سریع Neovim با Lua
+site_url: https://artart222.github.io/CodeArt/fa/
+docs_dir: docs/fa
+site_dir: site/fa
+edit_uri: edit/main/docs/fa/
+exclude_docs: ""
+
+theme:
+  language: fa
+  direction: rtl
+  font:
+    text: Vazirmatn
+    code: Roboto Mono
+
+nav:
+  - خانه: index.md
+  - نصب: installation.md
+  - به‌روزرسانی: update.md
+  - پیکربندی: configuration.md
+  - کلیدهای میانبر: keymaps.md
