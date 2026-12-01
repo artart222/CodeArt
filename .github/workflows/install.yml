@@ -1,0 +1,120 @@
+name: Install
+
+# Fresh install the way a new user does it (docs/installation.md), on five
+# Linux distributions, macOS and Windows: clone CodeArt into the Neovim config
+# folder, run the installer, install the plugins headless, install the lua and
+# python packs' tools with :CodeArtLanguages install, check that their
+# language servers attach and that :checkhealth codeart has no ERROR, run the
+# startup smoke test, and check that the clone is still clean.
+# The steps live in scripts/ci/fresh_install.sh, so a container run gives the
+# same result locally, for example:
+#   podman run --rm -e CI=1 -v "$PWD:/src" archlinux:latest \
+#     sh -c 'pacman -Sy --noconfirm git && bash /src/scripts/ci/fresh_install.sh /src'
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1" # weekly, Monday 04:41 UTC: catches distro and package changes
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: linux (${{ matrix.distro }})
+    # Don't run the weekly schedule on forks.
+    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu and Debian ship an older Neovim and tree-sitter CLI, so the
+          # installer downloads the official releases into ~/.local/bin.
+          - distro: ubuntu
+            image: ubuntu:24.04
+            prepare: apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git ca-certificates
+          - distro: debian
+            image: debian:stable
+            prepare: apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git ca-certificates
+          - distro: fedora
+            image: fedora:latest
+            prepare: dnf install -y -q git
+          - distro: archlinux
+            image: archlinux:latest
+            prepare: pacman -Syu --noconfirm --needed git
+          # musl: lua-language-server comes from apk instead of Mason.
+          - distro: alpine
+            image: alpine:latest
+            prepare: apk add git bash
+    container:
+      image: ${{ matrix.image }}
+    env:
+      CI: "true"
+    steps:
+      # What a new user starts with: git (and bash on Alpine) to clone CodeArt.
+      - name: Prerequisites (git)
+        shell: sh
+        run: ${{ matrix.prepare }}
+
+      - uses: actions/checkout@v7
+        with:
+          path: src
+
+      - name: Fresh install
+        run: bash src/scripts/ci/fresh_install.sh "$GITHUB_WORKSPACE/src"
+
+  macos:
+    name: macos
+    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: src
+
+      - name: Fresh install (installer/linux-mac.sh uses Homebrew)
+        run: bash src/scripts/ci/fresh_install.sh "$GITHUB_WORKSPACE/src"
+
+  windows:
+    name: windows
+    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: src
+
+      - name: installer/windows.ps1 (Chocolatey)
+        shell: pwsh
+        run: |
+          powershell.exe -ExecutionPolicy Bypass -File src\installer\windows.ps1
+          # Chocolatey updates the machine PATH; later steps only see it
+          # through GITHUB_PATH.
+          $paths = [Environment]::GetEnvironmentVariable("Path", "Machine").Split(";") +
+                   [Environment]::GetEnvironmentVariable("Path", "User").Split(";")
+          $paths | Where-Object { $_ } | Select-Object -Unique | Add-Content -Path $env:GITHUB_PATH
+
+      - name: Fresh install
+        shell: bash
+        run: |
+          CODEART_RUN_INSTALLER=0 \
+          CODEART_CONFIG_DIR="$(cygpath -m "$LOCALAPPDATA")/nvim" \
+            bash src/scripts/ci/fresh_install.sh "$(cygpath -m "$GITHUB_WORKSPACE")/src"
