@@ -2,11 +2,27 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Language packs:** `languages = { "python", "web", "lua" }` in `codeart_settings.lua` sets up everything a language needs: language servers, formatters (conform.nvim), linters (nvim-lint), treesitter parsers and a debugger. Missing tools install with Mason in the background after startup (only with a UI; `config.language_packs.auto_install = false` turns that off). 13 built-in packs: `lua`, `python`, `web` (JavaScript, TypeScript, HTML, CSS, JSON), `go`, `rust`, `cpp` (C and C++), `java`, `csharp`, `bash`, `markdown`, `yaml`, `toml` and `docker`. Tools that need a toolchain (npm, go, cargo, java, dotnet, python) are skipped with one notice when it is missing. Aliases such as `"c"`, `"typescript"` or `"sh"` work; unknown names get one warning with a suggestion. See [Language packs](docs/language-packs.md).
+- **Default pack:** `languages` defaults to `{ "lua" }` (lua-language-server, stylua and the Lua parsers; no Node.js or Python needed). stylua only formats in projects with a `stylua.toml`, so other Lua files keep their style. `languages = {}` keeps the 2.3 behaviour.
+- **Your own packs:** `<config>/languages/<name>.lua` (git-ignored) adds a pack or replaces a built-in one. Every pack is validated at startup; a broken one is skipped (or the built-in pack is used) with one warning listing the problems.
+- **`:CodeArtLanguages`** shows each active pack's tools and parsers; `:CodeArtLanguages install` installs what is missing. `:checkhealth codeart` has a "Language packs" section.
+- **Debugging per language:** the packs set up debugpy, js-debug (Node.js), local-lua-debugger, delve, codelldb (Rust, C/C++), java-debug (through jdtls), bash-debug-adapter and netcoredbg, without replacing configurations you defined. New debug maps: `<F5>` continue, `<F9>` breakpoint, `<F10>`/`<F11>`/`<S-F11>` step over/into/out, `<leader>dbx` clear breakpoints, `<leader>dp` pause and `<leader>de` evaluate. See [Debugging](docs/debugging.md).
+- **CI:** a headless startup smoke test with every language pack on Ubuntu, macOS and Windows (`scripts/ci/smoke.lua`), also run on v0.12.0 and nightly, and settings tests for the packs (52 tests in total).
+
+### Fixed
+
+- **nvim-dap failed to load** ("Failed to run config for nvim-dap") because the breakpoint signs used `vim.api.nvim_sign_define`, which does not exist. Debugging works again.
+- **`<leader>dsi` and `<leader>dsO` were swapped:** `<leader>dsi` is now step into and `<leader>dsO` step out, as labelled.
+
 ### Changed
 
 - **Key descriptions:** which-key labels are clearer and consistent (sentence case). Some groups were renamed: "Plugins", "Colorscheme", "Go to", "Workspace folders", "Lists" and "Breakpoints". The key maps themselves are unchanged.
 
 ### Documentation
+
+- **Language packs and Debugging pages** (English and Persian), a CONTRIBUTING section on adding a pack, and a new README tagline: "A complete Neovim IDE: clone it, pick your languages, start coding."
 
 - **README rewrite:** a shorter README with the demo GIF, a feature table, new screenshots, a fair comparison with LazyVim, AstroNvim, NvChad and kickstart, install and configuration pointers, current startup times, and a Donate section with the wallet addresses from `DONATE.md`.
 - **New screenshots** in `docs/assets/screenshots/`, recorded with `scripts/demo/screenshots.tape` and compressed with `scripts/demo/optimize.sh` (see "Re-recording the demo GIF and screenshots" in the contributing guide). The 2022 screenshots in `utils/media/` (25 files, 5.6 MB) are removed.
