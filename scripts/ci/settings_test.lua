@@ -1,0 +1,770 @@
+-- Headless tests for the settings loader, migration, unknown-key warnings,
+-- :CodeArtConfig, :checkhealth codeart and :CodeArtUpdate.
+--
+-- Run from the repo root after plugins are installed (CI: after `Lazy! sync`):
+--   nvim -l scripts/ci/settings_test.lua
+--
+-- Every case boots CodeArt in a fresh sandbox: a copy of this checkout as
+-- XDG_CONFIG_HOME/<app name> and its own XDG_STATE_HOME/XDG_CACHE_HOME. Plugins
+-- are read from the current data dir (XDG_DATA_HOME and NVIM_APPNAME, as for
+-- the Neovim running this script). Nothing outside the sandbox is written.
+-- Set CODEART_TEST_FILTER to a Lua pattern to run only matching cases.
+
+local uv = vim.uv
+local ROOT = vim.env.CODEART_ROOT or vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h")
+local NVIM = vim.v.progpath
+local FILTER = vim.env.CODEART_TEST_FILTER
+-- Children use the same app name so they find the plugins this Neovim sees.
+local APPNAME = (vim.env.NVIM_APPNAME and vim.env.NVIM_APPNAME ~= "") and vim.env.NVIM_APPNAME or "nvim"
+local TMP = vim.fn.tempname()
+vim.fn.mkdir(TMP, "p")
+vim.opt.rtp:prepend(ROOT)
+
+local passed, failed, skipped = 0, 0, 0
+local failures = {}
+
+-- Files a CodeArt config needs (docs, media and scripts are left out).
+local CONFIG_PATHS = { "init.lua", "lua", "colors", "user_settings.example.lua", "lazy-lock.json", ".gitignore" }
+
+local function read(path)
+  local fd = io.open(path, "rb")
+  if not fd then
+    return nil
+  end
+  local s = fd:read("*a")
+  fd:close()
+  return s
+end
+
+local function write(path, content)
+  vim.fn.mkdir(vim.fs.dirname(path), "p")
+  local fd = assert(io.open(path, "wb"))
+  fd:write(content)
+  fd:close()
+end
+
+local function exists(path)
+  return uv.fs_stat(path) ~= nil
+end
+
+local function sh(cmd, cwd)
+  local res = vim.system(cmd, { cwd = cwd, text = true, env = { GIT_TERMINAL_PROMPT = "0" } }):wait(120000)
+  return res.code, vim.trim(res.stdout or ""), vim.trim(res.stderr or "")
+end
+
+local function git(cwd, ...)
+  local code, out, err =
+    sh(vim.list_extend({ "git", "-c", "user.name=CI", "-c", "user.email=ci@example.com" }, { ... }), cwd)
+  assert(code == 0, "git " .. table.concat({ ... }, " ") .. " failed: " .. err)
+  return out
+end
+
+local function copy_tree(src, dst)
+  for _, rel in ipairs(CONFIG_PATHS) do
+    local from = vim.fs.joinpath(src, rel)
+    local stat = uv.fs_stat(from)
+    if stat and stat.type == "file" then
+      write(vim.fs.joinpath(dst, rel), read(from))
+    elseif stat then
+      for name, kind in vim.fs.dir(from, { depth = 20 }) do
+        if kind == "file" then
+          write(vim.fs.joinpath(dst, rel, name), read(vim.fs.joinpath(from, name)))
+        end
+      end
+    end
+  end
+end
+
+-- Runs inside the child Neovim after startup and writes a JSON snapshot.
+local PROBE_HEAD = [[
+local out = vim.env.CODEART_TEST_OUT
+local R = {}
+local ok, err = pcall(function()
+  vim.wait(200)
+  local uc = require("codeart.user_config")
+  local function rel(p)
+    if p == nil then return "none" end
+    if p == uc.user_file then return "user" end
+    if p == uc.legacy_file then return "legacy" end
+    return p
+  end
+  R.source = rel(uc.source)
+  R.pending = uc.pending_migration
+  R.load_error = uc.load_error
+  R.issues = vim.tbl_map(function(i) return i.message end, uc.issues or {})
+  R.user_file_exists = vim.uv.fs_stat(uc.user_file) ~= nil
+  local v = require("user_settings")
+  R.disable = vim.deepcopy(v.disable_plugins)
+  R.resize = vim.deepcopy(v.config.resize)
+  R.statusline_hide = vim.deepcopy(v.config.statusline_hide)
+  R.has_config_cmd = vim.fn.exists(":CodeArtConfig") == 2
+]]
+local PROBE_TAIL = [[
+  vim.wait(200)
+  R.notes = _G.__codeart_notes
+end)
+R.probe_error = not ok and tostring(err) or nil
+vim.fn.writefile({ vim.json.encode(R) }, out)
+]]
+local HOOK = [[lua _G.__codeart_notes = {}
+vim.notify = function(msg, level) table.insert(_G.__codeart_notes, { msg = tostring(msg), level = level or 2 }) end]]
+
+---Boot CodeArt in `box` and return the probe's snapshot.
+local function boot(box, extra)
+  local outfile = vim.fs.joinpath(box.dir, "out.json")
+  os.remove(outfile)
+  local probe = vim.fs.joinpath(box.dir, "probe.lua")
+  write(probe, PROBE_HEAD .. (extra or "") .. "\n" .. PROBE_TAIL)
+  local res = vim
+    .system({ NVIM, "--headless", "--cmd", HOOK, "-c", "luafile " .. probe, "-c", "qa!" }, {
+      text = true,
+      env = {
+        XDG_CONFIG_HOME = box.xdg_config,
+        XDG_STATE_HOME = vim.fs.joinpath(box.dir, "state"),
+        XDG_CACHE_HOME = vim.fs.joinpath(box.dir, "cache"),
+        NVIM_APPNAME = APPNAME,
+        CODEART_TEST_OUT = outfile,
+      },
+    })
+    :wait(120000)
+  local json = read(outfile)
+  assert(json, "child Neovim wrote no result (exit " .. tostring(res.code) .. "):\n" .. (res.stderr or ""))
+  local r = vim.json.decode(json, { luanil = { object = true, array = true } })
+  assert(not r.probe_error, "probe error: " .. tostring(r.probe_error))
+  return r
+end
+
+local box_id = 0
+---A fresh sandbox with a copy of this checkout as its config.
+local function new_box(opts)
+  opts = opts or {}
+  box_id = box_id + 1
+  local dir = vim.fs.joinpath(TMP, "box" .. box_id)
+  local box = { dir = dir, xdg_config = vim.fs.joinpath(dir, "config") }
+  box.config = vim.fs.joinpath(box.xdg_config, APPNAME)
+  if opts.config_dir then
+    vim.fn.mkdir(box.xdg_config, "p")
+    assert(uv.fs_symlink(opts.config_dir, box.config))
+  else
+    copy_tree(ROOT, box.config)
+  end
+  box.user_file = vim.fs.joinpath(box.config, "codeart_settings.lua")
+  box.legacy_file = vim.fs.joinpath(box.config, "lua", "user_settings.lua")
+  box.example_file = vim.fs.joinpath(box.config, "user_settings.example.lua")
+  box.state = vim.fs.joinpath(dir, "state", APPNAME, "codeart")
+  return box
+end
+
+local function has_note(r, pattern, level)
+  for _, n in ipairs(r.notes or {}) do
+    if n.msg:find(pattern) and (level == nil or n.level == level) then
+      return true
+    end
+  end
+  return false
+end
+
+local function count_notes(r, pattern)
+  local c = 0
+  for _, n in ipairs(r.notes or {}) do
+    if n.msg:find(pattern) then
+      c = c + 1
+    end
+  end
+  return c
+end
+
+local function eq(a, b, what)
+  if not vim.deep_equal(a, b) then
+    error(string.format("%s: expected %s, got %s", what or "value", vim.inspect(b), vim.inspect(a)), 2)
+  end
+end
+
+local function check(cond, what)
+  if not cond then
+    error(what or "assertion failed", 2)
+  end
+end
+
+local function test(name, fn)
+  if FILTER and not name:find(FILTER) then
+    return
+  end
+  local ok, err = xpcall(fn, debug.traceback)
+  if ok then
+    passed = passed + 1
+    print("ok    " .. name)
+  elseif type(err) == "string" and err:find("^SKIP") then
+    skipped = skipped + 1
+    print("skip  " .. name .. " (" .. err:sub(6):gsub("\n.*", "") .. ")")
+  else
+    failed = failed + 1
+    failures[#failures + 1] = name
+    print("FAIL  " .. name .. "\n" .. tostring(err))
+  end
+end
+
+local ERROR, WARN = vim.log.levels.ERROR, vim.log.levels.WARN
+
+-- Edit the shipped legacy file (2.1 user_settings.lua) like a user would.
+local function edit_legacy(path)
+  local s = read(path)
+  local edited = s:gsub("catppuccin = true,", "catppuccin = false,", 1)
+  check(edited ~= s, "could not edit the legacy file")
+  write(path, edited)
+end
+
+------------------------------------------------------------------------------
+-- Settings loader
+------------------------------------------------------------------------------
+
+test("fresh install creates codeart_settings.lua from the example", function()
+  local box = new_box()
+  local r = boot(box)
+  eq(r.source, "user", "source")
+  check(r.user_file_exists, "codeart_settings.lua was not created")
+  eq(read(box.user_file), read(box.example_file), "created file")
+  eq(r.pending, false, "pending")
+  eq(r.issues, {}, "issues")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+  eq(r.disable.catppuccin, true, "default catppuccin")
+  check(r.has_config_cmd, ":CodeArtConfig missing")
+end)
+
+test("the unedited example merges to exactly the defaults", function()
+  local uc = require("codeart.user_config")
+  local merged = uc.merge(dofile(vim.fs.joinpath(ROOT, "user_settings.example.lua")))
+  local defaults = require("codeart.defaults")
+  local function strip(t)
+    if type(t) == "function" then
+      return "<function>"
+    elseif type(t) ~= "table" then
+      return t
+    end
+    local o = {}
+    for k, v in pairs(t) do
+      o[k] = strip(v)
+    end
+    return o
+  end
+  eq(strip(merged), strip(defaults), "merged example")
+  eq(require("codeart.schema").check(dofile(vim.fs.joinpath(ROOT, "user_settings.example.lua"))), {}, "example issues")
+end)
+
+test("partial settings merge over the defaults", function()
+  local box = new_box()
+  local content = "return { disable_plugins = { catppuccin = false }, config = { resize = { step_h = 7 } } }\n"
+  write(box.user_file, content)
+  local r = boot(box)
+  eq(r.disable.catppuccin, false, "catppuccin")
+  eq(r.disable.telescope, false, "telescope default")
+  eq(r.resize, { keys = "ctrl_arrows", step_h = 7, step_v = 1 }, "resize")
+  eq(read(box.user_file), content, "file untouched")
+  eq(r.issues, {}, "issues")
+end)
+
+test("lists in settings replace the default list", function()
+  local box = new_box()
+  write(box.user_file, 'return { config = { statusline_hide = { "foo" } } }\n')
+  local r = boot(box)
+  eq(r.statusline_hide, { "foo" }, "statusline_hide")
+end)
+
+test("a syntax error falls back to the defaults and keeps the file", function()
+  local box = new_box()
+  local content = "local M = {\nreturn M\n"
+  write(box.user_file, content)
+  local r = boot(box)
+  check(has_note(r, "Error in .*codeart_settings%.lua", ERROR), "no error notification")
+  check(r.load_error ~= nil, "load_error not set")
+  eq(r.disable.catppuccin, true, "defaults used")
+  eq(read(box.user_file), content, "broken file was overwritten")
+end)
+
+test("a runtime error falls back to the defaults", function()
+  local box = new_box()
+  write(box.user_file, 'error("boom")\n')
+  local r = boot(box)
+  check(has_note(r, "boom", ERROR), "no error notification")
+  eq(r.disable.catppuccin, true, "defaults used")
+end)
+
+test("a file that returns a non-table falls back to the defaults", function()
+  local box = new_box()
+  write(box.user_file, 'return "oops"\n')
+  local r = boot(box)
+  check(has_note(r, "must return a table", ERROR), "no error notification")
+end)
+
+test("a file that returns nothing uses the defaults without errors", function()
+  local box = new_box()
+  write(box.user_file, "-- empty\n")
+  local r = boot(box)
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+  eq(r.load_error, nil, "load_error")
+  eq(r.disable.catppuccin, true, "defaults used")
+end)
+
+------------------------------------------------------------------------------
+-- Migration from an edited lua/user_settings.lua
+------------------------------------------------------------------------------
+
+test("the shipped lua/user_settings.lua is unchanged (LEGACY_SHA256)", function()
+  local box = new_box()
+  local r = boot(box, 'R.legacy = require("codeart.user_config").legacy_status()')
+  eq(r.legacy, "unchanged", "legacy_status")
+end)
+
+test("CRLF line endings in the legacy file still count as unchanged", function()
+  local box = new_box()
+  write(box.legacy_file, (read(box.legacy_file):gsub("\n", "\r\n")))
+  local r = boot(box, 'R.legacy = require("codeart.user_config").legacy_status()')
+  eq(r.legacy, "unchanged", "legacy_status")
+  eq(r.pending, false, "pending")
+end)
+
+test("an edited legacy file is used until the user answers", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  local r = boot(box)
+  eq(r.source, "legacy", "source")
+  eq(r.pending, true, "pending")
+  eq(r.disable.catppuccin, false, "legacy edit applied")
+  check(not r.user_file_exists, "codeart_settings.lua should not be created yet")
+  eq(r.issues, {}, "old names in the 2.1 file must not be reported as unknown")
+end)
+
+local function prompt_probe(idx)
+  return string.format(
+    [[
+vim.ui.select = function(items, _, cb) cb(items[%s], %s) end
+local answer
+require("codeart.user_config").prompt(function(a) answer = a end)
+R.answer = answer or "dismissed"
+R.after_pending = require("codeart.user_config").pending_migration
+]],
+    tostring(idx),
+    tostring(idx)
+  )
+end
+
+test("migration prompt: yes copies the edits", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  local r = boot(box, prompt_probe(1))
+  eq(r.answer, "yes", "answer")
+  eq(r.after_pending, false, "pending after yes")
+  eq(read(box.user_file), read(box.legacy_file), "codeart_settings.lua content")
+  check(not exists(vim.fs.joinpath(box.state, "settings_migration_declined")), "declined marker set")
+  local r2 = boot(box)
+  eq(r2.source, "user", "source after restart")
+  eq(r2.pending, false, "pending after restart")
+  eq(r2.disable.catppuccin, false, "edit kept after restart")
+end)
+
+test("migration prompt: no starts from the example and is remembered", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  local r = boot(box, prompt_probe(2))
+  eq(r.answer, "no", "answer")
+  eq(read(box.user_file), read(box.example_file), "codeart_settings.lua content")
+  check(exists(vim.fs.joinpath(box.state, "settings_migration_declined")), "declined marker missing")
+  local r2 = boot(box)
+  eq(r2.source, "user", "source after restart")
+  eq(r2.pending, false, "pending after restart")
+  eq(r2.disable.catppuccin, true, "legacy edit no longer used")
+end)
+
+test("migration prompt: dismissing asks again next start", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  local r = boot(box, prompt_probe("nil"))
+  eq(r.answer, "dismissed", "answer")
+  check(not exists(box.user_file), "codeart_settings.lua created on dismiss")
+  local r2 = boot(box)
+  eq(r2.source, "legacy", "source after restart")
+  eq(r2.pending, true, "pending after restart")
+end)
+
+test("a previous no (declined marker) creates the file from the example", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  write(vim.fs.joinpath(box.state, "settings_migration_declined"), "x\n")
+  local r = boot(box)
+  eq(r.source, "user", "source")
+  eq(r.pending, false, "pending")
+  eq(read(box.user_file), read(box.example_file), "created file")
+end)
+
+test(":CodeArtMigrateSettings backs up an existing codeart_settings.lua", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  write(box.user_file, "return { config = { resize = { step_h = 9 } } }\n")
+  local r = boot(box, "vim.cmd('CodeArtMigrateSettings')")
+  local backups = vim.fn.glob(box.user_file .. ".bak-*", false, true)
+  eq(#backups, 1, "backup count")
+  eq(read(backups[1]), "return { config = { resize = { step_h = 9 } } }\n", "backup content")
+  eq(read(box.user_file), read(box.legacy_file), "migrated content")
+  check(has_note(r, "Copied your edits"), "no confirmation")
+end)
+
+test(":CodeArtMigrateSettings with an unchanged legacy file does nothing", function()
+  local box = new_box()
+  local r = boot(box, "R.migrated = require('codeart.user_config').migrate()")
+  eq(r.migrated, false, "migrate()")
+  check(has_note(r, "Nothing to migrate"), "no notice")
+end)
+
+------------------------------------------------------------------------------
+-- Unknown-key warnings
+------------------------------------------------------------------------------
+
+test("unknown keys: one warning with suggestions and 2.0 renames", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    [[return {
+  disable_plugin = {},
+  disable_plugins = { telscope = true, nvim_tree = true, cmp_buffer = true },
+  config = { cmp = {}, resize = { stepH = 2 }, signature_hint = { prefx = ">" }, foo = 1 },
+}
+]]
+  )
+  local r = boot(box)
+  eq(count_notes(r, "unknown setting"), 1, "number of warnings")
+  check(has_note(r, "unknown setting", WARN), "warning level")
+  local all = table.concat(r.issues, "\n")
+  for _, want in ipairs({
+    "`disable_plugin` %(did you mean `disable_plugins`%?%)",
+    "`disable_plugins%.telscope` %(did you mean `disable_plugins%.telescope`%?%)",
+    "`disable_plugins%.nvim_tree` was renamed to `disable_plugins%.neo_tree`",
+    "`disable_plugins%.cmp_buffer` was renamed to `disable_plugins%.blink_cmp`",
+    "`config%.cmp` was renamed to `config%.blink`",
+    "`config%.resize%.stepH` %(did you mean `config%.resize%.step_h`%?%)",
+    "`config%.signature_hint%.prefx` %(did you mean `config%.signature_hint%.prefix`%?%)",
+    "unknown setting `config%.foo`",
+  }) do
+    check(all:find(want), "missing issue: " .. want .. "\ngot:\n" .. all)
+  end
+  eq(#r.issues, 8, "issue count")
+end)
+
+test("unknown keys: free-form tables and old 2.3 names are not reported", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    [[return {
+  extra_which_keys = { { { "<leader>x", ":echo 1<CR>", desc = "x" } } },
+  additional_plugins = { { "Mofiqul/vscode.nvim", colorscheme = "vscode", anything = true } },
+  disable_plugins = { nord = false, truezen = false, neoscroll = true, lsp_signature = false, vim_resize = false },
+  config = {
+    telescope = { defaults = { whatever = 1 }, pickers = {} },
+    blink = { keymap = { preset = "default" } },
+    mason_lspconfig = { automatic_enable = { exclude = { "lua_ls" } } },
+    lualine = { options = { theme = "auto" } },
+    lsp = function() end,
+    user_lualine_style = 2,
+    statusline_hide = { "foo" },
+  },
+}
+]]
+  )
+  local r = boot(box)
+  eq(r.issues, {}, "issues")
+  eq(count_notes(r, "unknown setting"), 0, "warnings")
+end)
+
+test("unknown keys: no warning when the file is fine", function()
+  local box = new_box()
+  local r = boot(box)
+  eq(count_notes(r, "unknown setting"), 0, "warnings")
+end)
+
+------------------------------------------------------------------------------
+-- :CodeArtConfig and :checkhealth codeart
+------------------------------------------------------------------------------
+
+test(":CodeArtConfig creates the file from the example and opens it", function()
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+os.remove(require("codeart.user_config").user_file)
+vim.cmd("CodeArtConfig")
+R.buf = vim.fn.expand("%:t")
+R.ft = vim.bo.filetype
+]]
+  )
+  eq(r.buf, "codeart_settings.lua", "opened buffer")
+  eq(r.ft, "lua", "filetype")
+  eq(read(box.user_file), read(box.example_file), "created file")
+end)
+
+test(":CodeArtConfig opens an existing file without changing it", function()
+  local box = new_box()
+  write(box.user_file, "return {}\n")
+  local r = boot(box, 'vim.cmd("CodeArtConfig"); R.buf = vim.fn.expand("%:t")')
+  eq(r.buf, "codeart_settings.lua", "opened buffer")
+  eq(read(box.user_file), "return {}\n", "file content")
+end)
+
+test(":CodeArtConfig asks about migration first while it is pending", function()
+  local box = new_box()
+  edit_legacy(box.legacy_file)
+  local r = boot(
+    box,
+    [[
+local asked = false
+vim.ui.select = function(items, _, cb) asked = true; cb(items[1], 1) end
+vim.cmd("CodeArtConfig")
+R.asked = asked
+R.buf = vim.fn.expand("%:t")
+]]
+  )
+  check(r.asked, "migration question not asked")
+  eq(r.buf, "codeart_settings.lua", "opened buffer")
+  eq(read(box.user_file), read(box.legacy_file), "legacy edits copied")
+end)
+
+local HEALTH_PROBE = [[
+vim.cmd("checkhealth codeart")
+vim.wait(500)
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]]
+
+test(":checkhealth codeart reports version, settings and tools", function()
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { telscope = true, nord = true } }\n")
+  local r = boot(box, HEALTH_PROBE)
+  local h = r.health
+  for _, want in ipairs({
+    "OK Neovim %d+%.%d+%.%d+ %(CodeArt needs 0%.12%.0 or newer%)",
+    "codeart_settings%.lua exists and loads",
+    "lua/user_settings%.lua is unchanged",
+    "unknown setting `disable_plugins%.telscope` %(did you mean `disable_plugins%.telescope`%?%)",
+    "disable_plugins%.nord → nordic",
+    "git version",
+    "C compiler",
+    "Nerd Font",
+    "Updates %(:CodeArtUpdate%)",
+  }) do
+    check(h:find(want), "missing in health: " .. want .. "\n" .. h)
+  end
+end)
+
+test(":checkhealth codeart reports a broken file and a pending migration", function()
+  local box = new_box()
+  write(box.user_file, "local M = {\n")
+  local r = boot(box, HEALTH_PROBE)
+  check(r.health:find("does not load, so CodeArt uses its defaults"), "broken file not reported\n" .. r.health)
+  local box2 = new_box()
+  edit_legacy(box2.legacy_file)
+  local r2 = boot(box2, HEALTH_PROBE)
+  check(r2.health:find("move to codeart_settings%.lua is pending"), "pending migration not reported\n" .. r2.health)
+end)
+
+------------------------------------------------------------------------------
+-- :CodeArtUpdate
+------------------------------------------------------------------------------
+
+local update = require("codeart.update")
+
+-- remote.git with one commit, a clone of it, and a second working copy that
+-- pushes new commits to the remote.
+local function new_repos()
+  box_id = box_id + 1
+  local dir = vim.fs.joinpath(TMP, "repo" .. box_id)
+  vim.fn.mkdir(dir, "p")
+  git(dir, "init", "-q", "--bare", "-b", "main", "remote.git")
+  git(dir, "clone", "-q", "remote.git", "up")
+  local up = vim.fs.joinpath(dir, "up")
+  write(vim.fs.joinpath(up, "a.txt"), "1\n2\n3\n")
+  write(vim.fs.joinpath(up, "b.txt"), "b\n")
+  git(up, "add", ".")
+  git(up, "commit", "-qm", "one")
+  git(up, "push", "-q", "origin", "HEAD:main")
+  git(dir, "clone", "-q", "remote.git", "local")
+  local repos =
+    { dir = dir, up = up, local_ = vim.fs.joinpath(dir, "local"), backups = vim.fs.joinpath(dir, "backups") }
+  function repos.push_change(file, content)
+    write(vim.fs.joinpath(up, file), content)
+    git(up, "commit", "-qam", "change " .. file)
+    git(up, "push", "-q", "origin", "HEAD:main")
+  end
+  function repos.run()
+    local notes = {}
+    local r = update.run({
+      root = repos.local_,
+      sync = false,
+      backup_dir = repos.backups,
+      notify = function(msg, level)
+        notes[#notes + 1] = { msg = msg, level = level or 2 }
+      end,
+    })
+    r.notes = notes
+    return r
+  end
+  function repos.head(which)
+    return git(which or repos.local_, "rev-parse", "HEAD")
+  end
+  function repos.stashes()
+    local out = git(repos.local_, "stash", "list")
+    return out == "" and 0 or #vim.split(out, "\n")
+  end
+  return repos
+end
+
+test("update: clean tree fast-forwards without a backup", function()
+  local repos = new_repos()
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  local r = repos.run()
+  eq(r.status, "updated", "status")
+  eq(repos.head(), repos.head(repos.up), "HEAD")
+  eq(r.patch, nil, "patch")
+  check(not exists(repos.backups), "backup dir created")
+end)
+
+test("update: local changes are backed up and put back", function()
+  local repos = new_repos()
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
+  local r = repos.run()
+  eq(r.status, "updated", "status")
+  eq(r.restored, true, "restored")
+  eq(repos.head(), repos.head(repos.up), "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+  eq(read(vim.fs.joinpath(repos.local_, "a.txt")), "1\n2\n3\n4\n", "upstream change")
+  check(r.patch and read(r.patch):find("%+b edited"), "patch missing the change")
+  eq(repos.stashes(), 0, "stash left behind")
+  check(r.notes[1].msg:find("put back") and r.notes[1].msg:find(vim.pesc(vim.fn.fnamemodify(r.patch, ":~"))), "message")
+end)
+
+test("update: conflicting changes stay in the stash and the patch", function()
+  local repos = new_repos()
+  repos.push_change("b.txt", "b upstream\n")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b mine\n")
+  local r = repos.run()
+  eq(r.status, "conflict", "status")
+  eq(repos.head(), repos.head(repos.up), "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b upstream\n", "updated file kept")
+  eq(git(repos.local_, "status", "--porcelain", "--untracked-files=no"), "", "tree clean")
+  eq(repos.stashes(), 1, "stash count")
+  eq(git(repos.local_, "rev-parse", "stash@{0}"), r.stash, "stash sha")
+  check(read(r.patch):find("%+b mine"), "patch missing the change")
+  check(r.notes[1].level == WARN and r.notes[1].msg:find("stash apply " .. r.stash:sub(1, 12)), "restore hint")
+  -- The documented restore commands work.
+  sh({ "git", "apply", "--3way", r.patch }, repos.local_)
+  check(read(vim.fs.joinpath(repos.local_, "b.txt")):find("b mine"), "patch did not restore the change")
+end)
+
+test("update: offline stops before touching anything", function()
+  local repos = new_repos()
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
+  git(repos.local_, "remote", "set-url", "origin", vim.fs.joinpath(repos.dir, "missing.git"))
+  local before = repos.head()
+  local r = repos.run()
+  eq(r.status, "error", "status")
+  check(r.reason:find("Could not reach the remote"), "reason: " .. tostring(r.reason))
+  eq(repos.head(), before, "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+  eq(repos.stashes(), 0, "stash")
+  check(not exists(repos.backups), "backup written although nothing changed")
+end)
+
+test("update: local commits stop the update with a hint", function()
+  local repos = new_repos()
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b committed\n")
+  git(repos.local_, "commit", "-qam", "mine")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b dirty\n")
+  local before = repos.head()
+  local r = repos.run()
+  eq(r.status, "error", "status")
+  check(r.notes[1].msg:find("pull %-%-rebase"), "hint")
+  eq(repos.head(), before, "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b dirty\n", "local edit")
+end)
+
+test("update: no upstream branch is reported", function()
+  local repos = new_repos()
+  git(repos.local_, "switch", "-q", "-c", "topic")
+  local r = repos.run()
+  eq(r.status, "error", "status")
+  check(r.reason:find("no upstream"), "reason")
+end)
+
+test("update: already up to date leaves local changes alone", function()
+  local repos = new_repos()
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
+  local r = repos.run()
+  eq(r.status, "up_to_date", "status")
+  eq(repos.stashes(), 0, "stash")
+  check(not exists(repos.backups), "backup written")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+end)
+
+test("update: works when git has no user name or email configured", function()
+  local repos = new_repos()
+  repos.push_change("a.txt", "1\n2\n3\n4\n")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "b edited\n")
+  local empty = vim.fs.joinpath(repos.dir, "empty.gitconfig")
+  write(empty, "")
+  local saved = { vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM, vim.env.EMAIL }
+  vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM, vim.env.EMAIL = empty, "1", nil
+  local ok, r = pcall(repos.run)
+  vim.env.GIT_CONFIG_GLOBAL, vim.env.GIT_CONFIG_NOSYSTEM, vim.env.EMAIL = saved[1], saved[2], saved[3]
+  assert(ok, r)
+  eq(r.status, "updated", "status")
+  eq(r.restored, true, "restored")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "b edited\n", "local edit")
+end)
+
+test("update from 2.1 with an edited lua/user_settings.lua keeps the settings", function()
+  local code = sh({ "git", "rev-parse", "--verify", "-q", "v2.1^{commit}" }, ROOT)
+  if code ~= 0 then
+    if vim.env.CI then
+      error("tag v2.1 is missing (checkout needs fetch-depth: 0)", 0)
+    end
+    error("SKIP tag v2.1 not available", 0)
+  end
+  box_id = box_id + 1
+  local dir = vim.fs.joinpath(TMP, "v21-" .. box_id)
+  vim.fn.mkdir(dir, "p")
+  git(dir, "init", "-q", "--bare", "-b", "main", "remote.git")
+  local remote = vim.fs.joinpath(dir, "remote.git")
+  git(ROOT, "push", "-q", remote, "v2.1^{commit}:refs/heads/main")
+  git(dir, "clone", "-q", "remote.git", "nvim")
+  local clone = vim.fs.joinpath(dir, "nvim")
+  edit_legacy(vim.fs.joinpath(clone, "lua", "user_settings.lua"))
+  git(ROOT, "push", "-q", "--force", remote, "HEAD:refs/heads/main")
+
+  local r =
+    update.run({ root = clone, sync = false, backup_dir = vim.fs.joinpath(dir, "backups"), notify = function() end })
+  eq(r.status, "updated", "status")
+  eq(r.restored, true, "restored")
+  eq(git(clone, "rev-parse", "HEAD"), git(ROOT, "rev-parse", "HEAD"), "HEAD")
+  check(read(vim.fs.joinpath(clone, "lua", "user_settings.lua")):find("catppuccin = false"), "edit lost")
+  check(read(r.patch):find("catppuccin = false"), "patch missing the edit")
+
+  -- Boot the updated clone: the edits are still used and the prompt is pending.
+  local box = new_box({ config_dir = clone })
+  local b = boot(box)
+  eq(b.source, "legacy", "source")
+  eq(b.pending, true, "pending")
+  eq(b.disable.catppuccin, false, "edit applied")
+  eq(b.issues, {}, "issues")
+  local b2 = boot(box, prompt_probe(1))
+  eq(b2.answer, "yes", "answer")
+  check(read(vim.fs.joinpath(clone, "codeart_settings.lua")):find("catppuccin = false"), "migration lost the edit")
+  check(git(clone, "check-ignore", "codeart_settings.lua") ~= "", "codeart_settings.lua not ignored")
+end)
+
+------------------------------------------------------------------------------
+
+vim.fn.delete(TMP, "rf")
+print(string.format("\n%d passed, %d failed, %d skipped", passed, failed, skipped))
+if failed > 0 then
+  print("Failed: " .. table.concat(failures, "; "))
+  os.exit(1)
+end
+os.exit(0)
