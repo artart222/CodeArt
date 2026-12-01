@@ -56,6 +56,32 @@ function M.bin(name)
   return exe ~= "" and exe or nil
 end
 
+local musl
+---True on musl libc systems such as Alpine, where most of Mason's prebuilt
+---binaries (lua-language-server, ...) do not run.
+function M.is_musl()
+  if musl == nil then
+    musl = not is_win and #vim.fn.glob("/lib/ld-musl-*.so.1", true, true) > 0
+  end
+  return musl
+end
+
+---On musl systems, a tool installed with the system package manager (on PATH,
+---outside Mason) counts as installed, so Mason does not try its glibc build.
+---Returns its path, or nil.
+---@param name string Mason package name (the executable for most tools)
+---@return string?
+function M.system_bin(name)
+  if not M.is_musl() then
+    return nil
+  end
+  local exe = vim.fn.exepath(name)
+  if exe == "" or vim.startswith(exe, M.mason_root()) then
+    return nil
+  end
+  return exe
+end
+
 ---True when one of the programs in `needs` is on PATH (or needs is empty).
 ---@param needs string[]
 function M.needs_ok(needs)
@@ -85,7 +111,7 @@ function M.missing(tools)
   local r = { install = {}, skipped = {}, parsers = {} }
   if not s.disable_plugins.mason then
     for _, e in ipairs(tools.mason) do
-      if not M.package_path(e.name) then
+      if not M.package_path(e.name) and not M.system_bin(e.name) then
         if M.needs_ok(e.needs) then
           r.install[#r.install + 1] = e.name
         else
@@ -270,6 +296,8 @@ function M.status_lines()
       local e = languages.mason_entry(entry)
       if M.package_path(e.name) then
         parts[#parts + 1] = "✓ " .. e.name
+      elseif M.system_bin(e.name) then
+        parts[#parts + 1] = "✓ " .. e.name .. " (system)"
       elseif M.needs_ok(e.needs) then
         parts[#parts + 1] = "✗ " .. e.name
         missing_any = true

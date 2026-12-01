@@ -942,6 +942,29 @@ test("languages: aliases, duplicates and unknown names", function()
   check(w[1]:find("3"), "non-string entry: " .. w[1])
 end)
 
+test("languages: on musl (Alpine) a system tool counts as installed, elsewhere Mason's is used", function()
+  local install = require("codeart.languages.install")
+  local orig = install.is_musl
+  local ok, err = pcall(function()
+    local tools = { mason = { { name = "sh" } }, treesitter = {} }
+    install.is_musl = function()
+      return false
+    end
+    eq(install.system_bin("sh"), nil, "system_bin on glibc")
+    eq(install.missing(tools).install, { "sh" }, "missing on glibc")
+    install.is_musl = function()
+      return true
+    end
+    check(install.system_bin("sh"), "system_bin finds sh on musl")
+    eq(install.missing(tools).install, {}, "missing on musl")
+    eq(install.system_bin("codeart-no-such-tool"), nil, "a tool that is not on PATH")
+  end)
+  install.is_musl = orig
+  if not ok then
+    error(err, 0)
+  end
+end)
+
 test("languages: {} turns every pack off", function()
   local box = new_box()
   write(box.user_file, "return { languages = {} }\n")
