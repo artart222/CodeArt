@@ -2,8 +2,8 @@ name: Neovim checks
 
 # Reusable: boots CodeArt from this checkout in an XDG sandbox on one Neovim
 # version, syncs plugins, checks the settings loader, runs
-# scripts/ci/settings_test.lua (settings, migration, health, update) and opens
-# a file.
+# scripts/ci/settings_test.lua (settings, migration, health, update), checks
+# that docs/keymaps.md matches the key maps, and opens a file.
 # Called by ci.yml (pinned minimum + stable) and nightly.yml (nightly).
 
 on:
@@ -83,6 +83,13 @@ jobs:
       - name: Settings, migration and update tests
         run: nvim -l scripts/ci/settings_test.lua
         timeout-minutes: 10
+
+      - name: Key map page is up to date
+        # Regenerates the leader tables in docs/keymaps.md from the real maps;
+        # fails with a diff if someone changed a map without running
+        # `nvim -l scripts/gen_keymaps.lua`.
+        run: nvim -l scripts/gen_keymaps.lua --check
+        timeout-minutes: 5
 
       - name: Smoke open a file
         run: |

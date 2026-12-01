@@ -53,9 +53,12 @@ export NVIM_APPNAME=codeart-dev
 nvim --headless -c "Lazy! sync" -c qa                     # plugins install without errors
 nvim --headless README.md -c "lua vim.wait(3000)" -c qa   # startup and opening a file work
 nvim -l scripts/ci/settings_test.lua                      # settings, migration, health and update tests
+nvim -l scripts/gen_keymaps.lua --check                  # docs/keymaps.md matches the key maps
 ```
 
 `scripts/ci/settings_test.lua` boots CodeArt in throwaway sandboxes (it never touches your own config or state), so it is safe to run anywhere. Set `CODEART_TEST_FILTER` to a Lua pattern to run only some cases, for example `CODEART_TEST_FILTER=update`. Add a case there when you change settings loading, migration, `:checkhealth codeart` or `:CodeArtUpdate`.
+
+If you add, remove or rename a leader map, run `nvim -l scripts/gen_keymaps.lua` to update the tables in `docs/keymaps.md`.
 
 Then open Neovim normally and check the feature you changed, plus `:checkhealth` for related plugins. If your change touches settings loading, also test a fresh start with `codeart_settings.lua` deleted.
 
