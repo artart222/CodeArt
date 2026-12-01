@@ -63,7 +63,7 @@ Any other value, or `"snacks"` with `disable_plugins.snacks = true`, shows a war
 
 ### Conform (format)
 
-Shipped example enables format-on-save with LSP fallback. Formatters stay opt-in:
+The defaults enable format-on-save with LSP fallback. Formatters stay opt-in:
 
 ```lua
 M.config.conform = {
@@ -103,7 +103,7 @@ M.config.treesitter = {
 }
 ```
 
-Or use `:TSInstall <language>` — see [LSP and Treesitter](lsp-treesitter.md).
+Or use `:TSInstall <language>` — see [LSP, formatting and Treesitter](lsp-treesitter.md).
 
 ### LSP
 

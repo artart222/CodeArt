@@ -12,7 +12,7 @@ Set your terminal's font to a [Nerd Font](https://www.nerdfonts.com/). The insta
 
 ## Treesitter: parser installs fail, or a startup warning about `tree-sitter`
 
-nvim-treesitter's `main` branch builds parsers with the **`tree-sitter` CLI ≥ 0.26.1**. Install `tree-sitter-cli` with your OS package manager or cargo (not the npm package), then run `:TSUpdate`. Fresh installs have no parsers until you run `:TSInstall <language>` or set `config.treesitter.ensure_installed`. See [LSP and Treesitter](lsp-treesitter.md).
+nvim-treesitter's `main` branch builds parsers with the **`tree-sitter` CLI ≥ 0.26.1**. Install `tree-sitter-cli` with your OS package manager or cargo (not the npm package), then run `:TSUpdate`. Fresh installs have no parsers until you run `:TSInstall <language>` or set `config.treesitter.ensure_installed`. See [LSP, formatting and Treesitter](lsp-treesitter.md).
 
 ## No completion or diagnostics in a file
 

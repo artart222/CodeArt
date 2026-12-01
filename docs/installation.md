@@ -36,7 +36,7 @@ powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\
 2. Run `:Lazy sync`
 3. Restart Neovim
 4. Run `:checkhealth codeart` to see if any external tool is missing
-5. Install language tools as needed — see [LSP and Treesitter](lsp-treesitter.md)
+5. Install language tools as needed — see [LSP, formatting and Treesitter](lsp-treesitter.md)
 
 If icons look wrong, set your terminal font to a Nerd Font (e.g. JetBrains Mono Nerd Font).
 
