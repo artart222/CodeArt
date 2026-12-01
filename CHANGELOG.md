@@ -20,6 +20,7 @@
 ### Added
 
 - `config.statusline_hide` and `config.cursorline_hide`: the filetypes whose windows hide the global statusline and the cursorline are now settings (`lua/codeart/defaults.lua`), so you can replace the lists from `codeart_settings.lua`. The defaults now also cover the dashboard statusline, neo-tree popups, and the cursorline in toggleterm and the DAP REPL/console.
+- `:CodeArtTransparent` also clears the background of float borders and titles, window separators, the tabline and winbar, the fold and sign columns (git and diagnostic signs), Telescope, neo-tree floats, which-key, lazy.nvim, Mason, trouble and lspsaga windows. Foreground colors are kept, groups the colorscheme doesn't define are skipped, and the statusline is left to lualine.
 
 ### Documentation
 

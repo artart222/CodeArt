@@ -47,8 +47,67 @@ vim.api.nvim_create_autocmd({ "ColorScheme", "VimEnter" }, {
   end,
 })
 
+-- Groups whose background is cleared (foreground and styles are kept) by
+-- :CodeArtTransparent. Groups that the current colorscheme or a loaded plugin
+-- has not defined are skipped, so plugins can still set their own defaults.
+-- StatusLine is left alone: lualine draws the statusline with its own groups,
+-- and clearing both StatusLine and StatusLineNC would make them identical,
+-- which Neovim marks with fill characters (see :h fillchars).
+M.transparent_groups = {
+  -- Editor chrome.
+  "NormalNC",
+  "FloatBorder",
+  "FloatTitle",
+  "FloatFooter",
+  "WinSeparator",
+  "VertSplit",
+  "TabLine",
+  "TabLineFill",
+  "WinBar",
+  "WinBarNC",
+  "FoldColumn",
+  "CursorLineSign",
+  "CursorLineFold",
+  "MsgArea",
+  -- Sign column: git and diagnostic signs.
+  "GitSignsAdd",
+  "GitSignsChange",
+  "GitSignsDelete",
+  "DiagnosticSignError",
+  "DiagnosticSignWarn",
+  "DiagnosticSignInfo",
+  "DiagnosticSignHint",
+  -- neo-tree.
+  "NeoTreeWinSeparator",
+  "NeoTreeFloatNormal",
+  "NeoTreeFloatBorder",
+  "NeoTreeVertSplit",
+  -- Telescope.
+  "TelescopeNormal",
+  "TelescopeBorder",
+  "TelescopePromptNormal",
+  "TelescopePromptBorder",
+  "TelescopeResultsNormal",
+  "TelescopeResultsBorder",
+  "TelescopePreviewNormal",
+  "TelescopePreviewBorder",
+  -- Other plugin windows.
+  "WhichKeyNormal",
+  "WhichKeyBorder",
+  "LazyNormal",
+  "MasonNormal",
+  "TroubleNormal",
+  "TroubleNormalNC",
+  "SagaNormal",
+  "SagaBorder",
+}
+
+local function hl_defined(group)
+  local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = group, link = false })
+  return ok and type(hl) == "table" and next(hl) ~= nil
+end
+
 -- Removing background and/or foreground from some highlight groups.
--- TODO: Add new highlight groups to improve this function.
 function M.make_codeart_transparent()
   highlight("Normal", { bg = "NONE", fg = "NONE", ctermbg = "NONE", ctermfg = "NONE" })
   highlight("NormalNc", { bg = "NONE", fg = "NONE", ctermbg = "NONE", ctermfg = "NONE" })
@@ -126,6 +185,12 @@ function M.make_codeart_transparent()
 
   highlight("WhichKeyFloat", { bg = "NONE", ctermbg = "NONE" })
   highlight("WhichKey", { bg = "NONE", ctermbg = "NONE" })
+
+  for _, group in ipairs(M.transparent_groups) do
+    if hl_defined(group) then
+      highlight(group, { bg = "NONE", ctermbg = "NONE" })
+    end
+  end
 end
 
 return M
