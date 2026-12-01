@@ -81,3 +81,46 @@ jobs:
           cd "$SMOKE_DIR"
           nvim --headless --cmd "luafile scripts/ci/smoke.lua"
         timeout-minutes: 5
+
+  startup-budget:
+    # Median of 20 headless `nvim --startuptime` runs for the dashboard and
+    # for opening a Lua file, with the default settings and plugins installed
+    # (scripts/ci/startup_budget.lua). Fails when a median is over its budget
+    # or more plugins load at startup than allowed; the table goes to the job
+    # summary. Budgets: docs/contributing.md#startup-budget.
+    name: startup budget
+    runs-on: ubuntu-latest
+    env:
+      STARTUP_RUNS: "20"
+      STARTUP_BUDGET_DASHBOARD_MS: "100"
+      STARTUP_BUDGET_FILE_MS: "350"
+      STARTUP_MAX_PLUGINS_DASHBOARD: "6"
+      STARTUP_MAX_PLUGINS_FILE: "25"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Sandbox config with the default settings
+        run: |
+          base="$PWD/.ci-xdg"
+          mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
+          ln -s "$PWD" "$base/config/nvim"
+          cp user_settings.example.lua codeart_settings.lua
+          {
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+          } >> "$GITHUB_ENV"
+
+      - name: Install plugins
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: Startup time within budget
+        run: nvim -l scripts/ci/startup_budget.lua
+        timeout-minutes: 10
