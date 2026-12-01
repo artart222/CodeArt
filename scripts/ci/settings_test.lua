@@ -481,6 +481,125 @@ test("unknown keys: no warning when the file is fine", function()
 end)
 
 ------------------------------------------------------------------------------
+-- config.picker
+------------------------------------------------------------------------------
+
+local PICKER_PROBE = [[
+local picker = require("codeart.picker")
+local lazy_plugins = require("lazy.core.config").plugins
+R.backend = picker.backend()
+R.available = picker.available()
+R.telescope_spec = lazy_plugins["telescope.nvim"] ~= nil
+R.telescope_cmd = vim.fn.exists(":Telescope") == 2
+R.actions = {}
+for name, spec in pairs(picker.actions) do
+  local a = { rhs_type = type(picker.rhs(name)), dash_type = type(picker.dashboard_action(name)) }
+  if R.backend == "telescope" then
+    a.rhs = picker.rhs(name)
+  else
+    -- Record which snacks pickers the action calls, then check they exist.
+    local called = {}
+    local proxy = { picker = setmetatable({}, { __index = function(_, k)
+      return function() called[#called + 1] = k end
+    end }) }
+    pcall(spec.snacks, proxy)
+    a.called = called
+    a.callable = #called > 0
+    for _, k in ipairs(called) do
+      a.callable = a.callable and vim.is_callable(require("snacks").picker[k])
+    end
+  end
+  R.actions[name] = a
+end
+R.telescope_loaded = package.loaded["telescope"] ~= nil
+R.snacks_picker_enabled = package.loaded["snacks"] ~= nil and require("snacks").config.picker ~= nil
+  and require("snacks").config.picker.enabled == true
+]]
+
+local PICKER_ACTIONS = {
+  "buffers",
+  "colorscheme",
+  "colorscheme_preview",
+  "diagnostics",
+  "find_directories",
+  "find_files",
+  "git_bcommits",
+  "git_branches",
+  "git_commits",
+  "git_status",
+  "help_tags",
+  "live_grep",
+  "marks",
+  "oldfiles",
+}
+
+test("picker: telescope by default, same :Telescope commands as before", function()
+  local box = new_box()
+  local r = boot(box, PICKER_PROBE)
+  eq(r.backend, "telescope", "backend")
+  check(r.available, "telescope not available")
+  check(r.telescope_spec and r.telescope_cmd, "telescope not set up")
+  eq(#vim.tbl_keys(r.actions), #PICKER_ACTIONS, "action count")
+  local expected = {
+    find_files = ":Telescope find_files<CR>",
+    find_directories = ":Telescope find_directories<CR>",
+    oldfiles = ":Telescope oldfiles<CR>",
+    live_grep = ":Telescope live_grep<CR>",
+    marks = ":Telescope marks<CR>",
+    buffers = ":Telescope buffers<CR>",
+    help_tags = ":Telescope help_tags<CR>",
+    git_bcommits = ":Telescope git_bcommits<CR>",
+    git_branches = ":Telescope git_branches<CR>",
+    git_commits = ":Telescope git_commits<CR>",
+    git_status = ":Telescope git_status<CR>",
+    colorscheme = ":Telescope colorscheme<CR>",
+    colorscheme_preview = ":Telescope colorscheme enable_preview=true<CR>",
+    diagnostics = ":Telescope diagnostics<CR>",
+  }
+  for _, name in ipairs(PICKER_ACTIONS) do
+    eq(r.actions[name].rhs, expected[name], name)
+    eq(r.actions[name].dash_type, "string", name .. " dashboard action")
+  end
+end)
+
+test("picker: snacks resolves every action and does not load Telescope", function()
+  local box = new_box()
+  write(box.user_file, 'return { config = { picker = "snacks" } }\n')
+  local r = boot(box, PICKER_PROBE)
+  eq(r.backend, "snacks", "backend")
+  check(r.available, "snacks not available")
+  check(not r.telescope_spec, "telescope.nvim is still in the Lazy spec")
+  check(not r.telescope_cmd, ":Telescope exists")
+  check(not r.telescope_loaded, "telescope was loaded")
+  check(r.snacks_picker_enabled, "snacks picker not enabled")
+  for _, name in ipairs(PICKER_ACTIONS) do
+    local a = r.actions[name]
+    eq(a.rhs_type, "function", name .. " rhs")
+    eq(a.dash_type, "function", name .. " dashboard action")
+    check(a.callable, name .. " does not call an existing snacks picker: " .. vim.inspect(a.called))
+  end
+  eq(r.issues, {}, "issues")
+end)
+
+test("picker: an unknown value warns and falls back to telescope", function()
+  local box = new_box()
+  write(box.user_file, 'return { config = { picker = "fzf" } }\n')
+  local r = boot(box, PICKER_PROBE)
+  eq(r.backend, "telescope", "backend")
+  check(r.telescope_spec, "telescope not set up")
+  eq(count_notes(r, "is not a picker CodeArt supports"), 1, "warnings")
+  check(has_note(r, "is not a picker", WARN), "warning level")
+end)
+
+test("picker: snacks with snacks.nvim disabled falls back to telescope", function()
+  local box = new_box()
+  write(box.user_file, 'return { disable_plugins = { snacks = true }, config = { picker = "snacks" } }\n')
+  local r = boot(box, PICKER_PROBE)
+  eq(r.backend, "telescope", "backend")
+  check(has_note(r, "needs snacks%.nvim", WARN), "no warning")
+end)
+
+------------------------------------------------------------------------------
 -- :CodeArtConfig and :checkhealth codeart
 ------------------------------------------------------------------------------
 
@@ -547,6 +666,7 @@ test(":checkhealth codeart reports version, settings and tools", function()
     "C compiler",
     "Nerd Font",
     "Updates %(:CodeArtUpdate%)",
+    'Picker: "telescope" %(telescope%.nvim%)',
   }) do
     check(h:find(want), "missing in health: " .. want .. "\n" .. h)
   end
