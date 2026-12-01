@@ -41,6 +41,19 @@
   <a href="#donate">Donate</a>
 </p>
 
+## Quick start
+
+You need Neovim 0.12+ and git (the [installers](#install) set up everything else).
+
+1. **Clone** CodeArt as your Neovim config (back up `~/.config/nvim` first):
+
+   ```bash
+   git clone https://github.com/artart222/CodeArt ~/.config/nvim
+   ```
+
+2. **Run the setup wizard.** Open `nvim`, wait for the plugins to install, then run `:CodeArtSetup`. Pick your languages, a theme (previewed live as you move through the list), the picker, the file tree and optional plugins. It shows the resulting `codeart_settings.lua` and writes it only when you confirm. Restart Neovim.
+3. **Start coding.** Open a project; language servers, formatters and parsers for the languages you picked install on their own. `:checkhealth codeart` tells you if a program is missing and how to install it on your system, and `:CodeArtUpdate` keeps everything up to date.
+
 ## Why CodeArt?
 
 - **Works out of the box.** LSP, completion, formatting, linting, treesitter, debugging, git, a file tree, a fuzzy finder, a terminal and themes are set up and lazy-loaded. Installers for Linux, macOS and Windows install Neovim's helpers (ripgrep, fd, a Nerd Font, ...) where they can.
@@ -87,7 +100,7 @@ All of these are good choices; they suit different people.
 
 | | Model | What you edit | Updates |
 | --- | --- | --- | --- |
-| **CodeArt** | A complete config you clone into `~/.config/nvim` | One settings file, `codeart_settings.lua` (plus your own plugin specs in `additional_plugins`) | `:CodeArtUpdate` (git fast-forward, then `:Lazy sync`) |
+| **CodeArt** | A complete config you clone into `~/.config/nvim` | One settings file, `codeart_settings.lua` (plus your own plugin specs in `additional_plugins`) | `:CodeArtUpdate` (git fast-forward, then the pinned plugin versions, Mason tools and parsers) |
 | [LazyVim](https://github.com/LazyVim/LazyVim) | A plugin imported by a starter config | Your own `lua/config/` and `lua/plugins/` files; language packs through `:LazyExtras` | `:Lazy update` |
 | [AstroNvim](https://github.com/AstroNvim/AstroNvim) | A plugin imported by a template config, with versioned releases | Plugin specs in your config; community bundles from AstroCommunity | `:Lazy update`, within the pinned major version |
 | [NvChad](https://github.com/NvChad/NvChad) | A plugin imported by a starter config, with its own UI and theme engine (base46) | `chadrc.lua` and your own plugin specs | `:Lazy update` |
@@ -114,11 +127,11 @@ git clone https://github.com/artart222/CodeArt $HOME\AppData\Local\nvim
 powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\windows.ps1
 ```
 
-Then open Neovim, run `:Lazy sync`, restart, and run `:checkhealth codeart`. Debian and Ubuntu often ship an older Neovim; see [Installation](https://artart222.github.io/CodeArt/installation/) for that and other details. To update later, run `:CodeArtUpdate` ([Update](https://artart222.github.io/CodeArt/update/)). Coming from 2.1 or older? Read [Migrating](https://artart222.github.io/CodeArt/migration/).
+Then open Neovim, run `:Lazy sync`, restart, run `:CodeArtSetup` to pick your languages, theme and plugins, and run `:checkhealth codeart`. Debian and Ubuntu often ship an older Neovim; see [Installation](https://artart222.github.io/CodeArt/installation/) for that and other details. To update later, run `:CodeArtUpdate` (`:CodeArtUpdate check` only shows what would change; see [Update](https://artart222.github.io/CodeArt/update/)). Coming from 2.4 or older and calling CodeArt modules such as `require("utils")` in your settings? Read [Migrating](https://artart222.github.io/CodeArt/migration/): they moved under `codeart.` in 2.5.
 
 ## Configure
 
-`:CodeArtConfig` opens `codeart_settings.lua` (next to `init.lua`). It only needs what you change:
+`:CodeArtSetup` writes the common choices for you ([Setup wizard](https://artart222.github.io/CodeArt/setup/)); `:CodeArtConfig` opens `codeart_settings.lua` (next to `init.lua`) to edit it yourself. It only needs what you change:
 
 ```lua
 local M = {}
@@ -131,9 +144,7 @@ M.disable_plugins = {
 
 M.config = {
   picker = "snacks", -- or "telescope" (the default)
-  other_configs = function()
-    vim.cmd("colorscheme tokyonight")
-  end,
+  colorscheme = "tokyonight",
 }
 
 return M
