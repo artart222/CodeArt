@@ -37,6 +37,6 @@ See [Installation](installation.md) for the requirements and the full install.
 - [Plugins](plugins.md): what is included and the flag that turns each one off
 - [Migrating to 2.2 / 2.3](migration.md): renamed settings and replaced plugins
 - [Troubleshooting and FAQ](troubleshooting.md)
-- [Contributing and support](contributing.md)
+- [Contributing and donating](contributing.md)
 
 CodeArt requires **Neovim 0.12+**. It is released under the [GPL-3.0 license](https://github.com/artart222/CodeArt/blob/main/LICENSE).

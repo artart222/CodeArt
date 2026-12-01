@@ -229,4 +229,4 @@ Bug reports, ideas, and pull requests are welcome. Please read [CONTRIBUTING.md]
 
 ## :heart: Support
 
-If CodeArt is useful to you, you can support its development with a crypto donation (USDT on TRC20, BTC, or ETH). GitHub Sponsors is not available to developers in Iran, so the addresses are listed in [SUPPORT.md](SUPPORT.md). Starring the repo and sharing it helps a lot too.
+If CodeArt is useful to you, you can support its development with a crypto donation (USDT on TRC20, BTC, or ETH). GitHub Sponsors is not available to developers in Iran, so the addresses are listed in [DONATE.md](DONATE.md). Starring the repo and sharing it helps a lot too.

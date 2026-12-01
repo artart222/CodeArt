@@ -1,4 +1,4 @@
 # Shows the "Sponsor" button on the repository page.
 # GitHub Sponsors does not pay out to residents of Iran, so the button links to
-# SUPPORT.md, which lists crypto donation addresses.
-custom: ["https://github.com/artart222/CodeArt/blob/main/SUPPORT.md"]
+# DONATE.md, which lists crypto donation addresses.
+custom: ["https://github.com/artart222/CodeArt/blob/main/DONATE.md"]

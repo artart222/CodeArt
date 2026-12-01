@@ -37,7 +37,7 @@
 - **`:CodeArtMigrateSettings`** copies edits from `lua/user_settings.lua` into `codeart_settings.lua` at any time (backs up an existing file first).
 - **GitHub issue forms** (bug report, feature request) and a **pull request template**.
 - **`CONTRIBUTING.md`**: development setup, StyLua, how to test, and Conventional Commits.
-- **`SUPPORT.md`** and **`.github/FUNDING.yml`**: the Sponsor button links to crypto donation addresses (USDT on TRC20, BTC, ETH), since GitHub Sponsors is not available in Iran. `CODEOWNERS` protects these files.
+- **`DONATE.md`** and **`.github/FUNDING.yml`**: the Sponsor button links to crypto donation addresses (USDT on TRC20, BTC, ETH), since GitHub Sponsors is not available in Iran. `CODEOWNERS` protects these files.
 - **CI** also runs on the latest **stable** Neovim, next to the pinned minimum v0.12.0.
 
 ### Fixed
