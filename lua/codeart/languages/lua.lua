@@ -1,6 +1,6 @@
 -- Lua: lua-language-server, stylua (only in projects with a stylua.toml or
 -- .stylua.toml, so files elsewhere keep their style) and local-lua-debugger
--- for debugging Lua scripts (needs Node.js and a lua or luajit on PATH).
+-- for debugging Lua scripts (needs Node.js, and luajit or lua 5.1-5.4 on PATH).
 -- The default pack: it is what `languages` uses when you do not set it.
 
 return {
@@ -43,7 +43,8 @@ return {
           name = "Launch file (Lua)",
           cwd = "${workspaceFolder}",
           program = {
-            lua = vim.fn.executable("lua") == 1 and "lua" or "luajit",
+            -- LuaJIT first: the debugger does not run on Lua 5.5 yet.
+            lua = vim.fn.executable("luajit") == 1 and "luajit" or "lua",
             file = "${file}",
           },
           args = {},

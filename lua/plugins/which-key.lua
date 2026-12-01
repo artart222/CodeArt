@@ -270,11 +270,13 @@ end
 
 which_key.add(lsp_maps)
 
-if is_plugin_installed("nvim-dap") or is_plugin_installed("nvim-dap-ui") then
+local has_dap = is_plugin_installed("nvim-dap") and not disable_plugins.nvim_dap
+local has_dapui = is_plugin_installed("nvim-dap-ui") and not disable_plugins.nvim_dap_ui
+if has_dap or has_dapui then
   local debug_maps = {
     { "<leader>d", group = "Debugging" },
   }
-  if is_plugin_installed("nvim-dap") then
+  if has_dap then
     table.insert(debug_maps, { "<leader>dc", ':lua require("dap").continue()<CR>', desc = "Continue" })
     table.insert(debug_maps, { "<leader>dd", ':lua require("dap").repl.open()<CR>', desc = "Open the debug console" })
     table.insert(
@@ -298,14 +300,32 @@ if is_plugin_installed("nvim-dap") or is_plugin_installed("nvim-dap-ui") then
       { "<leader>dbt", ':lua require("dap").toggle_breakpoint()<CR>', desc = "Toggle breakpoint" }
     )
     table.insert(debug_maps, { "<leader>ds", group = "Step" })
-    table.insert(debug_maps, { "<leader>dsO", ':lua require("dap").step_into()<CR>', desc = "Step into" })
+    table.insert(
+      debug_maps,
+      { "<leader>dbx", ':lua require("dap").clear_breakpoints()<CR>', desc = "Clear all breakpoints" }
+    )
+    table.insert(debug_maps, { "<leader>dp", ':lua require("dap").pause()<CR>', desc = "Pause" })
+    table.insert(debug_maps, { "<leader>ds", group = "Step" })
+    table.insert(debug_maps, { "<leader>dsi", ':lua require("dap").step_into()<CR>', desc = "Step into" })
     table.insert(debug_maps, { "<leader>dsb", ':lua require("dap").step_back()<CR>', desc = "Step back" })
     table.insert(debug_maps, { "<leader>dsc", ':lua require("dap").run_to_cursor()<CR>', desc = "Run to cursor" })
-    table.insert(debug_maps, { "<leader>dsi", ':lua require("dap").step_out()<CR>', desc = "Step out" })
+    table.insert(debug_maps, { "<leader>dsO", ':lua require("dap").step_out()<CR>', desc = "Step out" })
     table.insert(debug_maps, { "<leader>dso", ':lua require("dap").step_over()<CR>', desc = "Step over" })
+    -- The usual IDE function keys.
+    table.insert(debug_maps, { "<F5>", '<Cmd>lua require("dap").continue()<CR>', desc = "Debug: continue" })
+    table.insert(debug_maps, { "<F9>", '<Cmd>lua require("dap").toggle_breakpoint()<CR>', desc = "Debug: breakpoint" })
+    table.insert(debug_maps, { "<F10>", '<Cmd>lua require("dap").step_over()<CR>', desc = "Debug: step over" })
+    table.insert(debug_maps, { "<F11>", '<Cmd>lua require("dap").step_into()<CR>', desc = "Debug: step into" })
+    table.insert(debug_maps, { "<S-F11>", '<Cmd>lua require("dap").step_out()<CR>', desc = "Debug: step out" })
   end
-  if is_plugin_installed("nvim-dap-ui") then
+  if has_dapui then
     table.insert(debug_maps, { "<leader>du", ':lua require("dapui").toggle()<CR>', desc = "Toggle the DAP UI" })
+    table.insert(debug_maps, {
+      "<leader>de",
+      '<Cmd>lua require("dapui").eval()<CR>',
+      desc = "Evaluate expression",
+      mode = { "n", "x" },
+    })
   end
   which_key.add(debug_maps)
 end

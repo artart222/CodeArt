@@ -273,13 +273,15 @@ The Node.js, ncdu, htop, Python, Ranger and LazyGit terminals are only mapped if
 
 <!-- keymaps:<leader>d -->
 
-| Keys | Action |
-|------|--------|
-| `<leader>dc` | Continue |
-| `<leader>dd` | Open the debug console |
-| `<leader>dl` | Run the last configuration |
-| `<leader>dt` | Terminate |
-| `<leader>du` | Toggle the DAP UI |
+| Keys | Mode | Action |
+|------|------|--------|
+| `<leader>dc` | Normal | Continue |
+| `<leader>dd` | Normal | Open the debug console |
+| `<leader>de` | Normal, Visual | Evaluate expression |
+| `<leader>dl` | Normal | Run the last configuration |
+| `<leader>dp` | Normal | Pause |
+| `<leader>dt` | Normal | Terminate |
+| `<leader>du` | Normal | Toggle the DAP UI |
 
 **`<leader>db` Breakpoints**
 
@@ -288,6 +290,7 @@ The Node.js, ncdu, htop, Python, Ranger and LazyGit terminals are only mapped if
 | `<leader>dbc` | Conditional breakpoint |
 | `<leader>dbl` | Log point |
 | `<leader>dbt` | Toggle breakpoint |
+| `<leader>dbx` | Clear all breakpoints |
 
 **`<leader>ds` Step**
 
@@ -295,11 +298,23 @@ The Node.js, ncdu, htop, Python, Ranger and LazyGit terminals are only mapped if
 |------|--------|
 | `<leader>dsb` | Step back |
 | `<leader>dsc` | Run to cursor |
-| `<leader>dsi` | Step out |
+| `<leader>dsi` | Step into |
 | `<leader>dso` | Step over |
-| `<leader>dsO` | Step into |
+| `<leader>dsO` | Step out |
 
 <!-- /keymaps:<leader>d -->
+
+The usual IDE function keys work too:
+
+| Keys | Action |
+|------|--------|
+| `<F5>` | Start or continue debugging |
+| `<F9>` | Toggle breakpoint |
+| `<F10>` | Step over |
+| `<F11>` | Step into |
+| `<S-F11>` | Step out |
+
+Debug adapters come from the [language packs](language-packs.md); see [Debugging](debugging.md).
 
 ## Zen and zoom
 
