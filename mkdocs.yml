@@ -8,11 +8,9 @@ copyright: CodeArt is released under the GPL-3.0 license.
 
 docs_dir: docs
 # docs/README.md describes the docs folder on GitHub; fa/ is the Persian
-# edition (built separately with mkdocs-fa.yml); announcements/ holds drafts
-# that are not part of the site.
+# edition (built separately with mkdocs-fa.yml).
 exclude_docs: |
   README.md
-  announcements/
   fa/
   requirements.txt
 
