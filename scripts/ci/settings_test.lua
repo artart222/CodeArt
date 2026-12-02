@@ -3585,6 +3585,29 @@ test("3.0 removals: affected items, a notice once per version, and health", func
   check(not has_note(r2, "CodeArt 3.0 will remove"), "no notice")
 end)
 
+test("remote: CODEART_REMOTE quits when the last UI leaves", function()
+  local prev = vim.env.CODEART_REMOTE
+  package.loaded["codeart.remote"] = nil
+  vim.env.CODEART_REMOTE = nil
+  local off = require("codeart.remote")
+  check(not off.active(), "inactive without the env")
+  off.setup()
+  check(vim.fn.exists("#codeart_remote") == 0, "no autocmd when off")
+
+  package.loaded["codeart.remote"] = nil
+  vim.env.CODEART_REMOTE = "1"
+  local on = require("codeart.remote")
+  check(on.active(), "active when CODEART_REMOTE=1")
+  on.setup()
+  check(vim.fn.exists("#codeart_remote#UILeave") == 1, "UILeave autocmd")
+
+  package.loaded["codeart.remote"] = nil
+  vim.env.CODEART_REMOTE = "0"
+  check(not require("codeart.remote").active(), "inactive when CODEART_REMOTE=0")
+  vim.env.CODEART_REMOTE = prev
+  package.loaded["codeart.remote"] = nil
+end)
+
 ------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")

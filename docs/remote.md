@@ -1,6 +1,6 @@
 # Remote and containers
 
-CodeArt has no remote-editing plugin. Neovim 0.12 can already run on one machine and show its screen on another, and that is what this page uses. In every setup below, CodeArt, its plugins, the language servers, Mason, formatters, run tasks and git all run **on the remote machine**; your local terminal only draws the screen and sends keys.
+CodeArt has no remote-editing plugin. Neovim 0.12 can already run on one machine and show its screen on another, and that is what this page uses. In every setup below, CodeArt, its plugins, the language servers, Mason, formatters, run tasks and git all run **on the remote machine**; your local terminal only draws the screen and sends keys. When you disconnect, the remote Neovim stops.
 
 ## Install CodeArt on the remote
 
@@ -22,41 +22,50 @@ ssh -t server nvim
 
 This works everywhere, Windows included. If the connection drops, the session is gone (unsaved changes are kept in swap files). Run it inside `tmux` on the server if you want it to survive.
 
-## A server that keeps running
+## Attach over SSH
 
-Neovim 0.12 can run without a screen (`nvim --headless --listen`), and a local Neovim can attach to it (`nvim --remote-ui`), switch to it (`:connect`) and leave it running (`:detach`). Over SSH, forward the server's socket to your machine:
+Neovim 0.12 can run without a screen (`nvim --headless --listen`), and a local Neovim can attach to it (`nvim --remote-ui`) or switch to it (`:connect`). Over SSH, start the server as the command of the SSH session with a tty (`ssh -t`, not `nohup`, so a dropped connection stops it) and forward its socket:
 
 ```bash
-# 1. on the server: start CodeArt in the background, listening on a socket
-ssh server 'mkdir -p -m 700 ~/.cache/nvim && nohup nvim --headless --listen ~/.cache/nvim/codeart.sock >/dev/null 2>&1 &'
+# 1. on the server, as the SSH session's command, with a tty: start CodeArt
+#    listening on a socket. Closing this session (or a dropped connection)
+#    stops the server. Do not use nohup.
+ssh -t server 'mkdir -p -m 700 ~/.cache/nvim && CODEART_REMOTE=1 nvim --headless --listen ~/.cache/nvim/codeart.sock'
 
-# 2. on your machine: forward the socket (the remote path must be absolute)
-ssh -f -N -L /tmp/codeart-server.sock:/home/you/.cache/nvim/codeart.sock server
+# 2. on your machine, after the server is up: forward the socket
+#    (the remote path must be absolute)
+ssh -N -L /tmp/codeart-server.sock:/home/you/.cache/nvim/codeart.sock server
 
 # 3. attach
 nvim --remote-ui --server /tmp/codeart-server.sock
 ```
 
+`CODEART_REMOTE=1` makes the server quit when the last UI disconnects (`:detach`, closing the terminal, or a dropped client). Writable buffers are saved first; unsaved changes that cannot be written are discarded (a dropped SSH session may still leave swap files).
+
 Inside the attached Neovim:
 
 | Command | What it does |
 |---------|--------------|
-| `:detach` | Closes your screen; the server keeps running with your buffers, windows, terminals and running tasks. Run step 3 again to come back, even after the SSH connection dropped (redo step 2 first) |
+| `:qa` | Quits the server and disconnects |
+| `:detach` | Disconnects this screen; because it was the last UI, the server then stops |
 | `:connect /tmp/codeart-server.sock` | From a Neovim you already have open, switch this screen to the server |
 | `:connect! /tmp/codeart-server.sock` | The same, and stop the Neovim you came from if nothing else is attached to it |
-| `:qa` | Quits the server itself |
 
-A small helper for your shell config that does all three steps:
+A small helper for your shell config that starts the server, forwards the socket and attaches; when you quit, the server stops too:
 
 ```bash
 nvim-ssh() {
-  local host=$1 sock="/tmp/nvim-$1.sock" remote_home
+  local host=$1 sock="/tmp/nvim-$1.sock" remote_home remote_sock
   remote_home=$(ssh "$host" 'echo $HOME') || return
-  ssh "$host" 'mkdir -p -m 700 ~/.cache/nvim; [ -S ~/.cache/nvim/codeart.sock ] ||
-    (nohup nvim --headless --listen ~/.cache/nvim/codeart.sock >/dev/null 2>&1 &); sleep 1'
+  remote_sock="$remote_home/.cache/nvim/codeart.sock"
+  ssh "$host" 'mkdir -p -m 700 ~/.cache/nvim' || return
   rm -f "$sock"
-  ssh -f -N -o ExitOnForwardFailure=yes -L "$sock:$remote_home/.cache/nvim/codeart.sock" "$host" &&
-    nvim --remote-ui --server "$sock"
+  ssh -tt "$host" "CODEART_REMOTE=1 nvim --headless --listen '$remote_sock'" &
+  local server_ssh=$!
+  for _ in $(seq 50); do ssh "$host" "test -S '$remote_sock'" && break; sleep 0.1; done
+  ssh -f -N -o ExitOnForwardFailure=yes -L "$sock:$remote_sock" "$host" || { kill $server_ssh; return; }
+  nvim --remote-ui --server "$sock"
+  wait $server_ssh 2>/dev/null
 }
 ```
 
@@ -67,11 +76,11 @@ Things to know:
 - **Clipboard.** Yanks go to the server's clipboard, not yours. To copy to your local clipboard, try `vim.g.clipboard = "osc52"` in `user/` (your terminal must support OSC 52). The remote check below does not cover the clipboard.
 - **Messages.** If the server has a message waiting when you attach, you see "Press ENTER"; press Enter.
 
-The [CI workflow](https://github.com/artart222/CodeArt/actions/workflows/ci.yml) runs this recipe on every change: `scripts/ci/remote_check.sh` starts a throwaway `sshd` on 127.0.0.1, a CodeArt server behind it, forwards the socket, attaches a terminal with `:connect` and with `--remote-ui`, and checks that `:detach` leaves the server running. You can run it yourself with `scripts/ci/remote_check.sh user@server`.
+The [CI workflow](https://github.com/artart222/CodeArt/actions/workflows/ci.yml) runs this recipe on every change: `scripts/ci/remote_check.sh` starts a throwaway `sshd` on 127.0.0.1, a CodeArt server as the command of an SSH session, forwards the socket, attaches a terminal with `:connect` and with `--remote-ui`, and checks that closing the UI, `:detach` and ending the SSH session all stop the server. You can run it yourself with `scripts/ci/remote_check.sh user@server`.
 
 ## Windows
 
-- **Windows as your machine:** plain SSH works. The server recipe works from WSL (it is Linux). From PowerShell, `nvim --remote-ui` works, but the Windows OpenSSH client may refuse to forward a Unix socket (`ssh -L /tmp/...`). Then your options are WSL, or a TCP port bound to 127.0.0.1 on a server **nobody else uses**: `nvim --headless --listen 127.0.0.1:6666` on the server, `ssh -N -L 6666:127.0.0.1:6666 server`, and `nvim --remote-ui --server 127.0.0.1:6666` locally.
+- **Windows as your machine:** plain SSH works. The attach recipe works from WSL (it is Linux). From PowerShell, `nvim --remote-ui` works, but the Windows OpenSSH client may refuse to forward a Unix socket (`ssh -L /tmp/...`). Then your options are WSL, or a TCP port bound to 127.0.0.1 on a server **nobody else uses**: `ssh -t server 'CODEART_REMOTE=1 nvim --headless --listen 127.0.0.1:6666'`, `ssh -N -L 6666:127.0.0.1:6666 server`, and `nvim --remote-ui --server 127.0.0.1:6666` locally. The server still stops when you disconnect or the SSH session ends.
 - **Windows as the server:** not covered; use WSL on that machine, or plain SSH into a Windows OpenSSH server.
 
 ## Dev containers
@@ -83,4 +92,4 @@ devcontainer up --workspace-folder .
 devcontainer exec --workspace-folder . nvim
 ```
 
-`codeart.sh` was tested in `mcr.microsoft.com/devcontainers/base:ubuntu-24.04`; it supports Debian and Ubuntu images on x86_64 and arm64. For a long-lived session in the container, start a server inside it (`nvim --headless --listen /tmp/codeart.sock`) and attach with `devcontainer exec --workspace-folder . nvim --remote-ui --server /tmp/codeart.sock`.
+`codeart.sh` was tested in `mcr.microsoft.com/devcontainers/base:ubuntu-24.04`; it supports Debian and Ubuntu images on x86_64 and arm64. To attach with `--remote-ui` instead, start the server in one exec session (`CODEART_REMOTE=1 nvim --headless --listen /tmp/codeart.sock`) and attach with `devcontainer exec --workspace-folder . nvim --remote-ui --server /tmp/codeart.sock`; the server stops when you disconnect.

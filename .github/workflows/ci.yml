@@ -203,10 +203,11 @@ jobs:
         timeout-minutes: 10
 
   remote:
-    # The remote recipe in docs/remote.md: a CodeArt server behind SSH
-    # (a throwaway sshd on 127.0.0.1), its socket forwarded with ssh -L, and
-    # Neovim's built-in :connect, --remote-ui and :detach on the local side
-    # (scripts/ci/remote_check.sh).
+    # The remote recipe in docs/remote.md: a CodeArt server as the command of
+    # an SSH session (a throwaway sshd on 127.0.0.1, no nohup), its socket
+    # forwarded with ssh -L, and Neovim's built-in :connect and --remote-ui
+    # on the local side (scripts/ci/remote_check.sh). The server must exit
+    # when the last UI disconnects and when the SSH session ends.
     name: remote (ssh, :connect)
     runs-on: ubuntu-latest
     steps:

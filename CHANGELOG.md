@@ -7,7 +7,7 @@
 - **12 new language packs** (25 in all): SQL, PHP, Ruby, Kotlin, Terraform, Zig, PowerShell, Vue, Dart, LaTeX and Typst, Nix and Elixir, each checked on a sample project in CI.
 - **An opt-in AI extra** (`config.extras.ai`): CodeCompanion chat on `<leader>aa` and inline edits on `<leader>ai`, with any LLM, including a local model through Ollama.
 - **Projects and the IDE loop:** `:CodeArtProjects` (`<leader>fp`) switches projects, debugging builds first through overseer, and JSON files validate against SchemaStore.
-- **Remote editing with no plugin:** a CodeArt server behind SSH with Neovim 0.12's `--remote-ui`, `:connect` and `:detach`, tested in CI, plus a dev container example.
+- **Remote editing with no plugin:** a CodeArt server behind SSH with Neovim 0.12's `--remote-ui` and `:connect`, tested in CI; the server stops when the last UI disconnects or the SSH session ends. Plus a dev container example.
 - **The docs move to Zensical**, the Windows installer prefers winget, releases publish themselves from a tag, and a stability policy announces what 3.0 removes.
 
 ### Changed
@@ -47,7 +47,7 @@ These keep working in 2.x and are removed in 3.0, which will be tagged no sooner
 
 ### Documentation
 
-- New pages: **Remote and containers** (plain SSH, a CodeArt server behind SSH with `--remote-ui`, `:connect` and `:detach`, Windows limits, and a tested dev container example in `docs/examples/devcontainer/`), **AI** and **Stability policy**.
+- New pages: **Remote and containers** (plain SSH, a CodeArt server behind SSH with `--remote-ui` and `:connect` that stops when you disconnect, Windows limits, and a tested dev container example in `docs/examples/devcontainer/`), **AI** and **Stability policy**.
 - Installation has a **Windows and WSL** section: when to pick WSL, Windows Terminal fonts, the PowerShell pack.
 - **Persian parity:** Themes, LSP and Treesitter, Plugins and Migrating now exist in Persian, as do all the new pages.
 - The release checklist has the deprecation rule, and Migrating has a "Getting ready for 3.0" section.

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Remote editing check: the recipe in docs/remote.md, end to end, with no
-# plugin. A CodeArt server runs on the "remote" host (`nvim --headless
-# --listen`), its socket is forwarded over SSH (`ssh -L`), and the local side
-# attaches with Neovim 0.12's built-in `nvim --remote-ui` and `:connect`, then
-# `:detach`es and reattaches while the server keeps running.
+# plugin. A CodeArt server is the command of an SSH session (`nvim --headless
+# --listen`, no nohup), its socket is forwarded with a second `ssh -L`, and
+# the local side attaches with Neovim 0.12's built-in `nvim --remote-ui` and
+# `:connect`. The server must exit when the last UI disconnects
+# (`CODEART_REMOTE`) and when the SSH session ends.
 #
 #   scripts/ci/remote_check.sh [user@host]
 #
@@ -28,14 +29,18 @@ set -euo pipefail
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/codeart-remote.XXXXXX")
 pids=()
+server_ssh=
+forward_ssh=
 rsock=
+rdir=
 cleanup() {
-  [ -S "$tmp/local.sock" ] && nvim --server "$tmp/local.sock" --remote-send '<C-\><C-N>:qa!<CR>' >/dev/null 2>&1 || true
-  if [ -n "$rsock" ]; then
-    sleep 0.5
-    remote "pkill -f '$rsock' 2>/dev/null; rm -rf '${rsock%/*}'" || true
+  [ -S "${tmp:-}/local.sock" ] && nvim --server "$tmp/local.sock" --remote-send '<C-\><C-N>:qa!<CR>' >/dev/null 2>&1 || true
+  for p in "${forward_ssh:-}" "${server_ssh:-}" "${pids[@]:-}"; do
+    [ -n "$p" ] && kill "$p" 2>/dev/null || true
+  done
+  if [ -n "${rsock:-}" ]; then
+    remote "pkill -f '$rsock' 2>/dev/null; rm -rf '${rdir}'" 2>/dev/null || true
   fi
-  for p in "${pids[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -77,43 +82,70 @@ fi
 
 remote() { ssh "${ssh_opts[@]}" "$host" "$@"; }
 
-# 1. Start the CodeArt server on the remote, listening on a socket in a
-#    private folder (a socket is reachable only by its owner; a TCP port is
-#    open to every user of the remote host).
-rdir=$(remote 'd=$(mktemp -d "${TMPDIR:-/tmp}/codeart-remote.XXXXXX") && chmod 700 "$d" && echo "$d"')
-rsock="$rdir/nvim.sock"
-remote "cd ~ && ${REMOTE_ENV:-} nohup ${REMOTE_NVIM:-nvim} --headless --listen '$rsock' ${REMOTE_FILE:+"'$REMOTE_FILE'"} >'$rdir/nvim.log' 2>&1 </dev/null &"
-for _ in $(seq 100); do remote "test -S '$rsock'" && break; sleep 0.2; done
-remote "test -S '$rsock'" || fail "remote server did not start: $(remote "cat '$rdir/nvim.log'")"
-ok "CodeArt server listening on the remote at $rsock"
-
-# 2. Forward the socket.
-ssh "${ssh_opts[@]}" -N -L "$tmp/local.sock:$rsock" "$host" &
-pids+=($!)
-for _ in $(seq 50); do [ -S "$tmp/local.sock" ] && break; sleep 0.1; done
-[ -S "$tmp/local.sock" ] || fail "ssh -L did not create $tmp/local.sock"
-ok "socket forwarded to $tmp/local.sock"
-
 # A hit-enter prompt on the server holds RPC requests until a key is pressed,
 # so never wait on one forever.
 limit=()
 command -v timeout >/dev/null && limit=(timeout 20)
 rexpr() { "${limit[@]}" nvim --server "$tmp/local.sock" --remote-expr "$1"; }
-
-# 3. It is CodeArt, and it finished starting.
-for _ in $(seq 100); do [ "$(rexpr 'luaeval("package.loaded[\"lazy\"] ~= nil and 1 or 0")' 2>/dev/null)" = 1 ] && break; sleep 0.2; done
-[ "$(rexpr 'luaeval("package.loaded[\"lazy\"] ~= nil and 1 or 0")')" = 1 ] || fail "lazy.nvim is not loaded on the server"
-[ "$(rexpr 'exists(":CodeArtUpdate")')" = 2 ] || fail ":CodeArtUpdate is missing on the server"
-ok "server runs CodeArt ($(rexpr 'luaeval("#vim.tbl_filter(function(p) return p._.loaded end, require(\"lazy\").plugins())")') plugins loaded)"
-
-# 4. A local TUI attaches with :connect, detaches, and reattaches with
-#    --remote-ui. A pseudo-terminal stands in for the user's terminal.
 uis() { rexpr 'len(nvim_list_uis())'; }
-pty() { # CMD KEYS WAIT: run CMD in a pty, type KEYS ("|" = pause 1 s), wait
+
+server_running() {
+  rexpr 'exists(":CodeArtUpdate")' >/dev/null 2>&1
+}
+
+remote_nvim_running() {
+  # Match the nvim process, not the ssh command line that started it.
+  [ -n "$rsock" ] && remote "ps -ax -o comm=,args= | grep -q '^nvim .*--listen $rsock'"
+}
+
+# Start the server as the command of an SSH session with a tty (ssh -tt),
+# no nohup: a dropped client hangs up the pty and stops nvim.
+# CODEART_REMOTE makes the server quit when the last UI leaves.
+# Sets server_ssh, forward_ssh, rsock, rdir.
+start_server() {
+  rdir=$(remote 'd=$(mktemp -d "${TMPDIR:-/tmp}/codeart-remote.XXXXXX") && chmod 700 "$d" && echo "$d"')
+  rsock="$rdir/nvim.sock"
+  rm -f "$tmp/local.sock"
+  ssh -tt "${ssh_opts[@]}" "$host" \
+    "cd ~ && ${REMOTE_ENV:-} CODEART_REMOTE=1 ${REMOTE_NVIM:-nvim} --headless --listen '$rsock' ${REMOTE_FILE:+"'$REMOTE_FILE'"}" \
+    >"$tmp/server.out" 2>&1 &
+  server_ssh=$!
+  for _ in $(seq 100); do remote "test -S '$rsock'" && break; sleep 0.2; done
+  remote "test -S '$rsock'" || fail "remote server did not start: log=$(cat "$tmp/server.out" 2>/dev/null)"
+  ssh "${ssh_opts[@]}" -N -L "$tmp/local.sock:$rsock" "$host" &
+  forward_ssh=$!
+  for _ in $(seq 50); do [ -S "$tmp/local.sock" ] && break; sleep 0.1; done
+  [ -S "$tmp/local.sock" ] || fail "ssh -L did not create $tmp/local.sock"
+  for _ in $(seq 100); do [ "$(rexpr 'luaeval("package.loaded[\"lazy\"] ~= nil and 1 or 0")' 2>/dev/null)" = 1 ] && break; sleep 0.2; done
+  [ "$(rexpr 'luaeval("package.loaded[\"lazy\"] ~= nil and 1 or 0")')" = 1 ] || fail "lazy.nvim is not loaded on the server"
+  [ "$(rexpr 'exists(":CodeArtUpdate")')" = 2 ] || fail ":CodeArtUpdate is missing on the server"
+}
+
+# The server is gone: RPC fails and the remote nvim process has exited.
+wait_server_stopped() {
+  local why=$1
+  for _ in $(seq 50); do
+    if ! server_running && ! remote_nvim_running; then
+      wait "$server_ssh" 2>/dev/null || true
+      server_ssh=
+      if [ -n "${forward_ssh:-}" ]; then
+        kill "$forward_ssh" 2>/dev/null || true
+        wait "$forward_ssh" 2>/dev/null || true
+        forward_ssh=
+      fi
+      rm -f "$tmp/local.sock"
+      ok "$why"
+      return 0
+    fi
+    sleep 0.2
+  done
+  fail "$why: the server is still running"
+}
+
+pty() {
   python3 - "$@" <<'PY'
-import os, pty, sys, time, select
+import os, pty, sys, time, select, fcntl, struct, termios
 cmd, keys, wait = sys.argv[1], sys.argv[2], float(sys.argv[3])
-import fcntl, struct, termios
 pid, fd = pty.fork()
 if pid == 0:
     fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 140, 0, 0))
@@ -128,7 +160,6 @@ def drain(t):
                 data = os.read(fd, 65536)
             except OSError:
                 return
-            # Answer terminal queries so the TUI does not stall.
             if b"\x1b[6n" in data: os.write(fd, b"\x1b[1;1R")
             if b"\x1b[c" in data: os.write(fd, b"\x1b[?62;22c")
 drain(1.5)
@@ -143,27 +174,38 @@ except ProcessLookupError:
 PY
 }
 
+# --- 1. Closing the last UI stops the server (:connect, then the client dies)
+start_server
+ok "CodeArt server listening on the remote at $rsock"
+ok "server runs CodeArt ($(rexpr 'luaeval("#vim.tbl_filter(function(p) return p._.loaded end, require(\"lazy\").plugins())")') plugins loaded)"
 [ "$(uis)" = 0 ] || fail "server already has a UI"
-# :connect from a plain local nvim, then hold the UI for a few seconds while
-# we count UIs on the server.
-pty "nvim --clean" ":connect! $tmp/local.sock\\r|\\r" 5 >/dev/null 2>&1 &
+pty "nvim --clean" ":connect! $tmp/local.sock\\r|\\r" 2 >/dev/null 2>&1 &
 ptypid=$!
 for _ in $(seq 40); do [ "$(uis)" = 1 ] && break; sleep 0.2; done
 [ "$(uis)" = 1 ] || fail ":connect did not attach a UI to the remote server"
 ok ":connect attached the local TUI to the remote server"
 wait "$ptypid" || true
-for _ in $(seq 40); do [ "$(uis)" = 0 ] && break; sleep 0.2; done
+wait_server_stopped "closing the :connect UI stopped the server"
 
-# nvim --remote-ui, then :detach: the UI leaves and the server keeps running.
+# --- 2. :detach stops the server
+start_server
+ok "server restarted for :detach"
 pty "nvim --remote-ui --server $tmp/local.sock" "|\\r|||:detach\\r" 2 >/dev/null 2>&1 &
 ptypid=$!
 for _ in $(seq 40); do [ "$(uis)" = 1 ] && break; sleep 0.2; done
 [ "$(uis)" = 1 ] || fail "nvim --remote-ui did not attach"
 ok "nvim --remote-ui attached"
 wait "$ptypid" || true
-for _ in $(seq 40); do [ "$(uis)" = 0 ] && break; sleep 0.2; done
-[ "$(uis)" = 0 ] || fail ":detach did not leave the server without a UI"
-[ "$(rexpr 'exists(":CodeArtUpdate")')" = 2 ] || fail "server stopped after :detach"
-ok ":detach left the server running with no UI"
+wait_server_stopped ":detach stopped the server"
+
+# --- 3. Ending the SSH session stops the server (no nohup)
+start_server
+ok "server restarted to drop the SSH session"
+kill "$server_ssh" 2>/dev/null || true
+wait_server_stopped "ending the SSH session stopped the server"
+if remote_nvim_running; then
+  fail "remote nvim is still running after the SSH session ended"
+fi
+ok "no leftover nvim on the remote"
 
 echo "remote check passed"

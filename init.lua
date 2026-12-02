@@ -9,6 +9,7 @@ end
 -- require("codeart.settings") (and move 2.2 - 2.7 settings into user/).
 require("codeart.user_config").setup()
 require("codeart.deprecations").setup()
+require("codeart.remote").setup()
 
 require("codeart.options")
 require("codeart.maps")
