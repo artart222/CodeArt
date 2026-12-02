@@ -37,7 +37,7 @@ Before 2.7 the function keys only worked after the key map plugin had loaded; no
 | `dart` | the SDK's debug adapter (`dart debug_adapter`, or `flutter debug_adapter` in a Flutter project) | Launch file (Dart); Launch app (Flutter, `lib/main.dart`) |
 | `elixir` | ElixirLS's debug adapter (`mix_task`) | mix test; mix run |
 
-[mason-nvim-dap](https://github.com/jay-babu/mason-nvim-dap.nvim) sets up adapters it knows about first (debugpy, delve, codelldb, bash, netcoredbg); a pack then only adds what is still missing.
+[mason-nvim-dap](https://github.com/jay-babu/mason-nvim-dap.nvim) sets up adapters it knows about first (debugpy, delve, codelldb, bash, netcoredbg, php, kotlin, dart and elixir); a pack then only adds what is still missing.
 
 ## Your own launch configurations
 
