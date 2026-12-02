@@ -457,6 +457,76 @@ local function rollback_blocker(root, snap)
 end
 
 ---Reset the config to `snap`. Returns the result table.
+---After going back to a version from before 2.8 (no /user/ in its
+---.gitignore), copy user/settings.lua and user/languages/*.lua to where that
+---version reads them (codeart_settings.lua, languages/). Nothing is
+---overwritten and user/ stays as it is; the next start of 2.8 or newer moves
+---them back (the newer copy wins). Returns the lines to show.
+function M.restore_old_layout(root)
+  local function read(path)
+    local fd = io.open(path, "rb")
+    if not fd then
+      return nil
+    end
+    local s = fd:read("*a")
+    fd:close()
+    return s
+  end
+  local function write(path, content)
+    local fd = io.open(path, "wb")
+    if not fd then
+      return false
+    end
+    fd:write(content)
+    fd:close()
+    return true
+  end
+  local ignore = read(vim.fs.joinpath(root, ".gitignore")) or ""
+  for line in ignore:gmatch("[^\r\n]+") do
+    if vim.trim(line) == "/user/" then
+      return {}
+    end
+  end
+  local user = vim.fs.joinpath(root, "user")
+  if not vim.uv.fs_stat(user) then
+    return {}
+  end
+  local lines = {}
+  local settings = vim.fs.joinpath(user, "settings.lua")
+  local old = vim.fs.joinpath(root, "codeart_settings.lua")
+  local content = read(settings)
+  if content and not vim.uv.fs_lstat(old) and write(old, content) then
+    lines[#lines + 1] = "Copied user/settings.lua to codeart_settings.lua, where this version reads it."
+  end
+  local langs = vim.fs.joinpath(user, "languages")
+  if vim.uv.fs_stat(langs) then
+    local old_langs = vim.fs.joinpath(root, "languages")
+    local copied = 0
+    for name, kind in vim.fs.dir(langs) do
+      local dst = vim.fs.joinpath(old_langs, name)
+      if kind == "file" and name:match("%.lua$") and not vim.uv.fs_lstat(dst) then
+        vim.fn.mkdir(old_langs, "p")
+        if write(dst, read(vim.fs.joinpath(langs, name)) or "") then
+          copied = copied + 1
+        end
+      end
+    end
+    if copied > 0 then
+      lines[#lines + 1] = string.format("Copied %d language pack(s) from user/languages/ to languages/.", copied)
+    end
+  end
+  local extra = {}
+  for _, rel in ipairs({ "plugins", "keymaps.lua", "autocmds.lua" }) do
+    if vim.uv.fs_stat(vim.fs.joinpath(user, rel)) then
+      extra[#extra + 1] = "user/" .. rel
+    end
+  end
+  if #extra > 0 then
+    lines[#lines + 1] = "This version does not read " .. table.concat(extra, ", ") .. "."
+  end
+  return lines
+end
+
 function M._restore(root, snap, opts)
   local say = opts.notify or notify
   local reason = rollback_blocker(root, snap)
@@ -486,6 +556,7 @@ function M._restore(root, snap, opts)
       describe(root, snap.commit)
     ),
   }
+  vim.list_extend(lines, M.restore_old_layout(root))
   local level = vim.log.levels.INFO
   local result = { status = "rolled_back", old_head = from, new_head = snap.commit, steps_run = {} }
   if opts.sync ~= false then
