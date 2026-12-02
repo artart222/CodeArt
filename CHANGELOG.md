@@ -25,6 +25,8 @@ Planned as 2.7.0.
 
 - **DAP F-keys before the first debug key:** `<F5>`, `<F9>`, `<F10>`, `<F11>` and `<S-F11>` are now nvim-dap load keys, so they work before nvim-dap or which-key has loaded.
 
+- **Java 25:** the current jdtls (what Mason installs) needs Java 25 and exits on 21. `:checkhealth codeart` warns below 25 and its install hints name the Java 25 packages (`openjdk@25`, `openjdk-25-jdk`, `jdk25-openjdk`, `java-25-openjdk-devel`, `openjdk25`, `EclipseAdoptium.Temurin.25.JDK`). Debian 12 and older Ubuntu releases before 22.04 have no Java 25 package; install Temurin 25 there.
+
 ### Documentation
 
 - New [Testing](docs/testing.md) page (English and Persian), and the configuration, key maps, language packs, LSP, debugging, plugins, setup wizard and migration pages cover 2.7.

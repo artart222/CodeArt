@@ -101,13 +101,14 @@ M.packages = {
     winget = "Rustlang.Rustup",
   },
   java = {
-    brew = "openjdk@21",
-    apt = "openjdk-21-jdk",
-    pacman = "jdk21-openjdk",
-    dnf = "java-21-openjdk-devel",
-    zypper = "java-21-openjdk-devel",
-    apk = "openjdk21",
-    winget = "EclipseAdoptium.Temurin.21.JDK",
+    -- Java 25: the current jdtls does not start on older versions.
+    brew = "openjdk@25",
+    apt = "openjdk-25-jdk",
+    pacman = "jdk25-openjdk",
+    dnf = "java-25-openjdk-devel",
+    zypper = "java-25-openjdk-devel",
+    apk = "openjdk25",
+    winget = "EclipseAdoptium.Temurin.25.JDK",
   },
   dotnet = {
     brew = "!brew install --cask dotnet-sdk",
