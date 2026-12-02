@@ -101,6 +101,7 @@ M.disable_plugins = {
   -- vim_matchup = false,
   -- resize = false, -- edge-aware split resizing
   -- neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
+  -- lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list

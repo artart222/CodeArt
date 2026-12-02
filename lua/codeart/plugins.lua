@@ -190,11 +190,24 @@ local plugins = {
     "nvim-neo-tree/neo-tree.nvim",
     branch = "v3.x",
     cmd = "Neotree",
-    dependencies = { "nvim-lua/plenary.nvim", "MunifTanjim/nui.nvim" },
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "MunifTanjim/nui.nvim",
+        -- Renaming or moving a file in the tree asks the language servers to
+        -- update the imports (willRenameFiles / didRenameFiles).
+      not disable_plugins.lsp_file_operations and "antosha417/nvim-lsp-file-operations" or nil,
+    },
     config = function()
       require("codeart.plugins.neo-tree")
     end,
     enabled = not disable_plugins.neo_tree,
+  },
+  {
+    "antosha417/nvim-lsp-file-operations",
+    config = function()
+      require("lsp-file-operations").setup()
+    end,
+    enabled = not disable_plugins.lsp_file_operations,
   },
 
   {

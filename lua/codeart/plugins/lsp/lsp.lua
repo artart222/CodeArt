@@ -6,10 +6,29 @@ vim.g.codeart_lsp_loaded = true
 local lsp_utils = require("codeart.plugins.lsp.utils")
 
 local function get_capabilities()
+  local caps
   if require("codeart.utils").is_plugin_installed("blink.cmp") then
-    return require("blink.cmp").get_lsp_capabilities()
+    caps = require("blink.cmp").get_lsp_capabilities()
+  else
+    caps = vim.lsp.protocol.make_client_capabilities()
   end
-  return vim.lsp.protocol.make_client_capabilities()
+  -- nvim-lsp-file-operations sends these when a file is renamed, created or
+  -- deleted in neo-tree; servers only use them when the client says so.
+  if not require("codeart.settings").disable_plugins.lsp_file_operations then
+    caps = vim.tbl_deep_extend("force", caps, {
+      workspace = {
+        fileOperations = {
+          didRename = true,
+          willRename = true,
+          didCreate = true,
+          willCreate = true,
+          didDelete = true,
+          willDelete = true,
+        },
+      },
+    })
+  end
+  return caps
 end
 
 vim.lsp.config("*", {
