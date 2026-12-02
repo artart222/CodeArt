@@ -168,6 +168,78 @@ local function check_settings()
   end
 end
 
+local function check_user_dir()
+  health.start("Your files (user/)")
+  local uc = require("codeart.user_config")
+  local uv = vim.uv
+  local function rel(p)
+    return p:sub(#uc.root + 2)
+  end
+
+  if uc.migration_error then
+    health.error("Moving your settings into user/ failed at startup: " .. uc.migration_error, {
+      "Fix the cause (permissions, a file named user), then run :CodeArtMigrateSettings",
+    })
+  elseif uc.migration then
+    health.info("Moved into user/ at this start: " .. table.concat(uc.migration.moved, "; "))
+  end
+  local left = {}
+  for _, p in ipairs({ uc.old_user_file, uc.old_languages_dir }) do
+    if uv.fs_lstat(p) then
+      left[#left + 1] = rel(p)
+    end
+  end
+  if #left > 0 then
+    health.warn(table.concat(left, " and ") .. " (CodeArt 2.7 and older) not moved into user/ yet", {
+      "Run :CodeArtMigrateSettings (it moves them and keeps the originals in user/backup/)",
+    })
+  end
+
+  if uv.fs_stat(uc.user_dir) then
+    local root = vim.fs.root(uc.root, ".git")
+    if root == uc.root and fn.executable("git") == 1 then
+      local res = vim.system({ "git", "-C", uc.root, "check-ignore", "-q", "user/settings.lua" }):wait(5000)
+      if res.code == 0 then
+        health.ok("user/ is ignored by git, so :CodeArtUpdate never touches it")
+      else
+        health.warn("user/ is not ignored by git", { "Add the line /user/ to " .. short(uc.root) .. "/.gitignore" })
+      end
+    end
+  end
+
+  local plugin_count = 0
+  if uv.fs_stat(uc.plugins_dir) then
+    for name in vim.fs.dir(uc.plugins_dir) do
+      if name:match("%.lua$") then
+        plugin_count = plugin_count + 1
+      end
+    end
+  end
+  if plugin_count > 0 then
+    health.ok(string.format("user/plugins/: %d file(s), %d loaded", plugin_count, #uc.plugin_files))
+  else
+    health.info("user/plugins/: no plugin specs (add <name>.lua files that return lazy.nvim specs)")
+  end
+
+  local langs = vim.tbl_keys(require("codeart.languages").user_files or {})
+  table.sort(langs)
+  if #langs > 0 then
+    health.ok("user/languages/: " .. table.concat(langs, ", "))
+  end
+  for _, p in ipairs({ uc.keymaps_file, uc.autocmds_file }) do
+    if uv.fs_stat(p) then
+      if not uc.file_errors[p] then
+        health.ok(rel(p) .. " loaded")
+      end
+    end
+  end
+  local errors = vim.tbl_keys(uc.file_errors)
+  table.sort(errors)
+  for _, p in ipairs(errors) do
+    health.error(rel(p) .. ": " .. uc.file_errors[p], { "Fix it, then restart Neovim" })
+  end
+end
+
 local function check_picker()
   local picker = require("codeart.picker")
   if picker.invalid then
@@ -661,6 +733,7 @@ function M.check()
   check_neovim()
   check_settings()
   check_picker()
+  check_user_dir()
   check_languages()
   check_runtimes()
   check_testing()
