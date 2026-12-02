@@ -598,6 +598,9 @@ local lazy_config = {
   },
 }
 
+-- Plugins from the language packs (rustaceanvim, neotest adapters, ...).
+vim.list_extend(plugins, require("codeart.languages").plugin_specs(not disable_plugins.neotest))
+
 for _, plugin in pairs(additional_plugins) do
   table.insert(plugins, plugin)
 end

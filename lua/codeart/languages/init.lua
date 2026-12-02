@@ -25,6 +25,15 @@
 --   linters_by_ft    table<string, string[]>, nvim-lint linters
 --   treesitter       string[], nvim-treesitter parsers
 --   dap              fun(dap), sets up debug adapters and configurations
+--   test             fun(): neotest adapter (or a list of them), called when
+--                    neotest loads; see docs/testing.md
+--   test_plugins     lazy.nvim specs for the adapter(s) `test` returns; on
+--                    only while the pack is active and neotest is not disabled
+--   plugins          lazy.nvim specs for other plugins the pack needs; on
+--                    only while the pack is active
+--   lsp_managed      table<string, string>, servers a plugin starts itself
+--                    (server name -> plugin name). CodeArt and mason-lspconfig
+--                    leave them alone, e.g. { rust_analyzer = "rustaceanvim" }
 --   mason            (string | { [1]: string, needs: string | string[] })[]
 --                    Mason packages; `needs` is a program that must be on
 --                    PATH to install or run it (any of a list is enough)
@@ -103,6 +112,10 @@ M.fields = {
   linters_by_ft = "map_of_lists",
   treesitter = "list",
   dap = "function",
+  test = "function",
+  test_plugins = "specs",
+  plugins = "specs",
+  lsp_managed = "map_of_strings",
   mason = "mason",
 }
 
@@ -159,7 +172,28 @@ function M.validate(pack, name)
     elseif kind == "string" and type(v) ~= "string" then
       bad(key, "a string")
     elseif kind == "function" and type(v) ~= "function" then
-      bad(key, "a function(dap)")
+      bad(key, key == "dap" and "a function(dap)" or "a function")
+    elseif kind == "specs" then
+      if type(v) ~= "table" or not vim.islist(v) then
+        bad(key, "a list of lazy.nvim specs")
+      else
+        for i, spec in ipairs(v) do
+          if type(spec) ~= "table" or type(spec[1]) ~= "string" then
+            bad(string.format("%s[%d]", key, i), 'a lazy.nvim spec like { "owner/repo" }')
+          end
+        end
+      end
+    elseif kind == "map_of_strings" then
+      if type(v) ~= "table" then
+        bad(key, "a table")
+      else
+        for k, item in pairs(v) do
+          if type(k) ~= "string" or type(item) ~= "string" then
+            bad(key, 'a table of strings, like { server = "plugin" }')
+            break
+          end
+        end
+      end
     elseif kind == "list" and not is_list_of_strings(v) then
       bad(key, "a list of strings")
     elseif kind == "map_of_lists" or kind == "map_of_tables" then
@@ -379,6 +413,10 @@ function M.merge(packs)
     linters_by_ft = {},
     treesitter = {},
     dap = {},
+    test = {},
+    test_plugins = {},
+    plugins = {},
+    lsp_managed = {},
     mason = {},
   }
   local mason_seen = {}
@@ -400,6 +438,19 @@ function M.merge(packs)
     end
     if type(pack.dap) == "function" then
       t.dap[#t.dap + 1] = { name = pack.name, setup = pack.dap }
+    end
+    if type(pack.test) == "function" then
+      t.test[#t.test + 1] = { name = pack.name, adapter = pack.test }
+    end
+    for _, spec in ipairs(pack.test_plugins or {}) do
+      t.test_plugins[#t.test_plugins + 1] = spec
+    end
+    for _, spec in ipairs(pack.plugins or {}) do
+      t.plugins[#t.plugins + 1] = spec
+    end
+    for server, plugin in pairs(pack.lsp_managed or {}) do
+      t.lsp_managed[server] = plugin
+      add_unique(t.lsp_exclude, { server })
     end
     for _, entry in ipairs(pack.mason or {}) do
       local e = M.mason_entry(entry)
@@ -457,6 +508,46 @@ end
 ---Merged tools of the active packs (empty before setup()).
 function M.get_tools()
   return M.tools or M.merge({})
+end
+
+---lazy.nvim specs from the language packs, for lua/codeart/plugins.lua.
+---Every built-in pack's specs are always listed (turned off with
+---`enabled = false` when the pack is not active, or for test_plugins when
+---neotest is disabled) so lazy-lock.json keeps their entries whatever packs
+---you use. User packs add their specs only while active.
+---@param neotest_on boolean
+---@return table[]
+function M.plugin_specs(neotest_on)
+  local specs, seen = {}, {}
+  local function add(list, on)
+    for _, spec in ipairs(list or {}) do
+      local name = spec[1]
+      local s = seen[name]
+      if s then
+        -- The same plugin in two packs: on when either wants it.
+        s.enabled = s.enabled or (on and spec.enabled ~= false)
+      else
+        s = vim.deepcopy(spec)
+        s.enabled = on and spec.enabled ~= false
+        seen[name] = s
+        specs[#specs + 1] = s
+      end
+    end
+  end
+  for _, name in ipairs(M.builtin) do
+    local pack = require("codeart.languages." .. name)
+    -- A user pack with the same name replaces the built-in one.
+    local active = vim.tbl_contains(M.names, name) and not (M.get(name) or {}).user
+    add(pack.plugins, active)
+    add(pack.test_plugins, active and neotest_on)
+  end
+  for _, pack in ipairs(M.packs) do
+    if pack.user then
+      add(pack.plugins, true)
+      add(pack.test_plugins, neotest_on)
+    end
+  end
+  return specs
 end
 
 return M

@@ -313,7 +313,13 @@ function M.status_lines()
       ps[#ps + 1] = (okp and "✓ " or "✗ ") .. lang
     end
     add("  parsers: " .. table.concat(ps, "  "))
-    add("  servers: " .. table.concat(pack.lsp or {}, ", "))
+    local servers = vim.deepcopy(pack.lsp or {})
+    local managed = vim.tbl_keys(pack.lsp_managed or {})
+    table.sort(managed)
+    for _, server in ipairs(managed) do
+      servers[#servers + 1] = string.format("%s (started by %s)", server, pack.lsp_managed[server])
+    end
+    add("  servers: " .. table.concat(servers, ", "))
   end
   if missing_any then
     add("Run :CodeArtLanguages install to install what is missing (✗).", "WarningMsg")
