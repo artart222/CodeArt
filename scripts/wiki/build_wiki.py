@@ -49,6 +49,7 @@ PAGE_NAMES = {
     "themes.md": "Themes",
     "plugins.md": "Plugins",
     "troubleshooting.md": "Troubleshooting-and-FAQ",
+    "stability.md": "Stability-policy",
     "contributing.md": "Contributing",
     "release-checklist.md": "Release-checklist",
 }

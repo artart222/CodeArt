@@ -93,5 +93,6 @@ nav:
       - Plugins: plugins.md
   - Help:
       - Troubleshooting and FAQ: troubleshooting.md
+      - Stability policy: stability.md
       - Contributing and donating: contributing.md
       - Release checklist: release-checklist.md

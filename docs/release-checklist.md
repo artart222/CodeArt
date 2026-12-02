@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/): a patch for fixes on
 - [ ] Start from an up-to-date `main`: `git fetch origin && git switch -c release-X.Y.Z origin/main`.
 - [ ] Every user-visible change has a line under `## [Unreleased]` in `CHANGELOG.md` (Changed, Added, Fixed, Documentation, Removed), and the docs pages match the code.
 - [ ] Renamed or removed settings still work through `lua/codeart/compat.lua` with a one-time notice, and [Migrating](migration.md) explains them.
+- [ ] [Stability policy](stability.md): nothing public is removed in a minor release. A public item that a later major release removes is deprecated here first: add it to `lua/codeart/deprecations.lua` (bump `NOTICE_VERSION` so the one-time notice shows again), to the "Removed in" table of the stability page (English and Persian) and to the CHANGELOG. Tag a major release no sooner than six weeks after the minor release that announced its removals.
 
 ## 2. Update plugins
 

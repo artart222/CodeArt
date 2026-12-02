@@ -8,6 +8,7 @@ end
 -- Load user/settings.lua merged over the defaults before anything reads
 -- require("codeart.settings") (and move 2.2 - 2.7 settings into user/).
 require("codeart.user_config").setup()
+require("codeart.deprecations").setup()
 
 require("codeart.options")
 require("codeart.maps")

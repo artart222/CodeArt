@@ -750,6 +750,22 @@ local function check_lsp_ui()
   end
 end
 
+local function check_removals()
+  local dep = require("codeart.deprecations")
+  health.start("Removed in CodeArt " .. dep.REMOVAL .. " (docs/stability.md)")
+  local affected = dep.affected()
+  local hit = {}
+  for _, a in ipairs(affected) do
+    hit[a.item.id] = true
+    health.warn(a.item.what .. ": " .. a.reason, { a.item.instead })
+  end
+  for _, item in ipairs(dep.items) do
+    if not hit[item.id] then
+      health.ok("Not used: " .. item.what)
+    end
+  end
+end
+
 function M.check()
   check_neovim()
   check_settings()
@@ -766,6 +782,7 @@ function M.check()
   check_clipboard()
   check_font()
   check_update()
+  check_removals()
 end
 
 return M

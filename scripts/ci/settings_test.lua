@@ -3544,6 +3544,47 @@ test("update rollback: to a version before 2.8, user/ files are copied where it 
   check(not uv.fs_lstat(vim.fs.joinpath(repos2.local_, "codeart_settings.lua")), "settings copied for a 2.8 target")
 end)
 
+test("3.0 removals: affected items, a notice once per version, and health", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    "return { disable_plugins = { neoscroll = false, lspsaga = false }, config = { true_zen = {} } }\n"
+  )
+  local probe = [[
+    local d = require("codeart.deprecations")
+    R.ids = {}
+    for _, a in ipairs(d.affected()) do R.ids[#R.ids + 1] = a.item.id .. ": " .. a.reason end
+    d.notify_once()
+    d.notify_once()
+    R.marker = vim.uv.fs_stat(d.marker()) ~= nil
+    vim.cmd("checkhealth codeart")
+    R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+  ]]
+  local r = boot(box, probe)
+  local ids = table.concat(r.ids, "\n")
+  check(ids:find("renamed%-plugin%-settings: you set disable_plugins%.neoscroll, config%.true_zen"), ids)
+  check(ids:find("backwards%-disable%-flags: you set disable_plugins%.lspsaga = false"), ids)
+  check(not ids:find("legacy%-user%-settings"), ids)
+  check(r.marker, "marker written")
+  local n = 0
+  for _, note in ipairs(r.notes or {}) do
+    if note.msg:find("CodeArt 3.0 will remove", 1, true) then
+      n = n + 1
+    end
+  end
+  eq(n, 1, "notice shown once")
+  check(r.health:find("Removed in CodeArt 3%.0"), r.health)
+  check(r.health:find("WARNING the settings of plugins replaced in 2%.3"), r.health)
+
+  -- Nothing applies: no notice, but the marker is still written.
+  local box2 = new_box()
+  write(box2.user_file, "return {}\n")
+  local r2 = boot(box2, probe)
+  eq(#r2.ids, 0, "nothing affected")
+  check(r2.marker, "marker written when nothing applies")
+  check(not has_note(r2, "CodeArt 3.0 will remove"), "no notice")
+end)
+
 ------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")
