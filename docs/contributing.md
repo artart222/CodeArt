@@ -35,6 +35,18 @@ podman run --rm -e CI=1 -v "$PWD:/src" archlinux:latest \
 
 `fresh_install.sh` clones the checkout's committed `HEAD`, so commit (or stash into a commit) what you want to test. `CODEART_LANGUAGES` picks other packs (default `lua python`).
 
+### Language pack tests
+
+`.github/workflows/packs.yml` checks one language pack per job on Ubuntu: it installs the pack's runtime, sets `languages = { "<pack>" }`, runs `scripts/ci/install_check.lua` (Mason installs, `:checkhealth codeart`, servers attach) and then `scripts/ci/pack_check.lua` on the pack's fixture in `scripts/ci/fixtures/packs/<pack>/`: its parsers load, its servers attach, formatting gives the expected text, its run templates are offered (and the ones listed run), and its debug adapter is registered. Packs with a neotest fixture also run it. Pull requests run the packs they change, or all of them when shared code changes; the weekly run and a run by hand (with a `packs` input) check every pack. A few packs also run on macOS and Windows.
+
+Run it locally in a sandbox with the pack's tools installed:
+
+```bash
+nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
+```
+
+A check whose program is not on PATH is skipped; `CODEART_PACK_STRICT=1` (set in CI) fails instead. A pack without a fixture is skipped.
+
 ### Startup budget
 
 The `startup budget` job in `.github/workflows/ci.yml` runs `scripts/ci/startup_budget.lua` on an Ubuntu runner with the default settings: the median of 20 headless `nvim --startuptime` runs (after 3 warm-up runs) for the dashboard and for opening a Lua file, and the number of plugins loaded at startup. The table goes to the job summary.

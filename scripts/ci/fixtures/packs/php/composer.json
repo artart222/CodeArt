@@ -1,0 +1,4 @@
+{
+    "name": "codeart/pack-fixture",
+    "autoload": { "psr-4": { "Fixture\\": "src/" } }
+}

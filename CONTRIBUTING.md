@@ -51,6 +51,7 @@ A pack is one file, `lua/codeart/languages/<name>.lua`, that returns a table. Th
 5. **Register it.** Add the name to `M.builtin` and any common other names to `M.aliases` in `lua/codeart/languages/init.lua`, and update the built-in pack count in the "every built-in pack" test in `scripts/ci/settings_test.lua`.
 6. **Document it.** Add a row to the pack table and its aliases to the alias table in `docs/language-packs.md`, its run templates to `docs/running.md`, its test adapter (if any) to `docs/testing.md`, the same rows in the Persian pages under `docs/fa/`, a row in `docs/debugging.md` if it has a debugger, and a CHANGELOG entry. `nvim -l scripts/ci/pack_docs_check.lua` (run in CI) fails until every one of those rows is there.
 7. **Test it.** `nvim -l scripts/ci/settings_test.lua` (all packs load and validate), then in a sandbox set `languages = { "<name>" }`, run `:CodeArtLanguages install`, open a file and check `:checkhealth vim.lsp`, formatting on save, and a debug session if the pack has one.
+8. **Give it a fixture.** Add a small project in `scripts/ci/fixtures/packs/<name>/` and what to check in `CHECKS` in `scripts/ci/pack_check.lua` (servers that must attach, `fmt.x` files with the expected `fmt.expected.x`, run templates to offer and run, the debug adapter). The `Language packs` workflow (`.github/workflows/packs.yml`) runs it for every pack a pull request changes; see [Language pack tests](docs/contributing.md#language-pack-tests).
 
 ## Code style
 
