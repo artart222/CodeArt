@@ -22,6 +22,16 @@ local TMP = vim.fn.tempname()
 vim.fn.mkdir(TMP, "p")
 vim.opt.rtp:prepend(ROOT)
 
+-- Windows runners set core.autocrlf=true globally, which turns the LF files
+-- the tests commit, stash and restore into CRLF. Every git started from here
+-- (the test helper, and the Neovim children that run :CodeArtUpdate) keeps
+-- line endings as they are.
+if (vim.env.GIT_CONFIG_COUNT or "") == "" then
+  vim.env.GIT_CONFIG_COUNT = "1"
+  vim.env.GIT_CONFIG_KEY_0 = "core.autocrlf"
+  vim.env.GIT_CONFIG_VALUE_0 = "false"
+end
+
 local passed, failed, skipped = 0, 0, 0
 local failures = {}
 
