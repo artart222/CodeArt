@@ -163,6 +163,25 @@ M.config = {
 
 Sessions are stored in `stdpath("data")/dirsession/`. resession.nvim options go in `config.resession`. `:CodeArtSetup` can turn sessions on (in the optional plugins question).
 
+### Running and building
+
+`<leader>R` and `:CodeArtRun` / `:CodeArtBuild` run your project's tasks (Makefile targets, `package.json` scripts, Cargo, Go, Just, mise, `.vscode/tasks.json`) with [overseer.nvim](https://github.com/stevearc/overseer.nvim). On by default and loaded on first use; `disable_plugins.overseer = true` turns it off, and overseer options go in `config.overseer`. See [Running and building](running.md).
+
+### Extras
+
+Opt-in groups of plugins, all off by default:
+
+```lua
+M.config = {
+  extras = {
+    editing = true, -- flash on s / S, treesitter text objects, grug-far on <leader>fr
+    git = true,     -- diffview-plus: <leader>gD, <leader>gH, <leader>gX
+  },
+}
+```
+
+See [Extras](extras.md) for the keys and how to drop one plugin from a group.
+
 ## Extra plugins
 
 `M.additional_plugins` accepts Lazy.nvim specs (string or table):
@@ -251,6 +270,11 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `resize` | `false` | Built-in edge-aware split resizing |
 | `neotest` | `false` | neotest and the language packs' test adapters (`<leader>T`, `:CodeArtTest`; see [Testing](testing.md)) |
 | `lsp_file_operations` | `false` | nvim-lsp-file-operations: renaming or moving a file in neo-tree updates imports through the language server |
+| `overseer` | `false` | overseer.nvim: run and build tasks (`<leader>R`, `:CodeArtRun`, `:CodeArtBuild`; see [Running and building](running.md)) |
+| `flash` | `false` | flash.nvim, when the editing extra is on (`s` / `S`; see [Extras](extras.md)) |
+| `treesitter_textobjects` | `false` | nvim-treesitter-textobjects, when the editing extra is on |
+| `grug_far` | `false` | grug-far.nvim, when the editing extra is on (`<leader>fr`) |
+| `diffview` | `false` | diffview-plus.nvim, when the git extra is on (`<leader>gD`, `<leader>gH`, `<leader>gX`) |
 
 Old flag names from before 2.3 (`nord`, `truezen`, `neoscroll`, `lsp_signature`, `vim_resize`, `ts_context_commentstring`) are still read and mapped onto the new ones with a one-time notice. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md).
 
@@ -268,7 +292,10 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `conform` | conform.nvim (ships with `format_on_save = { timeout_ms = 500, lsp_fallback = true }`) |
 | `dapui` | nvim-dap-ui |
 | `dashboard` | dashboard-nvim |
+| `diffview` | diffview-plus.nvim (git extra) |
+| `flash` | flash.nvim (editing extra; CodeArt turns its `f`/`t` and `/` modes off) |
 | `gitsigns` | gitsigns.nvim |
+| `grug_far` | grug-far.nvim (editing extra) |
 | `indent_blankline` | indent-blankline.nvim |
 | `lint` | nvim-lint (`linters_by_ft`, opt-in) |
 | `lspsaga` | lspsaga.nvim |
@@ -282,6 +309,7 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `nvim_web_devicons` | nvim-web-devicons |
 | `onedark` | onedark.nvim |
 | `outline` | outline.nvim |
+| `overseer` | overseer.nvim (the task list opens at the bottom) |
 | `resession` | resession.nvim (used when [sessions](#sessions) are on) |
 | `rustaceanvim` | rustaceanvim (the `rust` pack; see [Language packs](language-packs.md#rust-and-rustaceanvim)) |
 | `scrollview` | nvim-scrollview |
@@ -292,6 +320,7 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `toggleterm` | toggleterm.nvim |
 | `tokyonight` | tokyonight.nvim |
 | `treesitter` | `ensure_installed`: parsers to install on startup (opt-in) |
+| `treesitter_textobjects` | nvim-treesitter-textobjects (editing extra) |
 | `trouble` | trouble.nvim |
 | `ts_comments` | ts-comments.nvim |
 | `vim_matchup` | vim-matchup |
@@ -316,6 +345,8 @@ These keys are CodeArt's own:
 | `inlay_hints.enabled` | `true` | Show inlay hints (types, parameter names) for servers that support them. `<leader>lH` toggles them in a buffer |
 | `code_lens.enabled` | `true` | Show code lens for servers that send it. `<leader>lc` runs the one on the cursor line, `<leader>lC` toggles them in a buffer |
 | `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
+| `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
+| `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |
 | `statusline_hide` | `dashboard`, `alpha`, `TelescopePrompt`, `TelescopeResults`, `lazy`, `lspinfo`, `mason`, `neo-tree`, `neo-tree-popup` | Filetypes whose windows hide the global statusline. Setting it replaces the whole list |
 | `cursorline_hide` | the same plus `toggleterm`, `dap-repl`, `dapui_console` | Filetypes whose windows hide the cursorline. Setting it replaces the whole list |
 | `snacks.scroll.hide_cursor` | `true` | Hide the cursor while a smooth-scroll animation runs (needs `termguicolors`) |
@@ -329,9 +360,12 @@ These keys are CodeArt's own:
 | `:CodeArtUpdate` | `git fetch` and fast-forward the config folder, then install the plugin versions in `lazy-lock.json`, upgrade Mason tools and run `:TSUpdate`, and show a summary. Stops if tracked files have local changes. See [Update](update.md) |
 | `:CodeArtUpdate check` | Show what an update would bring (version, commits, BREAKING lines) without changing anything |
 | `:CodeArtUpdate stash` | Update even with local changes: they are saved (patch in `stdpath("state")/codeart/backups/` and a git stash) and put back afterwards |
+| `:CodeArtUpdate rollback` | Go back to the version before one of the last three updates, after you confirm. Refused on a dirty tree. See [Update](update.md#codeartupdate-rollback) |
 | `:checkhealth codeart` | Check the Neovim version, your settings file (loads, unknown keys, wrong value types, pending migration), the runtimes your language packs need, external tools, clipboard and Nerd Font, with install commands for your OS. See [Troubleshooting](troubleshooting.md#what-checkhealth-codeart-checks) |
 | `:CodeArtConfig` | Open `codeart_settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
 | `:CodeArtMigrateSettings` | Copy edits from the legacy `lua/user_settings.lua` into `codeart_settings.lua` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |
 | `:CodeArtTest [nearest\|file\|project\|last\|debug\|summary\|output\|panel\|watch\|stop]` | Run tests with neotest (default: the nearest test). See [Testing](testing.md) |
 | `:CodeArtSession [load\|save\|pick\|delete]` | Sessions for the current folder (default: load). Only when `config.sessions.enabled` is `true` |
+| `:CodeArtRun [last\|pick\|build\|list\|quickfix\|stop]` | Run a project task (default: rerun the last one, or pick one). See [Running and building](running.md) |
+| `:CodeArtBuild` | Run the project's build task |

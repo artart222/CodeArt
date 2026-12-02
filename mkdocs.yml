@@ -71,12 +71,15 @@ nav:
       - Setup wizard: setup.md
       - Update: update.md
       - Migrating to 2.2 – 2.7: migration.md
+      - Coming from another config: coming-from.md
   - Using CodeArt:
       - Configuration: configuration.md
       - Key maps: keymaps.md
       - Language packs: language-packs.md
       - Debugging: debugging.md
       - Testing: testing.md
+      - Running and building: running.md
+      - Extras: extras.md
       - LSP, formatting and Treesitter: lsp-treesitter.md
       - Themes: themes.md
       - Plugins: plugins.md

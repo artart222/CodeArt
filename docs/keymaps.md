@@ -62,6 +62,7 @@ The tables in this section are generated from CodeArt's real key maps with the d
 | `<leader>n` | **Neo-tree** (group) |
 | `<leader>p` | **Plugins** (group) |
 | `<leader>r` | Format the buffer |
+| `<leader>R` | **Run** (group) |
 | `<leader>t` | **Terminal** (group) |
 | `<leader>T` | **Test** (group) |
 
@@ -341,6 +342,23 @@ Run tests with [neotest](https://github.com/nvim-neotest/neotest); the adapters 
 
 <!-- /keymaps:<leader>T -->
 
+### Run
+
+Run and build your project's tasks with [overseer.nvim](https://github.com/stevearc/overseer.nvim). See [Running and building](running.md).
+
+<!-- keymaps:<leader>R -->
+
+| Keys | Action |
+|------|--------|
+| `<leader>Rb` | Build the project |
+| `<leader>Rl` | Toggle the task list |
+| `<leader>Rp` | Pick a task to run |
+| `<leader>Rq` | Task output to quickfix |
+| `<leader>Rr` | Run the last task (or pick one) |
+| `<leader>RS` | Stop the running task |
+
+<!-- /keymaps:<leader>R -->
+
 ### Session
 
 Only when sessions are on (`config.sessions = { enabled = true }`, see [Sessions](configuration.md#sessions)):
@@ -351,6 +369,33 @@ Only when sessions are on (`config.sessions = { enabled = true }`, see [Sessions
 | `<leader>ss` | Save the session for this folder |
 | `<leader>sp` | Pick a session to load |
 | `<leader>sd` | Delete the session for this folder |
+
+## Extras
+
+Only when the extra is on (see [Extras](extras.md)).
+
+Editing extra (`config.extras = { editing = true }`):
+
+| Keys | Mode | Action |
+|------|------|--------|
+| `s` | Normal, Visual, Operator | Flash: jump to a label |
+| `S` | Normal, Visual, Operator | Flash: select a Treesitter node |
+| `af` / `if` | Visual, Operator | Around / inside the function |
+| `ac` / `ic` | Visual, Operator | Around / inside the class |
+| `aa` / `ia` | Visual, Operator | Around / inside the parameter |
+| `]f` / `[f` | Normal, Visual, Operator | Next / previous function start |
+| `]c` / `[c` | Normal, Visual, Operator | Next / previous class start (next / previous change in diff mode) |
+| `<leader>fr` | Normal | Search and replace in the project (grug-far) |
+
+`f`, `t`, `F`, `T` and `/` are not changed.
+
+Git extra (`config.extras = { git = true }`):
+
+| Keys | Action |
+|------|--------|
+| `<leader>gD` | Diffview: changes in the repo |
+| `<leader>gH` | Diffview: history of this file |
+| `<leader>gX` | Diffview: close |
 
 ## Zen and zoom
 

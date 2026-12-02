@@ -37,6 +37,32 @@ It does **not** upgrade Neovim. Install or upgrade Neovim with your OS package m
 
 Only fetches and reports: your version, the version an update would bring, the new commits, the BREAKING lines and anything that would stop the update (local changes or local commits). Nothing is changed.
 
+If an update breaks something for you, `:CodeArtUpdate rollback` takes you back to the version you had before (see [below](#codeartupdate-rollback)).
+
+### `:CodeArtUpdate rollback`
+
+Goes back to the version you had before an update, if the new one breaks something for you.
+
+Every time `:CodeArtUpdate` moves the config to a new commit, it first saves a **snapshot** of where you were: the commit, the `lazy-lock.json` you had (the plugin versions that were installed), the CodeArt version and the time. The last three are kept, in `stdpath("state")/codeart/update-snapshots/` (`~/.local/state/nvim/codeart/update-snapshots/` on Linux and macOS), outside the config folder.
+
+`:CodeArtUpdate rollback`:
+
+1. lists the snapshots, newest first (`CodeArt 2.7.0 (0ea214f), saved 2026-12-02 16:30`)
+2. asks you to confirm
+3. resets the config to that commit (`git reset --hard`), puts its `lazy-lock.json` back, and syncs plugins, Mason tools and parsers like an update does
+4. tells you to restart Neovim
+
+`:CodeArtUpdate` brings you forward to the latest version again whenever you want.
+
+It refuses, and changes nothing, when:
+
+- you have local changes to tracked files (a rollback would lose them; commit them, or drop them with `git -C ~/.config/nvim checkout -- <file>`, first)
+- your branch has local commits that are not on the remote (they would be dropped)
+- a merge or rebase is in progress, or HEAD is detached
+- there is no snapshot yet (nothing has been updated since 2.8)
+
+Your settings file, your own language packs and any other git-ignored files are never touched by a rollback.
+
 ## Customizations and local changes
 
 Put customizations in `codeart_settings.lua` (config root, ignored by git) and your own language packs in `languages/` (also ignored). Updates never touch them. See [Configuration](configuration.md) and the [Setup wizard](setup.md).

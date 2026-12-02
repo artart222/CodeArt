@@ -19,7 +19,7 @@ The questions open in the picker CodeArt uses for menus (Telescope or snacks, se
 | **Theme**: move through the list to preview each theme live, `Enter` to pick it | `config.colorscheme`. If you cancel, your old theme comes back |
 | **Picker**: Telescope or the snacks.nvim picker | `config.picker` |
 | **File tree**: neo-tree or none | `disable_plugins.neo_tree` |
-| **Optional plugins**: pick each one to switch it on or off, then **Done** | `disable_plugins.<name>` for lspsaga, outline, trouble, toggleterm, gitsigns, fugitive, todo-comments, colorizer, scrollview, smooth scrolling, better-escape, nvim-dap (with nvim-dap-ui) and neotest; sessions writes `config.sessions.enabled` |
+| **Optional plugins**: pick each one to switch it on or off, then **Done** | `disable_plugins.<name>` for lspsaga, outline, trouble, toggleterm, gitsigns, fugitive, todo-comments, colorizer, scrollview, smooth scrolling, better-escape, nvim-dap (with nvim-dap-ui), neotest and overseer; sessions writes `config.sessions.enabled`, and the editing and git [extras](extras.md) write `config.extras.editing` / `config.extras.git` |
 | **Format on save** | `config.conform.format_on_save` (`{ timeout_ms = 500, lsp_fallback = true }` or `false`) |
 
 Then it shows the resulting `codeart_settings.lua` in a window next to the question **Write codeart_settings.lua / Cancel**, with a one-line list of the changes. Nothing is written until you pick **Write**. Restart Neovim to apply the new settings; the theme is applied right away.

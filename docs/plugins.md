@@ -54,6 +54,9 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [nvim-autopairs](https://github.com/windwp/nvim-autopairs) | Auto-close brackets and quotes | `autopairs` |
 | [nvim-ts-autotag](https://github.com/windwp/nvim-ts-autotag) | Auto-close and rename HTML/JSX tags | `nvim_ts_autotag` |
 | [vim-matchup](https://github.com/andymass/vim-matchup) | Better `%` matching | `vim_matchup` |
+| [flash.nvim](https://github.com/folke/flash.nvim) | Jump with `s` / `S` (`f`, `t` and `/` unchanged); the editing [extra](extras.md), off by default | `config.extras.editing`, then `flash` |
+| [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`main`) | Function, class and parameter text objects and moves; editing extra | `config.extras.editing`, then `treesitter_textobjects` |
+| [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | Search and replace in the project (`<leader>fr`); editing extra | `config.extras.editing`, then `grug_far` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | Leave insert mode with a two-key sequence such as `jk` (the plugin's defaults; off in CodeArt by default) | `better_escape` |
 
 ## Git and terminal
@@ -62,6 +65,7 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 |--------|---------|------|
 | [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) | Git signs, hunks, blame | `gitsigns` |
 | [vim-fugitive](https://github.com/tpope/vim-fugitive) | Git commands | `fugitive` |
+| [diffview-plus.nvim](https://github.com/dlyongemallo/diffview-plus.nvim) | Repo diff, file history and merge view (`<leader>gD`, `<leader>gH`); the git [extra](extras.md), off by default | `config.extras.git`, then `diffview` |
 | [toggleterm.nvim](https://github.com/akinsho/toggleterm.nvim) | Terminal windows | `toggleterm` |
 
 ## Debugging
@@ -72,10 +76,11 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | Debugger UI | `nvim_dap_ui` |
 | [mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim) | Install debug adapters with Mason | `mason_nvim_dap` |
 
-## Testing and sessions
+## Testing, running and sessions
 
 | Plugin | Purpose | Flag |
 |--------|---------|------|
+| [overseer.nvim](https://github.com/stevearc/overseer.nvim) | Run and build project tasks (`<leader>R`, `:CodeArtRun`, `:CodeArtBuild`; see [Running and building](running.md)) | `overseer` |
 | [neotest](https://github.com/nvim-neotest/neotest) | Run and debug tests (`<leader>T`, see [Testing](testing.md)) | `neotest` |
 | [neotest-plenary](https://github.com/nvim-neotest/neotest-plenary), [neotest-python](https://github.com/nvim-neotest/neotest-python), [neotest-golang](https://github.com/fredrikaverpil/neotest-golang), [neotest-jest](https://github.com/nvim-neotest/neotest-jest), [neotest-vitest](https://github.com/marilari88/neotest-vitest), [neotest-ctest](https://github.com/orjangj/neotest-ctest), [neotest-java](https://github.com/rcasia/neotest-java), [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | Test adapters, installed only with their language pack | the language pack and `neotest` |
 | [resession.nvim](https://github.com/stevearc/resession.nvim) | Sessions per folder, saved on quit and loaded by hand | `config.sessions.enabled` (off by default) |

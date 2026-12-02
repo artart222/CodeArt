@@ -66,7 +66,7 @@ You need Neovim 0.12+ and git (the [installers](#install) set up everything else
 
 - **Works out of the box.** LSP, completion, formatting, linting, treesitter, debugging, git, a file tree, a fuzzy finder, a terminal and themes are set up and lazy-loaded. Installers for Linux, macOS and Windows install Neovim's helpers (ripgrep, fd, a Nerd Font, ...) where they can.
 - **Language packs.** `languages = { "python", "web", "lua" }` sets up the language servers, formatter, linter, treesitter parsers, debugger and test runner for each language and installs them with Mason in the background. 13 packs ship with CodeArt (Python, JavaScript/TypeScript, Lua, Go, Rust, C/C++, Java, C#, Bash, Markdown, YAML, TOML, Docker), and you can add your own.
-- **One settings file.** Your changes live in `codeart_settings.lua`, which git ignores and CodeArt merges over its defaults. `:CodeArtUpdate` never conflicts with it, and it backs up and restores local edits to tracked files.
+- **One settings file.** Your changes live in `codeart_settings.lua`, which git ignores and CodeArt merges over its defaults. `:CodeArtUpdate` never conflicts with it, backs up and restores local edits to tracked files, and `:CodeArtUpdate rollback` goes back if an update breaks something.
 - **Few surprises.** Unknown or misspelled settings get a warning with a suggestion, renamed settings keep working with a one-time notice, and `:checkhealth codeart` checks your setup.
 - **Lean.** Where Neovim 0.12 does the job itself (commenting, LSP keys, signature help), CodeArt uses it instead of another plugin. Startup to the dashboard takes about 22 ms (see [startup time](#startup-time)).
 - **Documented.** A [docs site](https://artart222.github.io/CodeArt/), a [wiki](https://github.com/artart222/CodeArt/wiki), a [Persian edition](https://artart222.github.io/CodeArt/fa/) and a key map page generated from the real key maps.
@@ -81,9 +81,11 @@ You need Neovim 0.12+ and git (the [installers](#install) set up everything else
 | Syntax | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main` branch) highlighting, [ts-comments.nvim](https://github.com/folke/ts-comments.nvim), auto-pairs and auto-tags |
 | Finding things | [Telescope](https://github.com/nvim-telescope/telescope.nvim) or the [snacks.nvim](https://github.com/folke/snacks.nvim) picker (`config.picker`) for files, grep, buffers, git and colorschemes |
 | Files and buffers | [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim), [bufferline](https://github.com/akinsho/bufferline.nvim), [lualine](https://github.com/nvim-lualine/lualine.nvim) and a [dashboard](https://github.com/nvimdev/dashboard-nvim) |
-| Git | [gitsigns](https://github.com/lewis6991/gitsigns.nvim) hunks, blame and diff, plus git pickers |
+| Git | [gitsigns](https://github.com/lewis6991/gitsigns.nvim) hunks, blame and diff, plus git pickers; diffview-plus with the git extra |
 | Debugging | [nvim-dap](https://github.com/mfussenegger/nvim-dap) with [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui); adapters come with the language packs, and `F5`/`F9`/`F10`/`F11` work as in other IDEs ([Debugging](https://artart222.github.io/CodeArt/debugging/)) |
 | Testing | [neotest](https://github.com/nvim-neotest/neotest) with an adapter per language pack: run the nearest test, the file or the project, watch a file, and debug a test (`<leader>T`, `:CodeArtTest`; [Testing](https://artart222.github.io/CodeArt/testing/)) |
+| Running and building | [overseer.nvim](https://github.com/stevearc/overseer.nvim) runs Makefile, npm, Cargo, Go, Just and VS Code tasks: `<leader>Rb` builds, `<leader>Rr` reruns the last task (`:CodeArtRun`, `:CodeArtBuild`; [Running and building](https://artart222.github.io/CodeArt/running/)) |
+| Extras | Opt-in groups, off by default: editing ([flash](https://github.com/folke/flash.nvim) on `s`/`S`, treesitter text objects, [grug-far](https://github.com/MagicDuck/grug-far.nvim) search and replace) and git ([diffview-plus](https://github.com/dlyongemallo/diffview-plus.nvim)) ([Extras](https://artart222.github.io/CodeArt/extras/)) |
 | Sessions | Opt-in [resession.nvim](https://github.com/stevearc/resession.nvim) sessions per folder, saved when you quit and loaded only when you ask (`<leader>sl`) |
 | Editing | Built-in `gc` commenting plus block comments (`gb`), [nvim-surround](https://github.com/kylechui/nvim-surround), [vim-matchup](https://github.com/andymass/vim-matchup), edge-aware split resizing |
 | Terminal | [toggleterm](https://github.com/akinsho/toggleterm.nvim) (`<C-t>`), with LazyGit, Python and Node terminals when installed |
@@ -116,7 +118,7 @@ All of these are good choices; they suit different people.
 | [NvChad](https://github.com/NvChad/NvChad) | A plugin imported by a starter config, with its own UI and theme engine (base46) | `chadrc.lua` and your own plugin specs | `:Lazy update` |
 | [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim) | Not a distro: a small, fully commented single-file starting point | Everything; you own every line | You merge upstream changes yourself |
 
-Pick CodeArt if you want a full IDE with one settings file and installers that work the same on Linux, macOS and Windows. Pick LazyVim, AstroNvim or NvChad if you would rather import a distro as a plugin into a config you own, and kickstart.nvim if you want to build your own config and learn how it works.
+Pick CodeArt if you want a full IDE with one settings file and installers that work the same on Linux, macOS and Windows. Moving from LunarVim or another config? See [Coming from another config](https://artart222.github.io/CodeArt/coming-from/). Pick LazyVim, AstroNvim or NvChad if you would rather import a distro as a plugin into a config you own, and kickstart.nvim if you want to build your own config and learn how it works.
 
 ## Install
 
