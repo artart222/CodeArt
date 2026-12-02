@@ -3,7 +3,8 @@ name: Neovim checks
 # Reusable: boots CodeArt from this checkout in an XDG sandbox on one Neovim
 # version, syncs plugins, checks the settings loader, runs
 # scripts/ci/settings_test.lua (settings, migration, module layout,
-# :CodeArtSetup, :checkhealth codeart, :CodeArtUpdate), checks
+# :CodeArtSetup, :checkhealth codeart, :CodeArtUpdate and its rollback,
+# :CodeArtRun / :CodeArtBuild on the run fixtures, the opt-in extras), checks
 # that docs/keymaps.md matches the key maps, and opens a file. (The startup
 # smoke test on Linux, macOS and Windows is the `smoke` job in ci.yml.)
 # Called by ci.yml (pinned minimum + stable) and nightly.yml (nightly).
@@ -62,7 +63,10 @@ jobs:
           test -f "$XDG_CONFIG_HOME/nvim/init.lua"
 
       - name: Sync plugins
+        # With the opt-in extras on, so their plugins are installed for the
+        # extras tests (the next step removes this settings file again).
         run: |
+          printf 'return { config = { extras = { editing = true, git = true } } }\n' > codeart_settings.lua
           nvim --headless \
             -c "lua assert(vim.fn.has('nvim-0.12') == 1, 'Neovim 0.12+ required')" \
             -c "lua assert(vim.fn.resolve(vim.fn.stdpath('config')) == vim.fn.resolve(vim.env.CODEART_ROOT), 'XDG config is not this checkout')" \
@@ -83,7 +87,11 @@ jobs:
           if git status --porcelain | grep -q codeart_settings; then git status --porcelain; exit 1; fi
         timeout-minutes: 5
 
-      - name: Settings, migration, setup wizard, health and update tests
+      - name: Settings, migration, setup wizard, health, update, run and extras tests
+        # The run tests build scripts/ci/fixtures/run-make and run-npm with
+        # :CodeArtBuild; make and npm are on the runner, so they must not skip.
+        env:
+          CODEART_RUN_FIXTURES_STRICT: "1"
         run: nvim -l scripts/ci/settings_test.lua
         timeout-minutes: 10
 

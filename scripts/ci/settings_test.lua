@@ -1561,6 +1561,7 @@ local function new_repos()
   git(dir, "clone", "-q", "--no-hardlinks", "remote.git", "local")
   local repos =
     { dir = dir, up = up, local_ = vim.fs.joinpath(dir, "local"), backups = vim.fs.joinpath(dir, "backups") }
+  repos.snapshots = vim.fs.joinpath(dir, "snapshots")
   function repos.push_change(file, content)
     write(vim.fs.joinpath(up, file), content)
     git(up, "commit", "-qam", "change " .. file)
@@ -1572,6 +1573,7 @@ local function new_repos()
       root = repos.local_,
       sync = false,
       backup_dir = repos.backups,
+      snapshot_dir = repos.snapshots,
       notify = function(msg, level)
         notes[#notes + 1] = { msg = msg, level = level or 2 }
       end,
@@ -1911,7 +1913,7 @@ test("update: plugin change list", function()
   )
 end)
 
-test(":CodeArtUpdate accepts check and stash and completes them", function()
+test(":CodeArtUpdate accepts check, stash and rollback and completes them", function()
   local box = new_box()
   local r = boot(
     box,
@@ -1920,15 +1922,18 @@ R.complete = vim.fn.getcompletion("CodeArtUpdate ", "cmdline")
 local calls = {}
 local up = require("codeart.update")
 up.run = function(o) calls[#calls + 1] = o or {} end
+up.rollback = function() calls[#calls + 1] = { rollback = true } end
 vim.cmd("CodeArtUpdate")
 vim.cmd("CodeArtUpdate check")
 vim.cmd("CodeArtUpdate stash")
+vim.cmd("CodeArtUpdate rollback")
 vim.cmd("CodeArtUpdate nope")
 R.calls = calls
 ]]
   )
-  eq(r.complete, { "check", "stash" }, "completion")
-  eq(#r.calls, 3, "calls")
+  eq(r.complete, { "check", "stash", "rollback" }, "completion")
+  eq(#r.calls, 4, "calls")
+  eq(r.calls[4].rollback, true, "rollback")
   eq(r.calls[2].check, true, "check")
   eq(r.calls[3].stash, true, "stash")
   check(has_note(r, "Unknown argument: nope", ERROR), "unknown argument not reported")
@@ -2276,6 +2281,437 @@ test("setup wizard: picking sessions writes config.sessions.enabled", function()
   local s = load_settings(box.user_file)
   eq(s.config.sessions.enabled, true, "sessions.enabled")
   eq(boot(box).issues, {}, "issues after writing")
+end)
+
+------------------------------------------------------------------------------
+-- 2.8: run and build (overseer), opt-in extras, update rollback
+------------------------------------------------------------------------------
+
+test("2.8 defaults: extras off, overseer on", function()
+  local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
+  eq(d.config.extras, { editing = false, git = false }, "config.extras")
+  for _, k in ipairs({ "overseer", "flash", "treesitter_textobjects", "grug_far", "diffview" }) do
+    eq(d.disable_plugins[k], false, "disable_plugins." .. k)
+  end
+end)
+
+test("2.8 schema: a misspelled extras key and plugin flag are reported", function()
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { oversear = true }, config = { extras = { edting = true } } }\n")
+  local r = boot(box)
+  eq(#r.issues, 2, "issues: " .. vim.inspect(r.issues))
+  local all = table.concat(r.issues, "\n")
+  check(all:find("extras.edting", 1, true) and all:find("editing", 1, true), all)
+  check(all:find("oversear", 1, true) and all:find("overseer", 1, true), all)
+end)
+
+local RUN_PROBE = [[
+R.cmd_run = vim.fn.exists(":CodeArtRun") == 2
+R.cmd_build = vim.fn.exists(":CodeArtBuild") == 2
+R.map = vim.fn.maparg("<leader>Rr", "n") ~= ""
+R.map_pick = vim.fn.maparg("<leader>Rp", "n") ~= ""
+R.loaded = package.loaded["overseer"] ~= nil
+R.spec = require("lazy.core.config").plugins["overseer.nvim"] ~= nil
+R.complete = vim.fn.getcompletion("CodeArtRun ", "cmdline")
+]]
+
+test("run: :CodeArtRun, :CodeArtBuild and <leader>R exist; overseer is not loaded at startup", function()
+  local r = boot(new_box(), RUN_PROBE)
+  eq(r.spec, true, "overseer.nvim on the plugin list")
+  eq(r.cmd_run, true, ":CodeArtRun")
+  eq(r.cmd_build, true, ":CodeArtBuild")
+  eq(r.map, true, "<leader>Rr")
+  eq(r.map_pick, true, "<leader>Rp")
+  eq(r.loaded, false, "overseer loaded at startup")
+  eq(r.complete, { "last", "pick", "build", "list", "quickfix", "stop" }, "completion")
+end)
+
+test("run: disable_plugins.overseer = true drops the commands and keys", function()
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { overseer = true } }\n")
+  local r = boot(box, RUN_PROBE)
+  eq(r.spec, false, "overseer.nvim on the plugin list")
+  eq(r.cmd_run, false, ":CodeArtRun")
+  eq(r.cmd_build, false, ":CodeArtBuild")
+  eq(r.map, false, "<leader>Rr")
+  eq(r.issues, {}, "issues")
+end)
+
+test("run: build candidates prefer BUILD tags, then build-like names", function()
+  local run = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "run.lua"))
+  local function names(list)
+    return vim.tbl_map(function(t)
+      return t.name
+    end, list)
+  end
+  eq(
+    names(
+      run.build_candidates({ { name = "cargo run", tags = { "RUN" } }, { name = "cargo build", tags = { "BUILD" } } })
+    ),
+    { "cargo build" },
+    "tagged"
+  )
+  eq(
+    names(run.build_candidates({ { name = "make hello" }, { name = "make all" }, { name = "make build" } })),
+    { "make all" },
+    "make all"
+  )
+  eq(
+    names(run.build_candidates({ { name = "npm run start" }, { name = "npm run build" } })),
+    { "npm run build" },
+    "npm"
+  )
+  eq(names(run.build_candidates({ { name = "make hello" } })), {}, "none")
+end)
+
+-- Runs :CodeArtBuild in a copy of a fixture under scripts/ci/fixtures/,
+-- waits for the task, then reruns it with :CodeArtRun.
+local function run_fixture(name, needs)
+  if vim.fn.executable(needs) == 0 then
+    if vim.env.CODEART_RUN_FIXTURES_STRICT == "1" then
+      error(needs .. " is not installed")
+    end
+    error("SKIP " .. needs .. " is not installed")
+  end
+  local box = new_box()
+  local work = vim.fs.joinpath(box.dir, name)
+  local src = vim.fs.joinpath(ROOT, "scripts", "ci", "fixtures", name)
+  for file, kind in vim.fs.dir(src) do
+    if kind == "file" then
+      write(vim.fs.joinpath(work, file), read(vim.fs.joinpath(src, file)))
+    end
+  end
+  return boot(
+    box,
+    string.format(
+      [[
+vim.cmd.cd(%q)
+local run = require("codeart.run")
+R.statuses = {}
+_G.__codeart_async = function(R, done)
+  local finished = false
+  local function finish()
+    if not finished then
+      finished = true
+      done()
+    end
+  end
+  local function wait(task, then_)
+    local fired = false
+    task:subscribe("on_complete", function(t, status)
+      if fired then
+        return
+      end
+      fired = true
+      R.statuses[#R.statuses + 1] = status
+      R.output = table.concat(vim.api.nvim_buf_get_lines(t:get_bufnr(), 0, -1, false), "\n")
+      vim.schedule(then_)
+      return false
+    end)
+  end
+  run.build(function(task)
+    R.first = task.name
+    wait(task, function()
+      vim.cmd("CodeArtRun")
+      local t = run.last and run.last.task
+      R.second = t and t.name
+      if not t then
+        return finish()
+      end
+      wait(t, finish)
+    end)
+  end)
+  vim.defer_fn(function()
+    R.timeout = not finished
+    finish()
+  end, 20000)
+end
+]],
+      work
+    )
+  )
+end
+
+test("run: :CodeArtBuild runs the Makefile build and :CodeArtRun reruns it", function()
+  local r = run_fixture("run-make", "make")
+  check(not r.timeout, "timed out: " .. vim.inspect(r))
+  eq(r.first, "make all", "build task")
+  eq(r.second, "make all", "rerun task")
+  eq(r.statuses, { "SUCCESS", "SUCCESS" }, "statuses")
+  check(r.output and r.output:find("codeart build ok", 1, true), "output: " .. tostring(r.output))
+end)
+
+test("run: :CodeArtBuild runs the npm build script and :CodeArtRun reruns it", function()
+  local r = run_fixture("run-npm", "npm")
+  check(not r.timeout, "timed out: " .. vim.inspect(r))
+  eq(r.first, "npm run build", "build task")
+  eq(r.second, "npm run build", "rerun task")
+  eq(r.statuses, { "SUCCESS", "SUCCESS" }, "statuses")
+end)
+
+test("run: a folder with nothing to run says so", function()
+  local box = new_box()
+  local empty = vim.fs.joinpath(box.dir, "empty")
+  vim.fn.mkdir(empty, "p")
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.cd(%q)
+_G.__codeart_async = function(R, done)
+  vim.cmd("CodeArtRun")
+  vim.defer_fn(done, 1500)
+end
+]],
+      empty
+    )
+  )
+  check(has_note(r, "No tasks to run in", WARN), vim.inspect(r.notes))
+end)
+
+local EXTRAS_PROBE = [[
+local plugins = require("lazy.core.config").plugins
+R.specs = {}
+for _, name in ipairs({ "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim" }) do
+  R.specs[name] = plugins[name] ~= nil
+end
+local function has(lhs, mode) return vim.fn.maparg(lhs, mode) ~= "" end
+R.maps = {
+  s_n = has("s", "n"), s_x = has("s", "x"), s_o = has("s", "o"), S_n = has("S", "n"),
+  f = has("f", "n"), t = has("t", "n"), slash = has("/", "n"),
+  af = has("af", "o"), ic_x = has("ic", "x"), next_f = has("]f", "n"),
+  fr = has("<leader>fr", "n"),
+  gD = has("<leader>gD", "n"), gH = has("<leader>gH", "n"), gX = has("<leader>gX", "n"),
+}
+R.flash_loaded = package.loaded["flash"] ~= nil
+R.diffview_loaded = package.loaded["diffview"] ~= nil
+]]
+
+test("extras: off by default; no extra plugins and s is not remapped", function()
+  local r = boot(new_box(), EXTRAS_PROBE)
+  for name, on in pairs(r.specs) do
+    eq(on, false, name .. " on the plugin list")
+  end
+  for lhs, on in pairs(r.maps) do
+    eq(on, false, "map " .. lhs)
+  end
+end)
+
+test("extras: editing adds flash on s / S, text objects and grug-far; f, t and / stay", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { editing = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["flash.nvim"], true, "flash")
+  eq(r.specs["nvim-treesitter-textobjects"], true, "textobjects")
+  eq(r.specs["grug-far.nvim"], true, "grug-far")
+  eq(r.specs["diffview-plus.nvim"], false, "diffview")
+  for _, k in ipairs({ "s_n", "s_x", "s_o", "S_n", "af", "ic_x", "next_f", "fr" }) do
+    eq(r.maps[k], true, "map " .. k)
+  end
+  eq(r.maps.f, false, "f remapped")
+  eq(r.maps.t, false, "t remapped")
+  eq(r.maps.slash, false, "/ remapped")
+  eq(r.flash_loaded, false, "flash loaded at startup")
+  eq(r.issues, {}, "issues")
+end)
+
+test("extras: flash keeps f, t and / even after it loads", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "flash.nvim")) then
+    error("SKIP flash.nvim is not installed (sync once with config.extras.editing = true)")
+  end
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { editing = true } } }\n")
+  local r = boot(
+    box,
+    [[
+require("lazy").load({ plugins = { "flash.nvim" } })
+R.char = require("flash.config").modes.char.enabled
+R.search = require("flash.config").modes.search.enabled
+R.f = vim.fn.maparg("f", "n")
+]]
+  )
+  eq(r.char, false, "flash char mode")
+  eq(r.search, false, "flash search mode")
+  eq(r.f, "", "f map")
+end)
+
+test("extras: disable_plugins.flash drops flash from the editing extra", function()
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { flash = true }, config = { extras = { editing = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["flash.nvim"], false, "flash")
+  eq(r.maps.s_n, false, "s")
+  eq(r.specs["grug-far.nvim"], true, "grug-far")
+end)
+
+test("extras: git adds diffview-plus on <leader>gD, <leader>gH and <leader>gX", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { git = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["diffview-plus.nvim"], true, "diffview-plus")
+  eq(r.specs["flash.nvim"], false, "flash")
+  eq(r.maps.gD and r.maps.gH and r.maps.gX, true, "diffview maps")
+  eq(r.maps.s_n, false, "s")
+  eq(r.diffview_loaded, false, "diffview loaded at startup")
+end)
+
+test("setup wizard: picking the extras and unticking overseer", function()
+  local box = new_box()
+  boot(box)
+  local answers = {
+    "^Done",
+    "^enfocado$",
+    "^Yes, use",
+    "^Telescope",
+    "^neo%-tree",
+    "%[ %] editing extra",
+    "%[ %] git extra",
+    "%[x%] overseer",
+    "^Done",
+    "^Yes",
+    "^Write",
+  }
+  local r = boot(box, wizard_probe(answers))
+  eq(r.result.status, "written", "status")
+  local s = load_settings(box.user_file)
+  eq(s.config.extras.editing, true, "extras.editing")
+  eq(s.config.extras.git, true, "extras.git")
+  eq(s.disable_plugins.overseer, true, "disable_plugins.overseer")
+  eq(boot(box).issues, {}, "issues after writing")
+end)
+
+test(":checkhealth codeart: run, extras and rollback sections", function()
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { grug_far = true }, config = { extras = { editing = true } } }\n")
+  local h = boot(box, HEALTH_PROBE).health
+  for _, want in ipairs({
+    "Running and building %(overseer%)",
+    ":CodeArtRun, :CodeArtBuild and <leader>R are ready",
+    "Extras %(config%.extras%)",
+    "editing: on: flash%.nvim, nvim%-treesitter%-textobjects, grug%-far%.nvim %(off: disable_plugins%.grug_far%)",
+    "git: off %(config%.extras%.git = true turns it on%)",
+  }) do
+    check(h:find(want), "missing in health: " .. want .. "\n" .. h)
+  end
+  local box2 = new_box()
+  write(box2.user_file, "return { disable_plugins = { overseer = true } }\n")
+  local h2 = boot(box2, HEALTH_PROBE).health
+  check(h2:find("Run and build are off %(disable_plugins%.overseer = true%)"), h2)
+end)
+
+-- Rollback: repos from new_repos() with a lazy-lock.json.
+local function rollback_repos()
+  local repos = new_repos()
+  write(vim.fs.joinpath(repos.up, "lazy-lock.json"), '{ "a": 1 }\n')
+  git(repos.up, "add", "lazy-lock.json")
+  git(repos.up, "commit", "-qm", "lock")
+  git(repos.up, "push", "-q", "origin", "HEAD:main")
+  git(repos.local_, "pull", "-q", "--ff-only")
+  function repos.rollback(extra)
+    local notes, result = {}, nil
+    update.rollback(vim.tbl_extend("force", {
+      root = repos.local_,
+      sync = false,
+      snapshot_dir = repos.snapshots,
+      confirm = true,
+      index = 1,
+      notify = function(msg, level)
+        notes[#notes + 1] = { msg = msg, level = level or 2 }
+      end,
+      on_done = function(res)
+        result = res
+      end,
+    }, extra or {}))
+    result = result or {}
+    result.notes = notes
+    return result
+  end
+  return repos
+end
+
+test("update: a snapshot is saved before a fast-forward; only the last three are kept", function()
+  local repos = rollback_repos()
+  local before = repos.head()
+  repos.push_change("lazy-lock.json", '{ "a": 2 }\n')
+  eq(repos.run().status, "updated", "status")
+  local snaps = update.snapshots(repos.snapshots)
+  eq(#snaps, 1, "snapshots")
+  eq(snaps[1].commit, before, "snapshot commit")
+  eq(snaps[1].lock, '{ "a": 1 }\n', "snapshot lock")
+  check(
+    update.describe_snapshot(snaps[1]):find("^CodeArt %(" .. before:sub(1, 7) .. "%), saved %d+%-%d+%-%d+ %d+:%d+$"),
+    update.describe_snapshot(snaps[1])
+  )
+  for i = 3, 6 do
+    repos.push_change("a.txt", tostring(i) .. "\n")
+    repos.run()
+  end
+  eq(#update.snapshots(repos.snapshots), 3, "snapshots kept")
+  -- Up to date: no new snapshot.
+  local newest = update.snapshots(repos.snapshots)[1].file
+  repos.run()
+  eq(update.snapshots(repos.snapshots)[1].file, newest, "snapshot on an up-to-date run")
+end)
+
+test("update rollback: restores the commit and lazy-lock.json on a clean tree", function()
+  local repos = rollback_repos()
+  local before = repos.head()
+  repos.push_change("lazy-lock.json", '{ "a": 2 }\n')
+  repos.run()
+  check(repos.head() ~= before, "not updated")
+  local r = repos.rollback()
+  eq(r.status, "rolled_back", "status: " .. vim.inspect(r.notes))
+  eq(repos.head(), before, "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "lazy-lock.json")), '{ "a": 1 }\n', "lazy-lock.json")
+  eq(git(repos.local_, "status", "--porcelain", "--untracked-files=no"), "", "tree clean")
+  check(r.notes[1].msg:find("rolled back", 1, true), r.notes[1].msg)
+  -- :CodeArtUpdate brings it forward again.
+  eq(repos.run().status, "updated", "update after rollback")
+  eq(repos.head(), repos.head(repos.up), "HEAD after update")
+end)
+
+test("update rollback: refuses on a dirty tree and changes nothing", function()
+  local repos = rollback_repos()
+  repos.push_change("a.txt", "new\n")
+  repos.run()
+  local head = repos.head()
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "mine\n")
+  local r = repos.rollback()
+  eq(r.status, "refused", "status")
+  check(r.reason:find("b.txt", 1, true), r.reason)
+  eq(repos.head(), head, "HEAD")
+  eq(read(vim.fs.joinpath(repos.local_, "b.txt")), "mine\n", "local change")
+end)
+
+test("update rollback: refuses with local commits; untracked files do not count", function()
+  local repos = rollback_repos()
+  repos.push_change("a.txt", "new\n")
+  repos.run()
+  write(vim.fs.joinpath(repos.local_, "untracked.lua"), "return {}\n")
+  write(vim.fs.joinpath(repos.local_, "b.txt"), "committed\n")
+  git(repos.local_, "commit", "-qam", "mine")
+  local r = repos.rollback()
+  eq(r.status, "refused", "status")
+  check(r.reason:find("local commit", 1, true), r.reason)
+  git(repos.local_, "reset", "-q", "--hard", "HEAD~1")
+  local r2 = repos.rollback()
+  eq(r2.status, "rolled_back", "status with only an untracked file")
+  eq(read(vim.fs.joinpath(repos.local_, "untracked.lua")), "return {}\n", "untracked file kept")
+end)
+
+test("update rollback: no snapshot yet, or a cancelled confirmation, changes nothing", function()
+  local repos = rollback_repos()
+  eq(repos.rollback().status, "no_snapshot", "status")
+  repos.push_change("a.txt", "new\n")
+  repos.run()
+  local head = repos.head()
+  local r = repos.rollback({
+    confirm = function(_, cb)
+      cb(false)
+    end,
+  })
+  eq(r.status, "cancelled", "status")
+  eq(repos.head(), head, "HEAD")
 end)
 
 ------------------------------------------------------------------------------

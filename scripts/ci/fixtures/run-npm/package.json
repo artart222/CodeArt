@@ -1,0 +1,9 @@
+{
+  "name": "codeart-run-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node -e \"console.log('codeart build ok')\"",
+    "start": "node -e \"console.log('codeart run ok')\""
+  }
+}
