@@ -433,6 +433,19 @@ local function check_update()
   else
     health.ok("No local changes to tracked files")
   end
+  local snaps = require("codeart.update").snapshots()
+  if #snaps > 0 then
+    health.ok(
+      string.format(
+        "Rollback: %d snapshot%s, the latest %s (:CodeArtUpdate rollback; refused on a dirty tree)",
+        #snaps,
+        #snaps == 1 and "" or "s",
+        require("codeart.update").describe_snapshot(snaps[1])
+      )
+    )
+  else
+    health.info("Rollback: no snapshot yet (each :CodeArtUpdate that updates the config saves one)")
+  end
 end
 
 local function check_languages()
@@ -547,6 +560,77 @@ local function check_sessions()
   health.ok("Sessions are saved per folder when you quit; load one with :CodeArtSession load (<leader>sl)")
 end
 
+local function check_run()
+  health.start("Running and building (overseer)")
+  local run = require("codeart.run")
+  if not run.enabled() then
+    health.info("Run and build are off (disable_plugins.overseer = true)")
+    return
+  end
+  if not require("codeart.utils").is_plugin_installed("overseer.nvim") then
+    health.warn("overseer.nvim is not installed, so :CodeArtRun and <leader>R do nothing", { "Run :Lazy install" })
+    return
+  end
+  health.ok(":CodeArtRun, :CodeArtBuild and <leader>R are ready (overseer loads on first use)")
+  if run.last then
+    health.info("Last task: " .. run.last.name .. " in " .. short(run.last.dir))
+  end
+  -- List the tasks only when overseer is already loaded: loading it here
+  -- would slow :checkhealth down and start every template provider.
+  if package.loaded["overseer"] then
+    local done, found = false, nil
+    run.templates(run.search_dir(), function(t)
+      found, done = t, true
+    end)
+    vim.wait(3000, function()
+      return done
+    end)
+    if found and #found > 0 then
+      local names = vim.tbl_map(function(t)
+        return t.name
+      end, found)
+      if #names > 8 then
+        names = vim.list_slice(names, 1, 8)
+        names[#names + 1] = "..."
+      end
+      health.ok(string.format("%d task(s) here: %s", #found, table.concat(names, ", ")))
+    elseif found then
+      health.info("No tasks found in " .. short(run.search_dir()))
+    end
+  end
+end
+
+local function check_extras()
+  health.start("Extras (config.extras)")
+  local extras = require("codeart.extras")
+  local is_installed = require("codeart.utils").is_plugin_installed
+  local disable = require("codeart.settings").disable_plugins
+  for _, group in ipairs(extras.order) do
+    if not extras.on(group) then
+      health.info(string.format("%s: off (config.extras.%s = true turns it on)", group, group))
+    else
+      local parts, missing = {}, {}
+      for _, flag in ipairs(extras.groups[group]) do
+        local name = extras.plugin_names[flag]
+        if disable[flag] then
+          parts[#parts + 1] = name .. " (off: disable_plugins." .. flag .. ")"
+        elseif is_installed(name) then
+          parts[#parts + 1] = name
+        else
+          parts[#parts + 1] = name .. " (not installed)"
+          missing[#missing + 1] = name
+        end
+      end
+      local msg = string.format("%s: on: %s", group, table.concat(parts, ", "))
+      if #missing > 0 then
+        health.warn(msg, { "Run :Lazy install" })
+      else
+        health.ok(msg)
+      end
+    end
+  end
+end
+
 local function check_lsp_ui()
   health.start("LSP inlay hints and code lens")
   local config = require("codeart.settings").config
@@ -582,6 +666,8 @@ function M.check()
   check_testing()
   check_lsp_ui()
   check_sessions()
+  check_run()
+  check_extras()
   check_tools()
   check_clipboard()
   check_font()
