@@ -75,6 +75,7 @@ CodeArt هم مستقیم روی ویندوز (با اسکریپت نصب بال
 
 - **فونت:** اسکریپت نصب، فونت JetBrains Mono Nerd Font را روی ویندوز نصب می‌کند. در [Windows Terminal](https://aka.ms/terminal) به *Settings* بروید، پروفایل خود (PowerShell یا Ubuntu) را انتخاب کنید، سپس در *Appearance* گزینهٔ *Font face* را روی `JetBrainsMono Nerd Font` بگذارید. فونت تنظیم ویندوز است، پس WSL هم همان فونت را دارد و داخل WSL چیزی لازم نیست.
 - **PowerShell:** `"powershell"` را به `languages` در `user/settings.lua` اضافه کنید تا PowerShell Editor Services (تکمیل، عیب‌یابی PSScriptAnalyzer، قالب‌بندی و دیباگ) فعال شود. PowerShell 7 را ترجیح می‌دهد (`winget install Microsoft.PowerShell`) و اگر نباشد از Windows PowerShell 5.1 استفاده می‌کند. قالب‌های اجرا در هر دو کار می‌کنند: جایی که 5.1 عملگر `&&` ندارد، CodeArt دستورها را با `;` و `if ($?)` پشت هم می‌گذارد (ببینید [اجرا و ساخت پروژه](running.md)).
+- **راه دور:** برای ویرایش یک سرور لینوکسی از ویندوز، صفحهٔ [راه دور و کانتینرها](remote.md#windows) را ببینید.
 
 ## سیستم‌های آزمایش‌شده
 

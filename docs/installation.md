@@ -79,6 +79,7 @@ Either way:
 
 - **Font:** the installer installs JetBrains Mono Nerd Font on Windows. In [Windows Terminal](https://aka.ms/terminal) open *Settings*, pick your profile (PowerShell or Ubuntu), then *Appearance* and set *Font face* to `JetBrainsMono Nerd Font`. Fonts are a Windows setting, so WSL uses the same font; there is nothing to install inside WSL.
 - **PowerShell:** add `"powershell"` to `languages` in `user/settings.lua` for PowerShell Editor Services (completion, PSScriptAnalyzer diagnostics, formatting and debugging). It prefers PowerShell 7 (`winget install Microsoft.PowerShell`) and falls back to Windows PowerShell 5.1. Run templates work in both: CodeArt chains commands with `;` and `if ($?)` where 5.1 has no `&&` (see [Running](running.md)).
+- **Remote:** to edit a Linux server from Windows, see [Remote and containers](remote.md#windows) for what works on a Windows machine.
 
 ## Install the requirements yourself
 

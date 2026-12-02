@@ -1,0 +1,18 @@
+// CodeArt in a dev container. Copy this folder to .devcontainer/ in your
+// project, add the features your project needs, then:
+//   devcontainer up --workspace-folder .
+//   devcontainer exec --workspace-folder . nvim
+// See https://artart222.github.io/CodeArt/remote/#dev-containers
+{
+  "name": "project with CodeArt",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {}
+  },
+  // Your user/ folder (settings, plugins, key maps), read-only; codeart.sh
+  // copies it into the container's config.
+  "mounts": [
+    "source=${localEnv:HOME}/.config/nvim/user,target=/tmp/codeart-user,type=bind,readonly"
+  ],
+  "postCreateCommand": "bash .devcontainer/codeart.sh"
+}

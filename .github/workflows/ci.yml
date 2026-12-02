@@ -198,6 +198,52 @@ jobs:
         run: nvim -l scripts/ci/startup_budget.lua
         timeout-minutes: 10
 
+  remote:
+    # The remote recipe in docs/remote.md: a CodeArt server behind SSH
+    # (a throwaway sshd on 127.0.0.1), its socket forwarded with ssh -L, and
+    # Neovim's built-in :connect, --remote-ui and :detach on the local side
+    # (scripts/ci/remote_check.sh).
+    name: remote (ssh, :connect)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Sandbox config with the default settings
+        run: |
+          base="$PWD/.ci-xdg"
+          mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
+          ln -s "$PWD" "$base/config/nvim"
+          mkdir -p user && cp user_settings.example.lua user/settings.lua
+          {
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+          } >> "$GITHUB_ENV"
+
+      - name: Install plugins
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: OpenSSH server
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q openssh-server
+          sudo mkdir -p /run/sshd
+
+      - name: Remote check
+        run: |
+          REMOTE_NVIM="$(command -v nvim)" \
+          REMOTE_ENV="XDG_CONFIG_HOME=$XDG_CONFIG_HOME XDG_DATA_HOME=$XDG_DATA_HOME XDG_STATE_HOME=$XDG_STATE_HOME XDG_CACHE_HOME=$XDG_CACHE_HOME" \
+          REMOTE_FILE="$PWD/lua/codeart/options.lua" \
+            bash scripts/ci/remote_check.sh
+        timeout-minutes: 5
+
   neotest:
     # Runs a tiny project per language through neotest with CodeArt's
     # language packs (scripts/ci/neotest_fixtures.lua): each must report one

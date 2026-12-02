@@ -87,6 +87,7 @@ nav:
       - Running and building: running.md
       - Extras: extras.md
       - AI: ai.md
+      - Remote and containers: remote.md
       - LSP, formatting and Treesitter: lsp-treesitter.md
       - Themes: themes.md
       - Plugins: plugins.md
