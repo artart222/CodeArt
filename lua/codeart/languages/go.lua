@@ -55,4 +55,21 @@ return {
     { "gofumpt", needs = "go" },
     { "delve", needs = "go" },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). Tests also run
+  -- from :CodeArtTest.
+  run = {
+    { name = "go build ./...", root = { "go.mod" }, cmd = { "go", "build", "./..." }, tags = { "BUILD" } },
+    { name = "go run .", root = { "go.mod" }, cmd = { "go", "run", "." }, cwd = "file", tags = { "RUN" } },
+    { name = "go test ./...", root = { "go.mod" }, cmd = { "go", "test", "./..." }, tags = { "TEST" } },
+    { name = "go vet ./...", root = { "go.mod" }, cmd = { "go", "vet", "./..." } },
+    {
+      name = "go run $FILE",
+      filetypes = { "go" },
+      cmd = { "go", "run", "$FILE" },
+      tags = { "RUN" },
+      when = function(ctx)
+        return not require("codeart.run_templates").find_root({ "go.mod" }, ctx.dir)
+      end,
+    },
+  },
 }

@@ -122,4 +122,66 @@ return {
     { "jdtls", needs = "java" },
     { "java-debug-adapter", needs = "java" },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). The project's
+  -- ./mvnw or ./gradlew is used when there is one.
+  run = (function()
+    local function maven(goal, tags)
+      return {
+        name = "mvn " .. goal,
+        root = { "pom.xml" },
+        tags = tags,
+        needs = {},
+        cmd = function(ctx)
+          local mvn = require("codeart.languages.util").wrapper(ctx.root, "mvnw", "mvn")
+          if mvn == "mvn" and vim.fn.executable("mvn") == 0 then
+            return nil
+          end
+          return { mvn, goal }
+        end,
+      }
+    end
+    local function gradle_root(ctx)
+      local rt = require("codeart.run_templates")
+      return rt.find_root({ "gradlew", "settings.gradle", "settings.gradle.kts" }, ctx.dir)
+        or rt.find_root({ "build.gradle", "build.gradle.kts" }, ctx.dir)
+    end
+    local function gradle(task, tags)
+      return {
+        name = "gradle " .. task,
+        root = gradle_root,
+        tags = tags,
+        needs = {},
+        cmd = function(ctx)
+          local g = require("codeart.languages.util").wrapper(ctx.root, "gradlew", "gradle")
+          if g == "gradle" and vim.fn.executable("gradle") == 0 then
+            return nil
+          end
+          return { g, task }
+        end,
+      }
+    end
+    return {
+      maven("compile", { "BUILD" }),
+      maven("package"),
+      maven("test", { "TEST" }),
+      maven("clean", { "CLEAN" }),
+      gradle("build", { "BUILD" }),
+      gradle("run", { "RUN" }),
+      gradle("test", { "TEST" }),
+      gradle("clean", { "CLEAN" }),
+      -- A single file (Java 11+ runs a source file directly).
+      {
+        name = "java $FILE",
+        filetypes = { "java" },
+        cmd = { "java", "$FILE" },
+        tags = { "RUN" },
+        when = function(ctx)
+          return not require("codeart.run_templates").find_root(
+            { "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts" },
+            ctx.dir
+          )
+        end,
+      },
+    }
+  end)(),
 }

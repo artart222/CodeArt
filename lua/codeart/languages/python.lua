@@ -87,4 +87,73 @@ return {
     "ruff",
     { "debugpy", needs = { "python3", "python" } },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). Files run with
+  -- the project's .venv / venv (or `uv run` in a uv project).
+  run = (function()
+    local ROOT = { "pyproject.toml", "uv.lock", "setup.py", "setup.cfg", "requirements.txt", "Pipfile", "manage.py" }
+    local function project(ctx)
+      return require("codeart.run_templates").find_root(ROOT, ctx.dir)
+    end
+    local function uv(ctx)
+      return ctx.root and vim.uv.fs_stat(vim.fs.joinpath(ctx.root, "uv.lock")) ~= nil and vim.fn.executable("uv") == 1
+    end
+    local function python(ctx)
+      return require("codeart.languages.util").python(ctx.root)
+    end
+    return {
+      {
+        name = "python $FILE",
+        filetypes = { "python" },
+        tags = { "RUN" },
+        needs = {},
+        cmd = function(ctx)
+          ctx.root = project(ctx)
+          if uv(ctx) then
+            return { "uv", "run", ctx.file }
+          end
+          local py = python(ctx)
+          if vim.fn.executable(py) == 0 then
+            return nil
+          end
+          return { py, ctx.file }
+        end,
+      },
+      { name = "uv sync", root = { "uv.lock" }, cmd = { "uv", "sync" }, tags = { "BUILD" } },
+      {
+        name = "pip install -r requirements.txt",
+        root = { "requirements.txt" },
+        tags = { "BUILD" },
+        needs = {},
+        when = function(ctx)
+          return not uv(ctx)
+        end,
+        cmd = function(ctx)
+          return { python(ctx), "-m", "pip", "install", "-r", "requirements.txt" }
+        end,
+      },
+      {
+        name = "pip install -e .",
+        root = { "pyproject.toml", "setup.py" },
+        needs = {},
+        when = function(ctx)
+          return not uv(ctx)
+        end,
+        cmd = function(ctx)
+          return { python(ctx), "-m", "pip", "install", "-e", "." }
+        end,
+      },
+      {
+        name = "manage.py runserver",
+        root = { "manage.py" },
+        tags = { "RUN" },
+        needs = {},
+        cmd = function(ctx)
+          if uv(ctx) then
+            return { "uv", "run", "manage.py", "runserver" }
+          end
+          return { python(ctx), "manage.py", "runserver" }
+        end,
+      },
+    }
+  end)(),
 }

@@ -45,4 +45,67 @@ return {
     { "clang-format", needs = { "python3", "python" } },
     "codelldb",
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). Makefile
+  -- targets come from overseer itself. The CMake build folder is build/,
+  -- with compile_commands.json for clangd.
+  run = {
+    {
+      name = "cmake build",
+      root = { "CMakeLists.txt" },
+      outermost = true,
+      needs = "cmake",
+      tags = { "BUILD" },
+      cmd = function(ctx)
+        if vim.uv.fs_stat(vim.fs.joinpath(ctx.root, "build", "CMakeCache.txt")) then
+          return { "cmake", "--build", "build" }
+        end
+        return "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build"
+      end,
+    },
+    {
+      name = "cmake configure",
+      root = { "CMakeLists.txt" },
+      outermost = true,
+      cmd = { "cmake", "-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Debug", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON" },
+    },
+    {
+      name = "ctest",
+      root = { "CMakeLists.txt" },
+      outermost = true,
+      cmd = { "ctest", "--test-dir", "build", "--output-on-failure" },
+      tags = { "TEST" },
+    },
+    {
+      name = "cmake clean",
+      root = { "CMakeLists.txt" },
+      outermost = true,
+      cmd = { "cmake", "--build", "build", "--target", "clean" },
+      tags = { "CLEAN" },
+    },
+    -- A single file outside a CMake or Make project.
+    {
+      name = "build and run $FILE",
+      filetypes = { "c", "cpp" },
+      tags = { "RUN" },
+      when = function(ctx)
+        return not require("codeart.run_templates").find_root({ "CMakeLists.txt", "Makefile", "makefile" }, ctx.dir)
+      end,
+      needs = {},
+      cmd = function(ctx)
+        local cpp = ctx.filetype == "cpp"
+        local cc
+        for _, c in ipairs(cpp and { "c++", "g++", "clang++" } or { "cc", "gcc", "clang" }) do
+          if vim.fn.executable(c) == 1 then
+            cc = c
+            break
+          end
+        end
+        if not cc then
+          return nil
+        end
+        local flags = cpp and { cc, "-std=c++20", "-g", "-Wall" } or { cc, "-std=c17", "-g", "-Wall" }
+        return require("codeart.languages.util").build_and_run(flags, ctx.file)
+      end,
+    },
+  },
 }

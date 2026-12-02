@@ -13,4 +13,14 @@ return {
     "marksman",
     { "markdownlint-cli2", needs = "npm" },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md).
+  run = {
+    { name = "mkdocs build", root = { "mkdocs.yml", "mkdocs.yaml" }, cmd = { "mkdocs", "build" }, tags = { "BUILD" } },
+    { name = "mkdocs serve", root = { "mkdocs.yml", "mkdocs.yaml" }, cmd = { "mkdocs", "serve" }, tags = { "RUN" } },
+    {
+      name = "pandoc $FILE to HTML",
+      filetypes = { "markdown" },
+      cmd = { "pandoc", "$FILE", "--standalone", "-o", "$STEM.html" },
+    },
+  },
 }

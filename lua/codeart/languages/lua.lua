@@ -67,4 +67,13 @@ return {
     "stylua",
     { "local-lua-debugger-vscode", needs = "node" },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). `nvim -l`
+  -- runs a Lua file with Neovim's LuaJIT (vim.* available).
+  run = {
+    { name = "nvim -l $FILE", cmd = { "nvim", "-l", "$FILE" }, filetypes = { "lua" }, tags = { "RUN" } },
+    { name = "lua $FILE", cmd = { "lua", "$FILE" }, filetypes = { "lua" } },
+    { name = "stylua --check .", root = { "stylua.toml", ".stylua.toml" }, cmd = { "stylua", "--check", "." } },
+    { name = "busted", root = { ".busted" }, cmd = { "busted" }, tags = { "TEST" } },
+    { name = "luarocks make", root = { "*.rockspec" }, cmd = { "luarocks", "make" }, tags = { "BUILD" } },
+  },
 }

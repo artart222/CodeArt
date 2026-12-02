@@ -124,4 +124,24 @@ return {
     { "prettier", needs = "npm" },
     { "js-debug-adapter", needs = "node" },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). package.json
+  -- scripts (npm, yarn, pnpm, bun) and deno tasks come from overseer
+  -- itself. Node.js 22.18+ runs TypeScript files directly.
+  run = {
+    {
+      name = "node $FILE",
+      cmd = { "node", "$FILE" },
+      filetypes = { "javascript", "typescript" },
+      tags = { "RUN" },
+    },
+    {
+      name = "tsc --noEmit",
+      root = { "tsconfig.json" },
+      needs = "npx",
+      cmd = { "npx", "--no-install", "tsc", "--noEmit" },
+      when = function(ctx)
+        return vim.uv.fs_stat(vim.fs.joinpath(ctx.root, "node_modules", ".bin", "tsc")) ~= nil
+      end,
+    },
+  },
 }

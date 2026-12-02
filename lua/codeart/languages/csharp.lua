@@ -27,4 +27,31 @@ return {
     { "csharpier", needs = "dotnet" },
     "netcoredbg",
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md).
+  run = {
+    {
+      name = "dotnet build",
+      root = { "*.sln", "*.slnx", "*.csproj" },
+      cmd = { "dotnet", "build" },
+      tags = { "BUILD" },
+    },
+    {
+      name = "dotnet run",
+      root = { "*.csproj" },
+      cmd = { "dotnet", "run" },
+      tags = { "RUN" },
+    },
+    {
+      name = "dotnet test",
+      root = { "*.sln", "*.slnx", "*.csproj" },
+      cmd = { "dotnet", "test" },
+      tags = { "TEST" },
+    },
+    {
+      name = "dotnet clean",
+      root = { "*.sln", "*.slnx", "*.csproj" },
+      cmd = { "dotnet", "clean" },
+      tags = { "CLEAN" },
+    },
+  },
 }

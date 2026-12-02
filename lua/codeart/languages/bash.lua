@@ -15,4 +15,9 @@ return {
     "shfmt",
     { "bash-debug-adapter", needs = "node" },
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md).
+  run = {
+    { name = "bash $FILE", cmd = { "bash", "$FILE" }, filetypes = { "sh", "bash" }, tags = { "RUN" } },
+    { name = "shellcheck $FILE", cmd = { "shellcheck", "$FILE" }, filetypes = { "sh", "bash" } },
+  },
 }

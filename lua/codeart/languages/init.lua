@@ -37,6 +37,9 @@
 --   mason            (string | { [1]: string, needs: string | string[] })[]
 --                    Mason packages; `needs` is a program that must be on
 --                    PATH to install or run it (any of a list is enough)
+--   run              run and build templates for overseer.nvim (<leader>R),
+--                    offered whether or not the pack is active; fields in
+--                    lua/codeart/run_templates.lua
 --
 -- User settings always win: config.conform, config.lint,
 -- config.treesitter.ensure_installed, config.lsp and dap configurations you
@@ -117,6 +120,7 @@ M.fields = {
   plugins = "specs",
   lsp_managed = "map_of_strings",
   mason = "mason",
+  run = "run",
 }
 
 -- Filled by setup().
@@ -208,6 +212,26 @@ function M.validate(pack, name)
             bad(key .. "." .. k, "a list of strings")
           elseif kind == "map_of_tables" and type(item) ~= "table" then
             bad(key .. "." .. k, "a table")
+          end
+        end
+      end
+    elseif kind == "run" then
+      if type(v) ~= "table" or not vim.islist(v) then
+        bad(key, "a list of run templates")
+      else
+        for i, e in ipairs(v) do
+          local ok = type(e) == "table"
+            and type(e.name) == "string"
+            and (type(e.cmd) == "table" or type(e.cmd) == "string" or type(e.cmd) == "function")
+            and (e.root == nil or type(e.root) == "table" or type(e.root) == "function")
+            and (e.filetypes == nil or is_list_of_strings(e.filetypes))
+            and (e.tags == nil or is_list_of_strings(e.tags))
+            and (e.when == nil or type(e.when) == "function")
+          if not ok then
+            bad(
+              string.format("run[%d]", i),
+              'a template like { name = "make", cmd = { "make" }, root = { "Makefile" } }'
+            )
           end
         end
       end

@@ -1,5 +1,5 @@
 -- Small helpers shared by the built-in language packs (and usable from
--- your own packs in <config>/languages/).
+-- your own packs).
 
 local M = {}
 
@@ -60,6 +60,65 @@ function M.codelldb(dap)
       },
     }
   end
+end
+
+-- Run templates (the `run` pack field, see lua/codeart/run_templates.lua).
+
+---The project's Python: `.venv` or `venv` in `root`, then $VIRTUAL_ENV or
+---$CONDA_PREFIX, then python3 (python on Windows).
+---@param root? string
+---@return string
+function M.python(root)
+  local win = vim.fn.has("win32") == 1
+  local rel = win and { "Scripts", "python.exe" } or { "bin", "python" }
+  local candidates = {}
+  for _, dir in ipairs({ ".venv", "venv" }) do
+    if root then
+      candidates[#candidates + 1] = vim.fs.joinpath(root, dir, unpack(rel))
+    end
+  end
+  for _, venv in ipairs({ vim.env.VIRTUAL_ENV, vim.env.CONDA_PREFIX }) do
+    if venv and venv ~= "" then
+      candidates[#candidates + 1] = vim.fs.joinpath(venv, unpack(rel))
+    end
+  end
+  for _, path in ipairs(candidates) do
+    if vim.fn.executable(path) == 1 then
+      return path
+    end
+  end
+  if not win and vim.fn.executable("python3") == 1 then
+    return "python3"
+  end
+  return "python"
+end
+
+---A project's wrapper script (./gradlew, ./mvnw) when `root` has one, else
+---the program on PATH.
+---@param root string
+---@param wrapper string e.g. "gradlew"
+---@param program string e.g. "gradle"
+---@return string
+function M.wrapper(root, wrapper, program)
+  local win = vim.fn.has("win32") == 1
+  local path = vim.fs.joinpath(root, win and (wrapper .. (wrapper == "mvnw" and ".cmd" or ".bat")) or wrapper)
+  if vim.uv.fs_stat(path) then
+    return path
+  end
+  return program
+end
+
+---A shell command that compiles `file` with `compiler` and runs the result
+---(single-file programs: C, C++, Rust).
+---@param compiler string[] compiler and flags; the output flag is added
+---@param file string
+---@return string
+function M.build_and_run(compiler, file)
+  local win = vim.fn.has("win32") == 1
+  local out = vim.fn.fnamemodify(file, ":r") .. (win and ".exe" or "")
+  local parts = vim.tbl_map(vim.fn.shellescape, compiler)
+  local cmd = table.concat(parts, " ") .. " " .. vim.fn.shellescape(file) .. " -o " .. vim.fn.shellescape(out)
+  return cmd .. " && " .. vim.fn.shellescape(out)
 end
 
 return M

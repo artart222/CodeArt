@@ -51,4 +51,21 @@ return {
     { "rust-analyzer", needs = "cargo" },
     "codelldb",
   },
+  -- Run templates (<leader>R, :CodeArtRun; docs/running.md). In a Cargo
+  -- project overseer itself offers cargo build, run, test, check, clippy,
+  -- ...; this covers a single file outside one.
+  run = {
+    {
+      name = "build and run $FILE",
+      filetypes = { "rust" },
+      tags = { "RUN" },
+      needs = "rustc",
+      when = function(ctx)
+        return not require("codeart.run_templates").find_root({ "Cargo.toml" }, ctx.dir)
+      end,
+      cmd = function(ctx)
+        return require("codeart.languages.util").build_and_run({ "rustc", "--edition", "2021", "-g" }, ctx.file)
+      end,
+    },
+  },
 }
