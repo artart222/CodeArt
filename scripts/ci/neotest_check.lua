@@ -43,13 +43,22 @@ vim.schedule(function()
   if vim.env.CODEART_TEST_SETUP_CMD and vim.env.CODEART_TEST_SETUP_CMD ~= "" then
     require("neotest")
     vim.cmd.edit(vim.fn.fnameescape(file))
-    pcall(vim.cmd, vim.env.CODEART_TEST_SETUP_CMD)
+    -- Setup commands may ask for consent (neotest-java's JUnit download):
+    -- answer yes, nobody is there to type.
+    vim.ui.select = function(items, _, on_choice)
+      on_choice(items[1], 1)
+    end
+    local ok, err = pcall(vim.cmd, vim.env.CODEART_TEST_SETUP_CMD)
+    if not ok then
+      io.stdout:write("setup command failed: " .. tostring(err) .. "\n")
+    end
   end
   local neotest = require("neotest")
   local nio = require("nio")
   vim.cmd.edit(vim.fn.fnameescape(file))
   local bufnr = vim.api.nvim_get_current_buf()
   local path = vim.api.nvim_buf_get_name(bufnr)
+  local last_answer = "no answer"
   nio.run(function()
     local start = vim.uv.now()
     local function elapsed()
@@ -67,6 +76,7 @@ vim.schedule(function()
         local err, result = client.request[method:gsub("/", "_")]({
           textDocument = { uri = vim.uri_from_fname(path) },
         }, bufnr, { timeout = 10000 })
+        last_answer = vim.inspect({ err = err, result = result })
         return not err and type(result) == "table" and #result > 0
       end
       while elapsed() < timeout and not answered() do
@@ -94,7 +104,7 @@ vim.schedule(function()
       return vim.schedule(function()
         -- Say what the language server did: adapters that find tests through
         -- it (rustaceanvim) fail silently when it never answers.
-        local info = {}
+        local info = { "last " .. (vim.env.CODEART_TEST_LSP_METHOD or "") .. " answer: " .. last_answer }
         for _, c in ipairs(vim.lsp.get_clients()) do
           table.insert(info, string.format("lsp client %s (id %d, stopped %s)", c.name, c.id, tostring(c:is_stopped())))
         end
