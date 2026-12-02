@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Planned as 2.8.0.
+## [2.8.0] - 2026-12-02
 
 ### BREAKING
 
