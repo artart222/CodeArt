@@ -125,10 +125,17 @@ jobs:
           $paths | Where-Object { $_ } | Select-Object -Unique | Add-Content -Path $env:GITHUB_PATH
 
       - name: Fresh install
-        # Pin Git Bash: after PATH is refreshed, `shell: bash` can resolve to
-        # the WindowsApps WSL stub, which exits if no distro is installed.
-        shell: '"C:/Program Files/Git/bin/bash.exe" --noprofile --norc -e -o pipefail {0}'
+        # Invoke Git Bash by path: `shell: bash` can resolve to the WindowsApps
+        # WSL stub after Chocolatey refreshes PATH, and a custom `shell:`
+        # string with a quoted path is parsed incorrectly on Windows runners.
+        shell: pwsh
         run: |
-          CODEART_RUN_INSTALLER=0 \
-          CODEART_CONFIG_DIR="$(cygpath -m "$LOCALAPPDATA")/nvim" \
-            bash src/scripts/ci/fresh_install.sh "$(cygpath -m "$GITHUB_WORKSPACE")/src"
+          $bash = "C:\Program Files\Git\bin\bash.exe"
+          if (-not (Test-Path $bash)) { throw "Git Bash not found at $bash" }
+          & $bash --noprofile --norc -e -o pipefail -c @'
+          CODEART_RUN_INSTALLER=0
+          CODEART_CONFIG_DIR="$(cygpath -m "$LOCALAPPDATA")/nvim"
+          export CODEART_RUN_INSTALLER CODEART_CONFIG_DIR
+          src/scripts/ci/fresh_install.sh "$(cygpath -m "$GITHUB_WORKSPACE")/src"
+          '@
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
