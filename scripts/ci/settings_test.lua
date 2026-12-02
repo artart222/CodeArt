@@ -2580,6 +2580,24 @@ _G.__codeart_async = function(R, done)
       done()
     end
   end
+  local function grab(t, cb)
+    local tries = 0
+    local function try()
+      tries = tries + 1
+      local lines = vim.api.nvim_buf_get_lines(t:get_bufnr(), 0, -1, false)
+      local seen = false
+      for _, l in ipairs(lines) do
+        if l:match("%%S") and not l:match("^%%[Process exited") then
+          seen = true
+        end
+      end
+      if seen or tries > 40 then
+        return cb(table.concat(lines, "\n"))
+      end
+      vim.defer_fn(try, 100)
+    end
+    try()
+  end
   local function wait(task, then_)
     local fired = false
     task:subscribe("on_complete", function(t, status)
@@ -2588,8 +2606,11 @@ _G.__codeart_async = function(R, done)
       end
       fired = true
       R.statuses[#R.statuses + 1] = status
-      R.output = table.concat(vim.api.nvim_buf_get_lines(t:get_bufnr(), 0, -1, false), "\n")
-      vim.schedule(then_)
+      -- The terminal buffer can fill after the exit on Windows (ConPTY).
+      grab(t, function(text)
+        R.output = text
+        then_()
+      end)
       return false
     end)
   end
@@ -2963,6 +2984,24 @@ _G.__codeart_async = function(R, done)
       done()
     end
   end
+  local function grab(t, cb)
+    local tries = 0
+    local function try()
+      tries = tries + 1
+      local lines = vim.api.nvim_buf_get_lines(t:get_bufnr(), 0, -1, false)
+      local seen = false
+      for _, l in ipairs(lines) do
+        if l:match("%%S") and not l:match("^%%[Process exited") then
+          seen = true
+        end
+      end
+      if seen or tries > 40 then
+        return cb(table.concat(lines, "\n"))
+      end
+      vim.defer_fn(try, 100)
+    end
+    try()
+  end
   local function wait(task, then_)
     local fired = false
     task:subscribe("on_complete", function(t, status)
@@ -2971,8 +3010,10 @@ _G.__codeart_async = function(R, done)
       end
       fired = true
       R.statuses[#R.statuses + 1] = status
-      R.output = (R.output or "") .. table.concat(vim.api.nvim_buf_get_lines(t:get_bufnr(), 0, -1, false), "\n")
-      vim.schedule(then_)
+      grab(t, function(text)
+        R.output = (R.output or "") .. text
+        then_()
+      end)
       return false
     end)
   end
