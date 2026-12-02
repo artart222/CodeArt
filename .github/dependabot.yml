@@ -1,4 +1,5 @@
-# Keeps the GitHub Actions used in .github/workflows/ up to date.
+# Keeps the GitHub Actions used in .github/workflows/ and the docs builder
+# pinned in docs/requirements.txt (Zensical) up to date.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +12,9 @@ updates:
           - "*"
     commit-message:
       prefix: ci
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: docs
