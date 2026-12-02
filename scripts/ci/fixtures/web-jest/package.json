@@ -1,0 +1,6 @@
+{
+  "name": "codeart-neotest-jest-fixture",
+  "private": true,
+  "scripts": { "test": "jest" },
+  "devDependencies": { "jest": "^29.7.0" }
+}

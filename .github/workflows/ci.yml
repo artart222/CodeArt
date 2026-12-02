@@ -124,3 +124,80 @@ jobs:
       - name: Startup time within budget
         run: nvim -l scripts/ci/startup_budget.lua
         timeout-minutes: 10
+
+  neotest:
+    # Runs a tiny project per language through neotest with CodeArt's
+    # language packs (scripts/ci/neotest_fixtures.lua): each must report one
+    # passed and one failed test. C/C++, Java and C# need more setup (a CMake
+    # build, jdtls and the JUnit launcher, the .NET SDK), so they run in a
+    # step that may fail without failing the job.
+    name: neotest fixtures
+    runs-on: ubuntu-latest
+    env:
+      CODEART_ROOT: ${{ github.workspace }}
+      XDG_CONFIG_HOME: ${{ github.workspace }}/.ci-xdg/config
+      XDG_DATA_HOME: ${{ github.workspace }}/.ci-xdg/data
+      XDG_STATE_HOME: ${{ github.workspace }}/.ci-xdg/state
+      XDG_CACHE_HOME: ${{ github.workspace }}/.ci-xdg/cache
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install tools
+        run: |
+          pip install pytest
+          rustup toolchain install stable --profile minimal --component rust-analyzer
+          rustup default stable
+          curl -fsSL -o /tmp/tree-sitter.gz \
+            https://github.com/tree-sitter/tree-sitter/releases/download/v0.26.1/tree-sitter-linux-x64.gz
+          gunzip -c /tmp/tree-sitter.gz > /tmp/tree-sitter
+          chmod +x /tmp/tree-sitter
+          sudo mv /tmp/tree-sitter /usr/local/bin/tree-sitter
+          tree-sitter --version
+          cmake --version | head -1
+          dotnet --version
+
+      - name: Sandbox config with every language pack
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
+          ln -sfn "$CODEART_ROOT" "$XDG_CONFIG_HOME/nvim"
+          packs=$(nvim --clean -l scripts/ci/list_packs.lua)
+          printf 'return { languages = { %s }, config = { language_packs = { auto_install = false } } }\n' \
+            "$packs" > codeart_settings.lua
+
+      - name: Install plugins
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: Lua, Python, Go, Jest, Vitest and Rust tests through neotest
+        run: CODEART_FIXTURES_STRICT=1 nvim -l scripts/ci/neotest_fixtures.lua lua python go web-jest web-vitest rust
+        timeout-minutes: 20
+
+      - name: C/C++ (CTest), Java (JUnit) and C# (.NET) tests through neotest
+        continue-on-error: true
+        run: |
+          nvim --headless -c "MasonInstall jdtls" -c qa
+          nvim -l scripts/ci/neotest_fixtures.lua cpp java csharp
+        timeout-minutes: 30

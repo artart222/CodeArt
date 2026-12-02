@@ -1,0 +1,133 @@
+-- Runs one test file through neotest and checks the passed/failed counts.
+--
+--   CODEART_TEST_FILE=path CODEART_TEST_EXPECT=passed,failed \
+--     nvim --headless -c "luafile scripts/ci/neotest_check.lua"
+--
+-- Run it inside the fixture project (cwd) with CodeArt as the config and the
+-- language pack for the file on. Exits 0 when neotest reports exactly the
+-- expected counts, 1 otherwise (with the counts and the test output).
+
+local file = assert(vim.env.CODEART_TEST_FILE, "CODEART_TEST_FILE is not set")
+local want = vim.split(vim.env.CODEART_TEST_EXPECT or "1,1", ",")
+local want_passed, want_failed = tonumber(want[1]), tonumber(want[2])
+local timeout = tonumber(vim.env.CODEART_TEST_TIMEOUT or "") or 300000
+
+local done = false
+local function finish(ok, msg)
+  if done then
+    return
+  end
+  done = true
+  io.stdout:write(msg .. "\n")
+  vim.cmd((ok and "qa!") or "cq!")
+end
+
+-- Hard stop in case neotest never reports.
+vim.defer_fn(function()
+  finish(false, "FAIL timed out after " .. timeout .. " ms: " .. file)
+end, timeout + 10000)
+
+vim.schedule(function()
+  -- Treesitter parsers neotest needs to find the tests.
+  local parsers = vim.split(vim.env.CODEART_TEST_PARSERS or "", ",", { trimempty = true })
+  if #parsers > 0 then
+    require("lazy").load({ plugins = { "nvim-treesitter" } })
+    local ok, err = pcall(function()
+      require("nvim-treesitter").install(parsers):wait(300000)
+    end)
+    if not ok then
+      return finish(false, "FAIL could not install parsers " .. table.concat(parsers, ", ") .. ": " .. tostring(err))
+    end
+  end
+  -- Load neotest first so it sees the buffer open.
+  if vim.env.CODEART_TEST_SETUP_CMD and vim.env.CODEART_TEST_SETUP_CMD ~= "" then
+    require("neotest")
+    vim.cmd.edit(vim.fn.fnameescape(file))
+    pcall(vim.cmd, vim.env.CODEART_TEST_SETUP_CMD)
+  end
+  local neotest = require("neotest")
+  local nio = require("nio")
+  vim.cmd.edit(vim.fn.fnameescape(file))
+  local bufnr = vim.api.nvim_get_current_buf()
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  nio.run(function()
+    local start = vim.uv.now()
+    local function elapsed()
+      return vim.uv.now() - start
+    end
+    -- Adapters that find tests through the language server (rustaceanvim)
+    -- need it ready first: wait until it answers this request with results.
+    local method = vim.env.CODEART_TEST_LSP_METHOD
+    if method and method ~= "" then
+      local function answered()
+        local client = nio.lsp.get_clients({ bufnr = bufnr })[1]
+        if not client then
+          return false
+        end
+        local err, result = client.request[method:gsub("/", "_")]({
+          textDocument = { uri = vim.uri_from_fname(path) },
+        }, bufnr, { timeout = 10000 })
+        return not err and type(result) == "table" and #result > 0
+      end
+      while elapsed() < timeout and not answered() do
+        nio.sleep(1000)
+      end
+    end
+    -- run.run starts neotest's client, which discovers the tests first. Its
+    -- own task, so waiting here does not depend on it returning.
+    nio.run(function()
+      neotest.run.run(path)
+    end)
+    local adapter
+    while not adapter and elapsed() < timeout do
+      for _, id in ipairs(neotest.state.adapter_ids()) do
+        local tree = neotest.state.positions(id, { buffer = bufnr })
+        if tree and #tree:children() > 0 then
+          adapter = id
+        end
+      end
+      if not adapter then
+        nio.sleep(200)
+      end
+    end
+    if not adapter then
+      return vim.schedule(function()
+        finish(false, "FAIL no adapter found tests in " .. file)
+      end)
+    end
+    local counts
+    while elapsed() < timeout do
+      nio.sleep(500)
+      counts = neotest.state.status_counts(adapter, { buffer = bufnr })
+      if counts and counts.running == 0 and (counts.passed + counts.failed + counts.skipped) > 0 then
+        break
+      end
+    end
+    vim.schedule(function()
+      local got = counts
+          and string.format("passed %d, failed %d, skipped %d", counts.passed, counts.failed, counts.skipped)
+        or "no results"
+      local ok = counts and counts.passed == want_passed and counts.failed == want_failed
+      if not ok then
+        -- The end of neotest's log says why (adapter errors, the command).
+        local log = vim.fs.joinpath(vim.fn.stdpath("log"), "neotest.log")
+        if vim.uv.fs_stat(log) then
+          local lines = vim.fn.readfile(log)
+          io.stdout:write(table.concat(vim.list_slice(lines, math.max(1, #lines - 40)), "\n") .. "\n")
+        end
+      end
+      finish(
+        ok,
+        string.format(
+          "%s %s (%s): %s, expected passed %d, failed %d",
+          ok and "ok  " or "FAIL",
+          file,
+          adapter,
+          got,
+          want_passed,
+          want_failed
+        )
+      )
+    end)
+  end)
+end)

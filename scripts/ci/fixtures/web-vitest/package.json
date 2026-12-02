@@ -1,0 +1,7 @@
+{
+  "name": "codeart-neotest-vitest-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "vitest" },
+  "devDependencies": { "vitest": "^3.2.0" }
+}
