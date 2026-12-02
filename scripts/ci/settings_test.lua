@@ -210,7 +210,8 @@ local function new_box(opts)
   box.old_user_file = vim.fs.joinpath(box.config, "codeart_settings.lua")
   box.legacy_file = vim.fs.joinpath(box.config, "lua", "user_settings.lua")
   box.example_file = vim.fs.joinpath(box.config, "user_settings.example.lua")
-  box.state = vim.fs.joinpath(dir, "state", APPNAME, "codeart")
+  -- On Windows Neovim's state (and data) folder is "<app name>-data".
+  box.state = vim.fs.joinpath(dir, "state", vim.fn.has("win32") == 1 and (APPNAME .. "-data") or APPNAME, "codeart")
   return box
 end
 
