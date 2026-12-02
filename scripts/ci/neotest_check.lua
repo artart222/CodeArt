@@ -92,7 +92,18 @@ vim.schedule(function()
     end
     if not adapter then
       return vim.schedule(function()
-        finish(false, "FAIL no adapter found tests in " .. file)
+        -- Say what the language server did: adapters that find tests through
+        -- it (rustaceanvim) fail silently when it never answers.
+        local info = {}
+        for _, c in ipairs(vim.lsp.get_clients()) do
+          table.insert(info, string.format("lsp client %s (id %d, stopped %s)", c.name, c.id, tostring(c:is_stopped())))
+        end
+        local lsp_log = vim.lsp.log.get_filename()
+        if vim.uv.fs_stat(lsp_log) then
+          local lines = vim.fn.readfile(lsp_log)
+          vim.list_extend(info, vim.list_slice(lines, math.max(1, #lines - 30)))
+        end
+        finish(false, "FAIL no adapter found tests in " .. file .. "\n" .. table.concat(info, "\n"))
       end)
     end
     local counts

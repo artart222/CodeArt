@@ -196,6 +196,8 @@ jobs:
         timeout-minutes: 20
 
       - name: C/C++ (CTest), Java (JUnit) and C# (.NET) tests through neotest
+        # Also after a failure above, so one run shows every result.
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           nvim --headless -c "MasonInstall jdtls" -c qa
