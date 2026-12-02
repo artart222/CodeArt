@@ -469,12 +469,116 @@ local function check_languages()
   end
 end
 
+-- Test runner programs per pack (any one is enough); the adapter runs them.
+M.test_runners = {
+  python = { "pytest", "python3", "python" },
+  go = { "go" },
+  web = { "npx", "npm" },
+  rust = { "cargo" },
+  cpp = { "ctest" },
+  java = { "java" },
+  csharp = { "dotnet" },
+}
+
+local function check_testing()
+  health.start("Testing (neotest)")
+  local settings = require("codeart.settings")
+  if settings.disable_plugins.neotest then
+    health.info("neotest is disabled (disable_plugins.neotest = true)")
+    return
+  end
+  local utils = require("codeart.utils")
+  if not utils.is_plugin_installed("neotest") then
+    health.warn("neotest is not installed", { "Run :Lazy install" })
+    return
+  end
+  local tools = require("codeart.languages").get_tools()
+  if #tools.test == 0 then
+    health.info("None of your language packs has a test adapter")
+    return
+  end
+  for _, entry in ipairs(tools.test) do
+    local pack = require("codeart.languages").get(entry.name) or {}
+    local missing = {}
+    for _, spec in ipairs(pack.test_plugins or {}) do
+      local name = spec.name or spec[1]:match("[^/]+$")
+      if not utils.is_plugin_installed(name) then
+        missing[#missing + 1] = name
+      end
+    end
+    local runners = M.test_runners[entry.name]
+    local runner = runners and first_executable(runners)
+    if #missing > 0 then
+      health.warn(
+        string.format("%s: adapter plugin not installed: %s", entry.name, table.concat(missing, ", ")),
+        { "Run :Lazy install" }
+      )
+    elseif runners and not runner then
+      health.warn(
+        string.format("%s: test adapter ready, but %s is not on PATH", entry.name, table.concat(runners, " or ")),
+        { "Install it to run the tests" }
+      )
+    else
+      health.ok(string.format("%s: test adapter ready%s", entry.name, runner and (" (" .. runner .. ")") or ""))
+    end
+  end
+  if require("codeart.languages").get("java") and vim.tbl_contains(require("codeart.languages").names, "java") then
+    health.info("java: run :NeotestJava setup once to download the JUnit console launcher")
+  end
+  if vim.tbl_contains(require("codeart.languages").names, "cpp") then
+    health.info("cpp: neotest-ctest runs tests CMake registers; build them first (cmake --build)")
+  end
+end
+
+local function check_sessions()
+  health.start("Sessions")
+  local sessions = require("codeart.sessions")
+  if not sessions.enabled() then
+    health.info("Sessions are off (config.sessions = { enabled = true } saves them when you quit)")
+    return
+  end
+  if not require("codeart.utils").is_plugin_installed("resession.nvim") then
+    health.warn("config.sessions.enabled is true but resession.nvim is not installed", { "Run :Lazy install" })
+    return
+  end
+  health.ok("Sessions are saved per folder when you quit; load one with :CodeArtSession load (<leader>sl)")
+end
+
+local function check_lsp_ui()
+  health.start("LSP inlay hints and code lens")
+  local config = require("codeart.settings").config
+  local function on(name)
+    return type(config[name]) == "table" and config[name].enabled ~= false
+  end
+  health.ok(
+    string.format(
+      "Inlay hints: %s; code lens: %s",
+      on("inlay_hints") and "on (<leader>lH toggles)" or "off (config.inlay_hints)",
+      on("code_lens") and "on (<leader>lC toggles, <leader>lc runs)" or "off (config.code_lens)"
+    )
+  )
+  local managed = require("codeart.languages").get_tools().lsp_managed
+  for server, plugin in pairs(managed) do
+    local name = plugin
+    if require("codeart.utils").is_plugin_installed(name) then
+      health.ok(string.format("%s is started by %s", server, plugin))
+    else
+      health.warn(string.format("%s should be started by %s, which is not installed", server, plugin), {
+        "Run :Lazy install",
+      })
+    end
+  end
+end
+
 function M.check()
   check_neovim()
   check_settings()
   check_picker()
   check_languages()
   check_runtimes()
+  check_testing()
+  check_lsp_ui()
+  check_sessions()
   check_tools()
   check_clipboard()
   check_font()
