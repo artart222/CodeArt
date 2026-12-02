@@ -2722,9 +2722,11 @@ test("run templates: each kind of project gets its tasks", function()
     "sln/all.sln",
     "maven/pom.xml",
     "maven/mvnw",
+    "maven/mvnw.cmd",
     "maven/A.java",
     "gradle/settings.gradle",
     "gradle/gradlew",
+    "gradle/gradlew.bat",
     "gradle/app/build.gradle",
     "gradle/app/App.java",
     "docker/Dockerfile",
@@ -2887,7 +2889,7 @@ vim.fn.executable = executable
   eq(names("dotnet"), sorted({ "dotnet build", "dotnet clean", "dotnet run", "dotnet test" }), "csproj")
   eq(names("sln"), sorted({ "dotnet build", "dotnet clean", "dotnet test" }), "sln without a project")
   eq(names("maven"), sorted({ "mvn clean", "mvn compile", "mvn package", "mvn test" }), "maven")
-  check(r.cases.maven["mvn compile"].cmd[1]:find("mvnw$"), "maven wrapper: " .. vim.inspect(r.cases.maven))
+  check(r.cases.maven["mvn compile"].cmd[1]:find("mvnw%.?c?m?d?$"), "maven wrapper: " .. vim.inspect(r.cases.maven))
   eq(names("gradle"), sorted({ "gradle build", "gradle clean", "gradle run", "gradle test" }), "gradle")
   eq(r.cases.gradle["gradle build"].cwd, "gradle", "gradle runs at the wrapper")
   eq(
