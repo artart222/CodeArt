@@ -115,13 +115,19 @@ jobs:
           powershell.exe -ExecutionPolicy Bypass -File src\installer\windows.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # winget and Chocolatey update the machine and user PATH; later
-          # steps only see it through GITHUB_PATH.
-          $paths = [Environment]::GetEnvironmentVariable("Path", "Machine").Split(";") +
+          # steps only see it through GITHUB_PATH. Put Git's bin first so
+          # bash is Git Bash, not the WindowsApps WSL stub (which exits when
+          # no distro is installed).
+          $gitBin = "C:\Program Files\Git\bin"
+          $paths = @($gitBin) +
+                   [Environment]::GetEnvironmentVariable("Path", "Machine").Split(";") +
                    [Environment]::GetEnvironmentVariable("Path", "User").Split(";")
           $paths | Where-Object { $_ } | Select-Object -Unique | Add-Content -Path $env:GITHUB_PATH
 
       - name: Fresh install
-        shell: bash
+        # Pin Git Bash: after PATH is refreshed, `shell: bash` can resolve to
+        # the WindowsApps WSL stub, which exits if no distro is installed.
+        shell: '"C:/Program Files/Git/bin/bash.exe" --noprofile --norc -e -o pipefail {0}'
         run: |
           CODEART_RUN_INSTALLER=0 \
           CODEART_CONFIG_DIR="$(cygpath -m "$LOCALAPPDATA")/nvim" \
