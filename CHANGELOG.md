@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] - Planned as 2.9.0
+## [2.9.0] - 2026-12-03
 
 ### Highlights
 
