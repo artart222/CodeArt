@@ -59,7 +59,10 @@ return {
         if vim.uv.fs_stat(vim.fs.joinpath(ctx.root, "build", "CMakeCache.txt")) then
           return { "cmake", "--build", "build" }
         end
-        return "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build"
+        return require("codeart.languages.util").chain({
+          { "cmake", "-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Debug", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON" },
+          { "cmake", "--build", "build" },
+        })
       end,
     },
     {

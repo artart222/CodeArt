@@ -61,8 +61,10 @@ return {
           return { "kotlinc", "-script", ctx.file }
         end
         local jar = vim.fn.fnamemodify(ctx.file, ":r") .. ".jar"
-        local q = vim.fn.shellescape
-        return string.format("kotlinc %s -include-runtime -d %s && java -jar %s", q(ctx.file), q(jar), q(jar))
+        return require("codeart.languages.util").chain({
+          { "kotlinc", ctx.file, "-include-runtime", "-d", jar },
+          { "java", "-jar", jar },
+        })
       end,
       needs = { "kotlinc", "java" },
       tags = { "RUN" },

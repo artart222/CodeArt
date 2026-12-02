@@ -2922,6 +2922,30 @@ end
   )
 end
 
+test("run: chained commands fit the shell (sh, cmd, pwsh, Windows PowerShell)", function()
+  local util = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", "util.lua"))
+  local cmds = { { "kotlinc", "my app.kt", "-d", "app.jar" }, { "java", "-jar", "it's.jar" } }
+  eq(util.shell_kind("/bin/zsh"), "sh", "zsh")
+  eq(util.shell_kind("C:\\Program Files\\PowerShell\\7\\pwsh.exe"), "pwsh", "pwsh.exe")
+  eq(util.shell_kind("powershell"), "powershell", "powershell")
+  eq(util.shell_kind("cmd.exe"), "cmd", "cmd.exe")
+  eq(util.chain(cmds, "pwsh"), "& 'kotlinc' 'my app.kt' '-d' 'app.jar' && & 'java' '-jar' 'it''s.jar'", "pwsh")
+  eq(
+    util.chain(cmds, "powershell"),
+    "& 'kotlinc' 'my app.kt' '-d' 'app.jar'; if ($?) { & 'java' '-jar' 'it''s.jar' }",
+    "Windows PowerShell has no &&"
+  )
+  eq(util.chain(cmds, "cmd.exe"), 'kotlinc "my app.kt" -d app.jar && java -jar it\'s.jar', "cmd")
+  eq(
+    util.chain({ { "a" }, { "b" }, { "c" } }, "powershell"),
+    "& 'a'; if ($?) { & 'b'; if ($?) { & 'c' } }",
+    "three commands"
+  )
+  if vim.fn.has("win32") == 0 then
+    eq(util.chain(cmds, "/bin/sh"), "'kotlinc' 'my app.kt' '-d' 'app.jar' && 'java' '-jar' 'it'\\''s.jar'", "sh")
+  end
+end)
+
 test("run: a Lua file runs with nvim -l and reruns from another buffer", function()
   local r = run_file_fixture("run-file", "hello.lua", "nvim -l hello.lua", "nvim")
   check(not r.timeout, "timed out: " .. vim.inspect(r))

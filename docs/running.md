@@ -91,7 +91,7 @@ return {
 | Field | What it does |
 |-------|--------------|
 | `name` | Shown in the list; `$FILE` becomes the file name |
-| `cmd` | A list (run without a shell), a string (run by the shell, so `&&` works) or `function(ctx)` returning either. `$FILE` is the current file, `$STEM` that path without its extension, `$ROOT` the project folder and `$DIRNAME` its name |
+| `cmd` | A list (run without a shell), a string (run by the shell) or `function(ctx)` returning either. `$FILE` is the current file, `$STEM` that path without its extension, `$ROOT` the project folder and `$DIRNAME` its name |
 | `root` | File or folder names that mark the project, looked up from the current file (globs such as `*.csproj` work), or `function(ctx)` returning the folder. Without it the task is for the current file |
 | `outermost` | Use the outermost match of `root` (as CMake does) |
 | `filetypes` | Only for these filetypes |
@@ -100,7 +100,15 @@ return {
 | `cwd` | `"root"` (the default with `root`) or `"file"` (the file's folder) |
 | `tags` | overseer tags; `BUILD` is what `:CodeArtBuild` runs |
 
-`ctx` has `file`, `filetype`, `dir`, `root` and `is_win`. `require("codeart.languages.util")` has helpers the built-in packs use: `python(root)`, `wrapper(root, "gradlew", "gradle")` and `build_and_run(compiler, file)`.
+`ctx` has `file`, `filetype`, `dir`, `root` and `is_win`. `require("codeart.languages.util")` has helpers the built-in packs use: `python(root)`, `wrapper(root, "gradlew", "gradle")`, `build_and_run(compiler, file)` and `chain({ cmd1, cmd2, ... })`.
+
+To run one command after another, return `chain` from `cmd` rather than writing `a && b`: it quotes each argument for the shell that runs tasks and stops at the first failure, including in Windows PowerShell 5.1, which has no `&&` (`a; if ($?) { b }`). On Windows, CodeArt runs tasks in `pwsh` when it is installed, otherwise in Windows PowerShell.
+
+```lua
+cmd = function(ctx)
+  return require("codeart.languages.util").chain({ { "dune", "build" }, { "dune", "exec", "./main.exe" } })
+end,
+```
 
 ### Which task is the build
 

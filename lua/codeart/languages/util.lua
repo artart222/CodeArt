@@ -108,6 +108,56 @@ function M.wrapper(root, wrapper, program)
   return program
 end
 
+---Which kind of shell 'shell' is: "pwsh" (PowerShell 7), "powershell"
+---(Windows PowerShell 5.1, which has no &&), "cmd" or "sh".
+---@param shell? string defaults to vim.o.shell
+---@return "pwsh"|"powershell"|"cmd"|"sh"
+function M.shell_kind(shell)
+  local name = ((shell or vim.o.shell):match("([^/\\]+)$") or ""):lower():gsub("%.exe$", "")
+  if name == "pwsh" or name == "powershell" or name == "cmd" then
+    return name
+  end
+  return "sh"
+end
+
+local function ps_quote(s)
+  return "'" .. s:gsub("'", "''") .. "'"
+end
+
+---A shell command line that runs each command in turn and stops at the
+---first one that fails, for the shell that runs tasks ('shell'): `a && b`,
+---or `a; if ($?) { b }` in Windows PowerShell. PowerShell commands get the
+---call operator, so a quoted program path runs instead of printing.
+---@param cmds string[][] commands as argument lists
+---@param shell? string defaults to vim.o.shell
+---@return string
+function M.chain(cmds, shell)
+  local kind = M.shell_kind(shell)
+  local lines = {}
+  for _, argv in ipairs(cmds) do
+    if kind == "pwsh" or kind == "powershell" then
+      lines[#lines + 1] = "& " .. table.concat(vim.tbl_map(ps_quote, argv), " ")
+    elseif kind == "cmd" then
+      lines[#lines + 1] = table.concat(
+        vim.tbl_map(function(a)
+          return a:find('[%s"&|<>^]') and ('"' .. a:gsub('"', '""') .. '"') or a
+        end, argv),
+        " "
+      )
+    else
+      lines[#lines + 1] = table.concat(vim.tbl_map(vim.fn.shellescape, argv), " ")
+    end
+  end
+  if kind == "powershell" then
+    local out = lines[#lines]
+    for i = #lines - 1, 1, -1 do
+      out = lines[i] .. "; if ($?) { " .. out .. " }"
+    end
+    return out
+  end
+  return table.concat(lines, " && ")
+end
+
 ---A shell command that compiles `file` with `compiler` and runs the result
 ---(single-file programs: C, C++, Rust).
 ---@param compiler string[] compiler and flags; the output flag is added
@@ -116,9 +166,8 @@ end
 function M.build_and_run(compiler, file)
   local win = vim.fn.has("win32") == 1
   local out = vim.fn.fnamemodify(file, ":r") .. (win and ".exe" or "")
-  local parts = vim.tbl_map(vim.fn.shellescape, compiler)
-  local cmd = table.concat(parts, " ") .. " " .. vim.fn.shellescape(file) .. " -o " .. vim.fn.shellescape(out)
-  return cmd .. " && " .. vim.fn.shellescape(out)
+  local build = vim.list_extend(vim.deepcopy(compiler), { file, "-o", out })
+  return M.chain({ build, { out } })
 end
 
 return M

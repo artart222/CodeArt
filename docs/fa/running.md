@@ -88,6 +88,8 @@ return {
 
 فیلدها: `name` (نام در فهرست)، `cmd` (فهرست، رشته‌ای که shell اجرا می‌کند، یا `function(ctx)`؛ `$FILE` فایل فعلی، `$STEM` همان مسیر بدون پسوند، `$ROOT` پوشهٔ پروژه و `$DIRNAME` نام آن)، `root` (نام فایل‌ها یا پوشه‌هایی که پروژه را نشان می‌دهند، با glob مثل `*.csproj`، یا یک تابع)، `outermost`، `filetypes`، `when`، `needs` (برنامه‌هایی که باید نصب باشند)، `cwd` (`"root"` یا `"file"`) و `tags` (`BUILD` همان است که `:CodeArtBuild` اجرا می‌کند). جدول کامل در [صفحهٔ انگلیسی](https://artart222.github.io/CodeArt/running/) آمده است.
 
+برای اجرای چند دستور پشت سر هم، به‌جای نوشتن `a && b` از `cmd` مقدار `require("codeart.languages.util").chain({ cmd1, cmd2 })` را برگردانید: هر آرگومان را برای همان shell که taskها را اجرا می‌کند نقل‌قول می‌کند و در اولین خطا می‌ایستد، حتی در Windows PowerShell 5.1 که `&&` ندارد (`a; if ($?) { b }`). در ویندوز CodeArt اگر `pwsh` نصب باشد taskها را با آن اجرا می‌کند و وگرنه با Windows PowerShell.
+
 ### کدام کار build است
 
 `:CodeArtBuild` کارهایی را برمی‌دارد که به‌عنوان build علامت خورده‌اند (`cargo build`، `cmake build`، `dotnet build`، `mvn compile`، `gradle build`، `go build`، `uv sync`، `pip install -r requirements.txt`، `mkdocs build`، `zensical build`، کارهای گروه `build` در VS Code). اگر چنین کاری نباشد به‌ترتیب دنبال `make all`، `make build` و بعد هر کاری که `build` در نامش دارد می‌گردد. اگر چیزی پیدا نشود همین را می‌گوید؛ `<leader>Rp` همچنان همهٔ کارها را نشان می‌دهد.
