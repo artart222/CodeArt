@@ -30,6 +30,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
       client.server_capabilities.documentFormattingProvider = false
       client.server_capabilities.documentRangeFormattingProvider = false
     end
+
+    -- Inlay hints (config.inlay_hints) and code lens (config.code_lens).
+    require("codeart.plugins.lsp.hints").attach(client, bufnr)
   end,
 })
 

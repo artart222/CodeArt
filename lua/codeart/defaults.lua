@@ -150,6 +150,12 @@ M.config = {
     hl = "LspSignatureActiveParameter",
   },
 
+  -- Inlay hints (types and parameter names shown inside the code) for
+  -- servers that support them. <leader>lH toggles them in a buffer.
+  inlay_hints = {
+    enabled = true,
+  },
+
   -- Sessions (resession.nvim), off by default. With enabled = true the open
   -- files, windows and tabs are saved for the working directory when you
   -- quit, and :CodeArtSession load (<leader>sl) brings them back. A session

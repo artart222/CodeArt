@@ -70,6 +70,7 @@ M.config = {
   signature_hint = "own",
   resize = "own",
   sessions = "own",
+  inlay_hints = "own",
   language_packs = "own",
 }
 

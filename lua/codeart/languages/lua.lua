@@ -11,6 +11,10 @@ return {
   -- mason-lspconfig would also start stylua as a language server; CodeArt
   -- runs it through conform.nvim instead.
   lsp_exclude = { "stylua" },
+  -- lua-language-server only sends inlay hints when asked to.
+  lsp_config = {
+    lua_ls = { settings = { Lua = { hint = { enable = true } } } },
+  },
   formatters_by_ft = { lua = { "stylua" } },
   formatters = { stylua = { require_cwd = true } },
   linters_by_ft = {}, -- lua-language-server reports the diagnostics

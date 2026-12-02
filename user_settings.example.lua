@@ -184,6 +184,11 @@ M.config = {
   --   hl = "LspSignatureActiveParameter",
   -- },
 
+  -- Inlay hints from the language server; <leader>lH toggles them.
+  -- inlay_hints = {
+  --   enabled = true,
+  -- },
+
   -- Sessions (resession.nvim). With enabled = true the open files, windows
   -- and tabs are saved per working directory when you quit; load them with
   -- :CodeArtSession load or <leader>sl (never on their own).

@@ -6,6 +6,21 @@ return {
   description = "Go",
   filetypes = { "go", "gomod", "gosum", "gowork", "gotmpl" },
   lsp = { "gopls" },
+  -- gopls sends no inlay hints unless they are listed.
+  lsp_config = {
+    gopls = {
+      settings = {
+        gopls = {
+          hints = {
+            parameterNames = true,
+            compositeLiteralFields = true,
+            constantValues = true,
+            functionTypeParameters = true,
+          },
+        },
+      },
+    },
+  },
   formatters_by_ft = { go = { "goimports", "gofumpt" } },
   linters_by_ft = {}, -- gopls reports vet and staticcheck-style diagnostics
   treesitter = { "go", "gomod", "gosum", "gowork" },

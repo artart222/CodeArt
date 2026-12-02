@@ -27,6 +27,22 @@ return {
   description = "JavaScript, TypeScript, HTML, CSS and JSON",
   filetypes = prettier_fts,
   lsp = { "vtsls", "html", "cssls", "jsonls", "eslint" },
+  -- vtsls sends no inlay hints unless they are turned on.
+  lsp_config = {
+    vtsls = {
+      settings = (function()
+        local hints = {
+          parameterNames = { enabled = "literals" },
+          parameterTypes = { enabled = true },
+          variableTypes = { enabled = false },
+          propertyDeclarationTypes = { enabled = true },
+          functionLikeReturnTypes = { enabled = true },
+          enumMemberValues = { enabled = true },
+        }
+        return { typescript = { inlayHints = hints }, javascript = { inlayHints = vim.deepcopy(hints) } }
+      end)(),
+    },
+  },
   formatters_by_ft = formatters_by_ft,
   linters_by_ft = {}, -- the ESLint language server lints projects with an ESLint config
   treesitter = { "javascript", "typescript", "tsx", "jsdoc", "html", "css", "scss", "json" },

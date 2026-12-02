@@ -253,6 +253,11 @@ if is_plugin_installed("Mason") or is_plugin_installed("mason.nvim") then
   table.insert(lsp_maps, { "<leader>lI", ":Mason<CR>", desc = "Mason" })
 end
 table.insert(lsp_maps, { "<leader>li", ":checkhealth vim.lsp<CR>", desc = "LSP info (checkhealth)" })
+table.insert(lsp_maps, {
+  "<leader>lH",
+  '<Cmd>lua require("codeart.plugins.lsp.hints").toggle_inlay_hints()<CR>',
+  desc = "Toggle inlay hints",
+})
 
 if is_plugin_installed("trouble.nvim") and not disable_plugins.trouble then
   table.insert(lsp_maps, { "<leader>llD", ":Trouble diagnostics<CR>", desc = "Diagnostics (Trouble)" })
