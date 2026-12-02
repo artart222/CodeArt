@@ -2374,8 +2374,8 @@ end)
 
 test("2.8 defaults: extras off, overseer on", function()
   local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
-  eq(d.config.extras, { editing = false, git = false }, "config.extras")
-  for _, k in ipairs({ "overseer", "flash", "treesitter_textobjects", "grug_far", "diffview" }) do
+  eq(d.config.extras, { editing = false, git = false, ai = false }, "config.extras")
+  for _, k in ipairs({ "overseer", "flash", "treesitter_textobjects", "grug_far", "diffview", "codecompanion" }) do
     eq(d.disable_plugins[k], false, "disable_plugins." .. k)
   end
 end)
@@ -2931,7 +2931,7 @@ end)
 local EXTRAS_PROBE = [[
 local plugins = require("lazy.core.config").plugins
 R.specs = {}
-for _, name in ipairs({ "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim" }) do
+for _, name in ipairs({ "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim" }) do
   R.specs[name] = plugins[name] ~= nil
 end
 local function has(lhs, mode) return vim.fn.maparg(lhs, mode) ~= "" end
@@ -2941,9 +2941,13 @@ R.maps = {
   af = has("af", "o"), ic_x = has("ic", "x"), next_f = has("]f", "n"),
   fr = has("<leader>fr", "n"),
   gD = has("<leader>gD", "n"), gH = has("<leader>gH", "n"), gX = has("<leader>gX", "n"),
+  aa = has("<leader>aa", "n"), aa_x = has("<leader>aa", "x"), ai = has("<leader>ai", "n"), ai_x = has("<leader>ai", "x"),
 }
 R.flash_loaded = package.loaded["flash"] ~= nil
 R.diffview_loaded = package.loaded["diffview"] ~= nil
+R.codecompanion_loaded = package.loaded["codecompanion"] ~= nil
+R.ai_cmd = vim.fn.exists(":CodeCompanionChat") == 2
+R.ai_adapter = require("codeart.extras").ai_adapter()
 ]]
 
 test("extras: off by default; no extra plugins and s is not remapped", function()
@@ -3012,6 +3016,30 @@ test("extras: git adds diffview-plus on <leader>gD, <leader>gH and <leader>gX", 
   eq(r.maps.gD and r.maps.gH and r.maps.gX, true, "diffview maps")
   eq(r.maps.s_n, false, "s")
   eq(r.diffview_loaded, false, "diffview loaded at startup")
+end)
+
+test("extras: ai adds codecompanion on <leader>aa and <leader>ai, loaded only when used", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { ai = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["codecompanion.nvim"], true, "codecompanion")
+  eq(r.specs["diffview-plus.nvim"], false, "diffview")
+  eq(r.maps.aa and r.maps.aa_x and r.maps.ai and r.maps.ai_x, true, "AI maps")
+  eq(r.ai_cmd, true, ":CodeCompanionChat (lazy stub)")
+  eq(r.codecompanion_loaded, false, "codecompanion loaded at startup")
+  eq(r.ai_adapter, nil, "no adapter set")
+  local box2 = new_box()
+  write(
+    box2.user_file,
+    'return { config = { extras = { ai = true }, codecompanion = { interactions = { chat = { adapter = { name = "ollama", model = "qwen3:8b" } } } } } }\n'
+  )
+  local r2 = boot(box2, EXTRAS_PROBE)
+  eq(r2.ai_adapter, "ollama", "adapter from config.codecompanion")
+  local box3 = new_box()
+  write(box3.user_file, "return { config = { extras = { ai = true } }, disable_plugins = { codecompanion = true } }\n")
+  local r3 = boot(box3, EXTRAS_PROBE)
+  eq(r3.specs["codecompanion.nvim"], false, "disable_plugins.codecompanion")
+  eq(r3.maps.aa, false, "no <leader>aa")
 end)
 
 test("setup wizard: picking the extras and unticking overseer", function()

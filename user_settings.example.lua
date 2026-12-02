@@ -113,6 +113,7 @@ M.disable_plugins = {
   -- treesitter_textobjects = false, -- editing extra: af/if, ac/ic, aa/ia, ]f/[f, ]c/[c
   -- grug_far = false, -- editing extra: <leader>fr search and replace
   -- diffview = false, -- git extra: diffview-plus.nvim
+  -- codecompanion = false, -- ai extra: codecompanion.nvim
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list
@@ -219,9 +220,12 @@ M.config = {
   --   editing: flash.nvim on s / S (f, t and / are left alone), treesitter
   --            text objects and moves, grug-far search and replace (<leader>fr)
   --   git:     diffview-plus.nvim (<leader>gD diff, <leader>gH file history)
+  --   ai:      codecompanion.nvim (<leader>aa chat, <leader>ai inline edit);
+  --            pick the LLM in config.codecompanion (docs/ai.md)
   -- extras = {
   --   editing = false,
   --   git = false,
+  --   ai = false,
   -- },
 
   -- Run and build tasks (overseer.nvim, <leader>R): options merged into

@@ -709,6 +709,17 @@ local function check_extras()
       else
         health.ok(msg)
       end
+      if group == "ai" and not disable.codecompanion then
+        local adapter = extras.ai_adapter()
+        if adapter then
+          health.ok("ai: chat uses the " .. adapter .. " adapter")
+        else
+          health.warn("ai: no adapter set in config.codecompanion, so CodeCompanion uses GitHub Copilot", {
+            "Set config.codecompanion.interactions.chat.adapter (and inline.adapter), for example "
+              .. '"anthropic", "openai" or { name = "ollama", model = "qwen3:8b" }. See docs/ai.md',
+          })
+        end
+      end
     end
   end
 end

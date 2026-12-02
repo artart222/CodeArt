@@ -86,6 +86,7 @@ nav:
       - Testing: testing.md
       - Running and building: running.md
       - Extras: extras.md
+      - AI: ai.md
       - LSP, formatting and Treesitter: lsp-treesitter.md
       - Themes: themes.md
       - Plugins: plugins.md

@@ -603,6 +603,18 @@ local plugins = {
     enabled = require("codeart.extras").enabled("diffview"),
   },
 
+  -- AI extra (config.extras.ai, off by default).
+  {
+    "olimorris/codecompanion.nvim",
+    dependencies = { "nvim-lua/plenary.nvim" },
+    cmd = require("codeart.extras").ai_cmds,
+    keys = require("codeart.extras").ai_keys(),
+    config = function()
+      require("codeart.plugins.codecompanion")
+    end,
+    enabled = require("codeart.extras").enabled("codecompanion"),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",

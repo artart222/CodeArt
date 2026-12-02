@@ -3,6 +3,7 @@
   "SchemaStore.nvim": { "branch": "main", "commit": "2f2e148685edd0ad9045b652ae0ce6a94bc94a4a" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "bufferline.nvim": { "branch": "main", "commit": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3" },
+  "codecompanion.nvim": { "branch": "main", "commit": "999e4edfd1bd0ffa997c1975e28685d44ac15704" },
   "conform.nvim": { "branch": "master", "commit": "016802de402556da54c36bd7359b441266b01cdd" },
   "dashboard-nvim": { "branch": "master", "commit": "f787e3462c2ee2b6117b17c1aa4ddf66cb6f57fe" },
   "diffview-plus.nvim": { "branch": "main", "commit": "6b51ca09103ca24ad11da718c83800203ab48138" },

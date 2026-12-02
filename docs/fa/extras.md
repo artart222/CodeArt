@@ -7,11 +7,12 @@ M.config = {
   extras = {
     editing = true, -- flash، text objectهای treesitter، grug-far
     git = true,     -- diffview-plus
+    ai = true,      -- codecompanion (صفحهٔ هوش مصنوعی)
   },
 }
 ```
 
-`:CodeArtSetup` هر دو را در سؤال افزونه‌های اختیاری نشان می‌دهد. `:checkhealth codeart` می‌گوید کدام extra روشن است و کدام افزونه‌هایش نصب شده‌اند.
+`:CodeArtSetup` هر سه را در سؤال افزونه‌های اختیاری نشان می‌دهد. `:checkhealth codeart` می‌گوید کدام extra روشن است و کدام افزونه‌هایش نصب شده‌اند.
 
 ## Extra ویرایش
 
@@ -42,6 +43,12 @@ M.config = {
 
 وقتی merge یا rebase به تداخل (conflict) خورده باشد، `:DiffviewOpen` نمای merge سه‌طرفه نشان می‌دهد (نسخهٔ شما، نتیجه، نسخهٔ دیگر). بقیهٔ ابزارهای گیت دست نمی‌خورند: gitsigns (`<leader>gd` همین فایل را diff می‌کند و hunkها روی `<leader>g` هستند)، vim-fugitive (`:Git`) و lazygit (`<leader>tl`).
 
+## Extra هوش مصنوعی
+
+`config.extras.ai = true`
+
+[CodeCompanion](https://github.com/olimorris/codecompanion.nvim): بافر گفت‌وگو روی `<leader>aa` (در حالت visual متن انتخاب‌شده را اضافه می‌کند) و ویرایش مستقیم روی `<leader>ai`، با مدلی که در `config.codecompanion` تعیین می‌کنید؛ مدل محلی با Ollama هم ممکن است. برای انتخاب مدل صفحهٔ [هوش مصنوعی](ai.md) را ببینید.
+
 ## خاموش کردن یک افزونه
 
 هر افزونهٔ یک extra یک پرچم در `disable_plugins` هم دارد. مقدار `true` فقط همان افزونه را حذف می‌کند و بقیهٔ extra روشن می‌ماند:
@@ -57,10 +64,11 @@ M.disable_plugins = {
 |-------|---------|
 | editing | `flash`، `treesitter_textobjects`، `grug_far` |
 | git | `diffview` |
+| ai | `codecompanion` |
 
 ## گزینه‌های افزونه‌ها
 
-گزینه‌ها در setup هر افزونه ادغام می‌شوند: `config.flash`، `config.treesitter_textobjects`، `config.grug_far` و `config.diffview`.
+گزینه‌ها در setup هر افزونه ادغام می‌شوند: `config.flash`، `config.treesitter_textobjects`، `config.grug_far`، `config.diffview` و `config.codecompanion`.
 
 ```lua
 M.config = {
@@ -77,4 +85,4 @@ M.config = {
 
 - **neogit**: رابط گیت به سبک Magit. CodeArt برای این کار lazygit و fugitive را دارد؛ neogit می‌تواند برای diffهایش از diffview-plus استفاده کند.
 - **codediff.nvim**: نمایشگر diff به سبک VS Code. تازه است و یک فایل اجرایی کامپایل‌شده دانلود می‌کند.
-- **افزونه‌های هوش مصنوعی**: برای نسخهٔ ۲.۹ برنامه‌ریزی شده‌اند.
+- **افزونه‌های دیگر هوش مصنوعی** (copilot.lua، claudecode.nvim): نمونه‌ها در صفحهٔ [هوش مصنوعی](ai.md).

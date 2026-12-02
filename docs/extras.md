@@ -7,11 +7,12 @@ M.config = {
   extras = {
     editing = true, -- flash, treesitter text objects, grug-far
     git = true,     -- diffview-plus
+    ai = true,      -- codecompanion (see AI)
   },
 }
 ```
 
-`:CodeArtSetup` offers both in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
+`:CodeArtSetup` offers all three in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
 
 ## Editing extra
 
@@ -42,6 +43,12 @@ In diff mode (`:Gvdiffsplit`, Diffview), `]c` and `[c` keep moving between chang
 
 During a merge or rebase with conflicts, `:DiffviewOpen` shows a 3-way merge view (yours, the result, theirs). The other git tools stay as they are: gitsigns (`<leader>gd` diffs this file, hunks on `<leader>g`), vim-fugitive (`:Git`) and lazygit (`<leader>tl`).
 
+## AI extra
+
+`config.extras.ai = true`
+
+[CodeCompanion](https://github.com/olimorris/codecompanion.nvim): a chat buffer on `<leader>aa` (in visual mode it adds the selection) and inline edits on `<leader>ai`, with the LLM you set in `config.codecompanion`, including a local model through Ollama. See [AI](ai.md) for choosing the LLM.
+
 ## Turning one plugin off
 
 Each plugin in an extra also has a `disable_plugins` flag. `true` drops that plugin while the rest of the extra stays on:
@@ -57,10 +64,11 @@ M.disable_plugins = {
 |-------|-------|
 | editing | `flash`, `treesitter_textobjects`, `grug_far` |
 | git | `diffview` |
+| ai | `codecompanion` |
 
 ## Plugin options
 
-Options are merged into each plugin's setup: `config.flash`, `config.treesitter_textobjects`, `config.grug_far` and `config.diffview`.
+Options are merged into each plugin's setup: `config.flash`, `config.treesitter_textobjects`, `config.grug_far`, `config.diffview` and `config.codecompanion`.
 
 ```lua
 M.config = {
@@ -77,4 +85,4 @@ People asked about these. They work fine as your own plugins (see [Extra plugins
 
 - **neogit**: a Magit-style git interface. CodeArt already has lazygit and fugitive for that; neogit can use diffview-plus for its diffs.
 - **codediff.nvim**: a VS Code-style diff viewer. Young and downloads a compiled binary.
-- **AI plugins**: planned for 2.9.
+- **Other AI plugins** (copilot.lua, claudecode.nvim): recipes in [AI](ai.md#other-ai-plugins).

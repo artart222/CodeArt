@@ -96,6 +96,7 @@ M.disable_plugins = {
   treesitter_textobjects = false, -- editing extra: af/if, ac/ic, aa/ia, ]f/[f, ]c/[c
   grug_far = false, -- editing extra: <leader>fr search and replace
   diffview = false, -- git extra: diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
+  codecompanion = false, -- ai extra: codecompanion.nvim (<leader>aa, <leader>ai)
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -187,11 +188,15 @@ M.config = {
   --            treesitter text objects and moves, grug-far on <leader>fr.
   --   git:     diffview-plus.nvim: repo diff (<leader>gD), file history
   --            (<leader>gH) and a 3-way merge view; <leader>gX closes it.
+  --   ai:      codecompanion.nvim: chat (<leader>aa) and inline edits
+  --            (<leader>ai) with the LLM you set in config.codecompanion
+  --            (docs/ai.md). Nothing is sent anywhere until you use it.
   -- Plugin options go in config.flash, config.treesitter_textobjects,
-  -- config.grug_far and config.diffview.
+  -- config.grug_far, config.diffview and config.codecompanion.
   extras = {
     editing = false,
     git = false,
+    ai = false,
   },
 
   -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the

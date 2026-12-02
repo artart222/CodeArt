@@ -4,6 +4,7 @@
 --
 --   editing: flash.nvim (s / S), nvim-treesitter-textobjects, grug-far.nvim
 --   git:     diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
+--   ai:      codecompanion.nvim (<leader>aa chat, <leader>ai inline edit)
 --
 -- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
 -- nothing to startup until it is used.
@@ -14,8 +15,9 @@ local M = {}
 M.groups = {
   editing = { "flash", "treesitter_textobjects", "grug_far" },
   git = { "diffview" },
+  ai = { "codecompanion" },
 }
-M.order = { "editing", "git" }
+M.order = { "editing", "git", "ai" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
@@ -23,6 +25,7 @@ M.plugin_names = {
   treesitter_textobjects = "nvim-treesitter-textobjects",
   grug_far = "grug-far.nvim",
   diffview = "diffview-plus.nvim",
+  codecompanion = "codecompanion.nvim",
 }
 
 local function settings()
@@ -153,6 +156,31 @@ M.diffview_cmds = {
   "DiffviewRefresh",
   "DiffviewLog",
 }
+
+-- codecompanion.nvim (AI extra). In visual mode <leader>aa adds the
+-- selection to the chat and <leader>ai edits the selection.
+function M.ai_keys()
+  return {
+    { "<leader>aa", "<Cmd>CodeCompanionChat Toggle<CR>", desc = "AI: chat" },
+    { "<leader>aa", "<Cmd>CodeCompanionChat Add<CR>", mode = "x", desc = "AI: add the selection to the chat" },
+    { "<leader>ai", ":CodeCompanion<CR>", mode = { "n", "x" }, desc = "AI: inline edit (asks for a prompt)" },
+  }
+end
+
+M.ai_cmds = { "CodeCompanion", "CodeCompanionChat", "CodeCompanionActions", "CodeCompanionCmd" }
+
+---True when the AI extra has an adapter set in config.codecompanion (without
+---one codecompanion uses GitHub Copilot).
+function M.ai_adapter()
+  local cc = settings().config.codecompanion
+  local i = type(cc) == "table" and (cc.interactions or cc.strategies) or nil
+  local chat = type(i) == "table" and i.chat or nil
+  local adapter = type(chat) == "table" and chat.adapter or nil
+  if type(adapter) == "table" then
+    adapter = adapter.name
+  end
+  return type(adapter) == "string" and adapter or nil
+end
 
 ---Merge config.<key> (a table) over `opts`.
 function M.opts(key, opts)

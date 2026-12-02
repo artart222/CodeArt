@@ -347,6 +347,11 @@ if has_dap or has_dapui then
   which_key.add(debug_maps)
 end
 
+-- AI extra; the maps are codecompanion's lazy keys.
+if require("codeart.extras").enabled("codecompanion") and is_plugin_installed("codecompanion.nvim") then
+  which_key.add({ { "<leader>a", group = "AI", mode = { "n", "x" } } })
+end
+
 -- Sessions (config.sessions.enabled); the maps are resession's lazy keys.
 if require("codeart.sessions").enabled() and is_plugin_installed("resession.nvim") then
   which_key.add({ { "<leader>s", group = "Session" } })

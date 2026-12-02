@@ -44,6 +44,7 @@ PAGE_NAMES = {
     "testing.md": "Testing",
     "running.md": "Running-and-building",
     "extras.md": "Extras",
+    "ai.md": "AI",
     "themes.md": "Themes",
     "plugins.md": "Plugins",
     "troubleshooting.md": "Troubleshooting-and-FAQ",
