@@ -63,6 +63,7 @@ M.builtin = {
   "markdown",
   "php",
   "python",
+  "ruby",
   "rust",
   "sql",
   "toml",
@@ -111,6 +112,8 @@ M.aliases = {
   postgres = "sql",
   mysql = "sql",
   sqlite = "sql",
+  rb = "ruby",
+  rails = "ruby",
 }
 
 -- Fields a pack may have and their type (see the top of this file).

@@ -878,7 +878,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 16, "number of built-in packs")
+  eq(#L.builtin, 17, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -935,7 +935,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 16, "active packs")
+  eq(#r.lang_names, 17, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2552,6 +2552,10 @@ test("run templates: each kind of project gets its tasks", function()
     "zigb/build.zig",
     "zigb/src/main.zig",
     "lone/j.zig",
+    "rbproj/Gemfile",
+    "rbproj/.rspec",
+    "rbproj/bin/rails",
+    "rbproj/lib/a.rb",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2603,6 +2607,7 @@ R.cases = {
   php = gen("phpproj/src/a.php", "php"),
   zigb = gen("zigb/src/main.zig", "zig"),
   zig = gen("lone/j.zig", "zig"),
+  ruby = gen("rbproj/lib/a.rb", "ruby"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2677,6 +2682,8 @@ vim.fn.executable = executable
     "build.zig project"
   )
   eq(names("zig"), sorted({ "zig run j.zig", "zig test j.zig" }), "single Zig file")
+  eq(names("ruby"), sorted({ "bundle install", "rails server", "rspec", "ruby a.rb" }), "ruby project")
+  eq(r.cases.ruby["rspec"].cmd[1], "bundle", "rspec through bundle exec")
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)
 

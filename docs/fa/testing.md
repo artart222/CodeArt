@@ -36,6 +36,7 @@ CodeArt تست‌ها را از داخل ویرایشگر با [neotest](https:/
 | `java` | [neotest-java](https://github.com/rcasia/neotest-java) | JUnit 5 | Java، jdtls در حال اجرا برای پروژه و یک بار `:NeotestJava setup` |
 | `csharp` | [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | سکوی تست .NET SDK (xUnit، NUnit، MSTest و ...) | .NET SDK (`dotnet`) |
 | `php` | [neotest-phpunit](https://github.com/olimorris/neotest-phpunit) | PHPUnit (`vendor/bin/phpunit`) | PHP و `composer install` در پروژه |
+| `ruby` | [neotest-rspec](https://github.com/olimorris/neotest-rspec) | RSpec (`*_spec.rb`)، در پروژهٔ Bundler با `bundle exec`. Minitest با کارهای Rakefile (`:CodeArtRun`) اجرا می‌شود | Ruby و `bundle install` در پروژه |
 
 بخش «Testing (neotest)» در `:checkhealth codeart` adapter هر بستهٔ فعال و وجود اجراکنندهٔ تست آن روی PATH را نشان می‌دهد.
 

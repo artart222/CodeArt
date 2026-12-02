@@ -38,6 +38,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (zls must match its version) |
+| `ruby` | ruby_lsp | ruby_lsp (the project's RuboCop or Standard) | ruby_lsp (RuboCop) | rdbg (debug gem) | Ruby (with its headers) |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -47,7 +48,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 6. Only in projects with a `.sqruff` file (it sets the dialect and rules). sqls connects to the databases in its `config.yml` (see [sqls](https://github.com/sqls-server/sqls#configuration)); `:DBUI` (vim-dadbod-ui) browses a database and runs queries.
 7. Laravel Pint in projects with `pint.json` or `vendor/bin/pint`, php-cs-fixer in projects with `.php-cs-fixer.php` or `.php-cs-fixer.dist.php`. Elsewhere phpactor formats.
 
-These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit). See [Testing](testing.md#per-language).
+These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec). See [Testing](testing.md#per-language).
 
 Every pack also installs the treesitter parsers for its languages (for example `python` and `toml` for the Python pack). Neovim already ships the `lua`, `markdown`, `vim`, `vimdoc`, `query` and `c` parsers, so those are never downloaded.
 
@@ -71,6 +72,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `javascript`, `js`, `typescript`, `ts`, `html`, `css`, `json`, `node` | `web` |
 | `yml` | `yaml` |
 | `postgresql`, `postgres`, `mysql`, `sqlite` | `sql` |
+| `rb`, `rails` | `ruby` |
 
 ## :CodeArtLanguages
 

@@ -38,6 +38,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
 | `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (نسخهٔ zls باید با آن جور باشد) |
+| `ruby` | ruby_lsp | ruby_lsp (با RuboCop یا Standard پروژه) | ruby_lsp (RuboCop) | rdbg (gem debug) | Ruby (همراه header‌ها) |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -47,7 +48,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 6. فقط در پروژه‌هایی که فایل `.sqruff` دارند (dialect و قواعد را تعیین می‌کند). sqls به پایگاه‌دادهٔ تعریف‌شده در `config.yml` خودش وصل می‌شود؛ `:DBUI` (افزونهٔ vim-dadbod-ui) پایگاه‌داده را نشان می‌دهد و query اجرا می‌کند.
 7. در پروژه‌هایی که `pint.json` یا `vendor/bin/pint` دارند Laravel Pint، و در پروژه‌هایی که `.php-cs-fixer.php` یا `.php-cs-fixer.dist.php` دارند php-cs-fixer؛ جاهای دیگر phpactor قالب‌بندی می‌کند.
 
-این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
+این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
 هر بسته پارسرهای treesitter زبان خودش را هم نصب می‌کند. پارسرهای `lua`، `markdown`، `vim`، `vimdoc`، `query` و `c` همراه خود Neovim هستند و دانلود نمی‌شوند.
 
@@ -69,6 +70,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `javascript`، `js`، `typescript`، `ts`، `html`، `css`، `json`، `node` | `web` |
 | `yml` | `yaml` |
 | `postgresql`، `postgres`، `mysql`، `sqlite` | `sql` |
+| `rb`، `rails` | `ruby` |
 
 ## دستور :CodeArtLanguages
 

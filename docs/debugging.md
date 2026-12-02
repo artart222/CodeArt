@@ -31,6 +31,7 @@ Before 2.7 the function keys only worked after the key map plugin had loaded; no
 | `csharp` | netcoredbg | Launch: asks for the `.dll` (set up by mason-nvim-dap). Run `dotnet build` first |
 | `php` | php-debug-adapter (Xdebug) | Listen for Xdebug (port 9003); Launch file (Xdebug). Needs the Xdebug extension in your PHP |
 | `zig` | codelldb | Launch executable: asks for the program (`zig-out/bin/...`). Run `zig build` first |
+| `ruby` | rdbg (the debug gem) | Launch file; Launch file with bundle exec; RSpec current file; Attach to rdbg (port 12345, for `rdbg --open --port 12345`) |
 
 [mason-nvim-dap](https://github.com/jay-babu/mason-nvim-dap.nvim) sets up adapters it knows about first (debugpy, delve, codelldb, bash, netcoredbg); a pack then only adds what is still missing.
 

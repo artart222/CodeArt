@@ -90,6 +90,17 @@ local FIXTURE_LIST = {
     parsers = { "php" },
     prepare = { { "composer", "install", "--no-interaction", "--no-progress", "--quiet" } },
   },
+  {
+    name = "ruby",
+    pack = "ruby",
+    file = "spec/math_spec.rb",
+    needs = { "ruby", "bundle" },
+    parsers = { "ruby" },
+    prepare = {
+      { "bundle", "config", "set", "--local", "path", "vendor/bundle" },
+      { "bundle", "install", "--quiet" },
+    },
+  },
 }
 
 local function read(path)

@@ -573,6 +573,7 @@ M.test_runners = {
   java = { "java" },
   csharp = { "dotnet" },
   php = { "php" },
+  ruby = { "ruby" },
 }
 
 local function check_testing()

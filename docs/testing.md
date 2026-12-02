@@ -38,6 +38,7 @@ Failed tests also show up as diagnostics in the file, so `<leader>lgj` / `<leade
 | `java` | [neotest-java](https://github.com/rcasia/neotest-java) | JUnit 5 (JUnit Platform console launcher) | Java, jdtls running for the project (the class path comes from it) and `:NeotestJava setup` once to download the launcher |
 | `csharp` | [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | The .NET SDK's test platform (xUnit, NUnit, MSTest, ...; C# and F#) | .NET SDK (`dotnet`) |
 | `php` | [neotest-phpunit](https://github.com/olimorris/neotest-phpunit) | PHPUnit (`vendor/bin/phpunit`) | PHP and `composer install` in the project |
+| `ruby` | [neotest-rspec](https://github.com/olimorris/neotest-rspec) | RSpec (`*_spec.rb`), with `bundle exec` in a Bundler project. Minitest runs from the Rakefile's tasks (`:CodeArtRun`) | Ruby and `bundle install` in the project |
 
 `:checkhealth codeart` has a "Testing (neotest)" section that shows each active pack's adapter and whether its test runner is on PATH.
 
