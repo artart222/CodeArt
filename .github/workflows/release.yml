@@ -1,0 +1,87 @@
+name: Release
+
+# Publishes the GitHub release for a version tag (vX.Y.Z), with notes built
+# from that version's CHANGELOG section by scripts/release_notes.py.
+#   - Pushing an annotated tag that is on main publishes its release.
+#   - Run it by hand (Actions → Release → Run workflow) with an existing tag to
+#     publish a release that is missing or to rewrite its notes; tick dry_run
+#     to only show the notes in the job summary.
+#   The notes always come from main, so fix them there and run it again.
+#   - Pull requests that touch the changelog or the script run its tests and
+#     build the notes for the newest released version.
+# See docs/release-checklist.md, step 5.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "CHANGELOG.md"
+      - "scripts/release_notes.py"
+      - "scripts/ci/release_notes_test.py"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, for example v2.8.0
+        required: true
+      dry_run:
+        description: Only build the notes, do not publish
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Release notes script tests
+        run: python3 scripts/ci/release_notes_test.py
+
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+    steps:
+      # main, not the tag: the notes come from main's CHANGELOG and script, so
+      # a fix on main can be republished for an older tag (and v2.8.0, which
+      # predates the script, can be published at all).
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Check the tag
+        run: |
+          # Fetch the tag object again: a checkout of a tag can leave a
+          # lightweight copy of an annotated tag behind.
+          git fetch --quiet --force origin main "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git cat-file -t "refs/tags/$TAG")" = tag || { echo "$TAG is not an annotated tag"; exit 1; }
+          git merge-base --is-ancestor "$TAG" origin/main || { echo "$TAG is not on main"; exit 1; }
+
+      - name: Build the notes
+        run: |
+          python3 scripts/release_notes.py "$TAG" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        if: env.DRY_RUN != '1'
+        run: |
+          prerelease=()
+          case "$TAG" in *-*) prerelease=(--prerelease) ;; *) prerelease=(--latest) ;; esac
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" --verify-tag --title "CodeArt $TAG" \
+              --notes-file "$RUNNER_TEMP/notes.md" "${prerelease[@]}"
+          fi
