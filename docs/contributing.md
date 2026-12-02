@@ -35,6 +35,10 @@ podman run --rm -e CI=1 -v "$PWD:/src" archlinux:latest \
 
 `fresh_install.sh` clones the checkout's committed `HEAD`, so commit (or stash into a commit) what you want to test. `CODEART_LANGUAGES` picks other packs (default `lua python`).
 
+### Tests on macOS and Windows
+
+The `settings tests` jobs in `.github/workflows/ci.yml` run `scripts/ci/settings_test.lua` on macOS and Windows as well as Ubuntu. Run fixtures whose program is missing (make, npm, cmake) are skipped there. The Windows job may fail without failing the workflow until it has had a green run; after that, remove its `continue-on-error`. When a test cannot work on one OS, skip it in the test with a reason instead of leaving the job red.
+
 ### Language pack tests
 
 `.github/workflows/packs.yml` checks one language pack per job on Ubuntu: it installs the pack's runtime, sets `languages = { "<pack>" }`, runs `scripts/ci/install_check.lua` (Mason installs, `:checkhealth codeart`, servers attach) and then `scripts/ci/pack_check.lua` on the pack's fixture in `scripts/ci/fixtures/packs/<pack>/`: its parsers load, its servers attach, formatting gives the expected text, its run templates are offered (and the ones listed run), and its debug adapter is registered. Packs with a neotest fixture also run it. Pull requests run the packs they change, or all of them when shared code changes; the weekly run and a run by hand (with a `packs` input) check every pack. A few packs also run on macOS and Windows.

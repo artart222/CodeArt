@@ -83,6 +83,78 @@ jobs:
           nvim --headless --cmd "luafile scripts/ci/smoke.lua"
         timeout-minutes: 5
 
+  settings-other-os:
+    # scripts/ci/settings_test.lua on macOS and Windows (Ubuntu runs it in
+    # neovim-checks.yml). The run fixtures that need make or npm skip when
+    # the program is missing. Windows is allowed to fail until it has had a
+    # green run; see docs/contributing.md#tests-on-macos-and-windows.
+    name: settings tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history and tags: the update test starts from the v2.1 tag.
+          fetch-depth: 0
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: tree-sitter CLI, ripgrep and fd
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            brew install tree-sitter-cli ripgrep fd
+          else
+            npm install -g tree-sitter-cli
+            choco install -y ripgrep fd
+          fi
+          tree-sitter --version
+
+      - name: Point XDG config at this checkout
+        run: |
+          root="$PWD"
+          if command -v cygpath >/dev/null; then root="$(cygpath -m "$root")"; fi
+          base="$root/.ci-xdg"
+          mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cmd //c mklink //J "$(cygpath -w "$base/config/nvim")" "$(cygpath -w "$root")"
+          else
+            ln -sfn "$root" "$base/config/nvim"
+          fi
+          {
+            echo "CODEART_ROOT=$root"
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+          } >> "$GITHUB_ENV"
+
+      - name: Sync plugins
+        run: |
+          mkdir -p user
+          # telescope-fzf-native builds with make, which Windows runners lack.
+          fzf_off=false
+          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
+          printf 'return { config = { extras = { editing = true, git = true, ai = true } }, disable_plugins = { telescope_fzf_native = %s } }\n' \
+            "$fzf_off" > user/settings.lua
+          nvim --headless -c "Lazy! restore" -c qa
+          rm -rf user
+        timeout-minutes: 15
+
+      - name: Settings tests
+        run: nvim -l scripts/ci/settings_test.lua
+        timeout-minutes: 20
+
   startup-budget:
     # Median of 20 headless `nvim --startuptime` runs for the dashboard and
     # for opening a Lua file, with the default settings and plugins installed
