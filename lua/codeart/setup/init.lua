@@ -7,8 +7,9 @@
 --      you cancel)
 --   3. picker: Telescope or snacks
 --   4. file tree: neo-tree or none
---   5. optional plugins (pick several, then "Done"), with neotest and
---      sessions (config.sessions.enabled)
+--   5. optional plugins (pick several, then "Done"), with neotest,
+--      sessions (config.sessions.enabled), overseer and the opt-in extras
+--      (config.extras.editing, config.extras.git)
 --   6. format on save
 -- Then it shows the resulting codeart_settings.lua and writes it only when
 -- you confirm. An existing file is copied to codeart_settings.lua.bak first,
@@ -45,6 +46,17 @@ M.optional_plugins = {
     key = "sessions",
     label = "sessions: save open files per folder on quit, load with <leader>sl",
     setting = { "config", "sessions", "enabled" },
+  },
+  { key = "overseer", label = "overseer.nvim: run and build project tasks (<leader>R, :CodeArtRun)" },
+  {
+    key = "extras_editing",
+    label = "editing extra: flash jumps on s / S, treesitter text objects, grug-far search and replace",
+    setting = { "config", "extras", "editing" },
+  },
+  {
+    key = "extras_git",
+    label = "git extra: diffview-plus (repo diff, file history, merge view on <leader>gD / <leader>gH)",
+    setting = { "config", "extras", "git" },
   },
 }
 
