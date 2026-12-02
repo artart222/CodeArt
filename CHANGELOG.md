@@ -12,6 +12,9 @@
 - **Zensical run templates** in the markdown pack: `zensical build` and `zensical serve` for a project with `zensical.toml` or `mkdocs.yml`, when `zensical` is installed.
 - **Releases publish themselves:** pushing a `vX.Y.Z` tag runs the new Release workflow, which builds the notes from the version's CHANGELOG section (`scripts/release_notes.py`, with a `### Highlights` list at the top) and creates the GitHub release. It can also be run by hand for an existing tag, or as a dry run.
 - **CI watches for upstream breakage:** a weekly Mason drift job runs the Java tests with the newest jdtls (the pin stays v1.63.0 until it passes); the nightly run fails when CodeArt's own code calls an API that Neovim deprecated; and `scripts/ci/pack_docs_check.lua` fails when a language pack is missing from the English or Persian pack, run or test tables.
+- **12 new language packs** (25 in all): `sql`, `php`, `ruby`, `kotlin`, `terraform`, `zig`, `powershell`, `vue`, `dart`, `tex` (LaTeX and Typst), `nix` and `elixir`, each with its servers, formatter, parsers, run templates, debugger where there is one, install hints and English and Persian docs. Test adapters for PHPUnit, RSpec, Dart/Flutter and ExUnit. Aliases such as `postgres`, `rails`, `tf`, `opentofu`, `pwsh`, `flutter`, `latex`, `typst` and `phoenix` work in `languages`. See [Language packs](docs/language-packs.md).
+- **Packs can name the programs they need** (`needs`, for example `{ "terraform", "tofu" }`): `:checkhealth codeart` reports them with an install hint for your OS.
+- **Per-pack CI:** the Language packs workflow installs each pack on a clean config and checks it on a small project (`scripts/ci/pack_check.lua`): servers attach, formatting gives the expected output, run templates are offered and run, and the debug adapter is registered. Pull requests run the packs they change; every pack runs weekly.
 
 ## [2.8.0] - 2026-12-02
 
