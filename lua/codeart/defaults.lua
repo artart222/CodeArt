@@ -88,6 +88,11 @@ M.disable_plugins = {
   resize = false, -- edge-aware split resizing
   neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
   overseer = false, -- run and build project tasks (<leader>R, :CodeArtRun, :CodeArtBuild)
+  -- Plugins of the opt-in extras (config.extras). They load only when their
+  -- extra is on; true drops one plugin from an extra that is on.
+  flash = false, -- editing extra: s / S jumps
+  treesitter_textobjects = false, -- editing extra: af/if, ac/ic, aa/ia, ]f/[f, ]c/[c
+  grug_far = false, -- editing extra: <leader>fr search and replace
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -172,6 +177,15 @@ M.config = {
   -- resession.nvim options go in config.resession.
   sessions = {
     enabled = false,
+  },
+
+  -- Opt-in extras, all off by default (docs/extras.md):
+  --   editing: flash.nvim on s / S (f, t and / are left alone),
+  --            treesitter text objects and moves, grug-far on <leader>fr.
+  -- Plugin options go in config.flash, config.treesitter_textobjects and
+  -- config.grug_far.
+  extras = {
+    editing = false,
   },
 
   -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the

@@ -563,6 +563,35 @@ local plugins = {
     enabled = require("codeart.run").enabled(),
   },
 
+  -- Editing extra (config.extras.editing, off by default).
+  {
+    "folke/flash.nvim",
+    keys = require("codeart.extras").flash_keys(),
+    config = function()
+      require("codeart.plugins.flash")
+    end,
+    enabled = require("codeart.extras").enabled("flash"),
+  },
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    branch = "main",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    keys = require("codeart.extras").textobject_keys(),
+    config = function()
+      require("codeart.plugins.treesitter-textobjects")
+    end,
+    enabled = require("codeart.extras").enabled("treesitter_textobjects"),
+  },
+  {
+    "MagicDuck/grug-far.nvim",
+    cmd = { "GrugFar", "GrugFarWithin" },
+    keys = require("codeart.extras").grug_far_keys(),
+    config = function()
+      require("codeart.plugins.grug-far")
+    end,
+    enabled = require("codeart.extras").enabled("grug_far"),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",
