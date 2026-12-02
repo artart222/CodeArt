@@ -2091,6 +2091,35 @@ R.seen = seen
   eq(r.issues, {}, "issues")
 end)
 
+test("web: jsonls gets SchemaStore schemas, and the user's own settings win", function()
+  package.loaded.schemastore = {
+    json = {
+      schemas = function()
+        return { { name = "package.json" } }
+      end,
+    },
+  }
+  local pack = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", "web.lua"))
+  local on_init = pack.lsp_config.jsonls.on_init
+  local function client(settings)
+    local c = { settings = settings, sent = {} }
+    function c:notify(method, params)
+      self.sent[#self.sent + 1] = { method, params }
+    end
+    return c
+  end
+  local c = client({ json = { format = { enable = false } } })
+  on_init(c)
+  eq(c.settings.json.schemas, { { name = "package.json" } }, "SchemaStore schemas")
+  eq(c.settings.json.validate.enable, true, "validation on")
+  eq(c.settings.json.format.enable, false, "user setting kept")
+  eq(c.sent[1] and c.sent[1][1], "workspace/didChangeConfiguration", "settings sent to the server")
+  local mine = client({ json = { schemas = { { name = "mine" } } } })
+  on_init(mine)
+  eq(mine.settings.json.schemas, { { name = "mine" } }, "user schemas win")
+  package.loaded.schemastore = nil
+end)
+
 test("rust: rustaceanvim owns rust-analyzer; mason-lspconfig and CodeArt leave it alone", function()
   local box = new_box()
   write(box.user_file, 'return { languages = { "rust" } }\n')

@@ -1,7 +1,7 @@
 -- Web: JavaScript, TypeScript (and JSX/TSX), HTML, CSS/SCSS and JSON.
 -- vtsls for JS/TS, the VS Code HTML, CSS, JSON and ESLint servers, prettier
--- for formatting (a project's own prettier in node_modules wins), and
--- js-debug (VS Code's JavaScript debugger) for Node.js. Needs Node.js.
+-- for formatting (a project's own prettier in node_modules wins), JSON
+-- schemas from SchemaStore, and js-debug (VS Code's JavaScript debugger) for Node.js. Needs Node.js.
 
 local prettier_fts = {
   "javascript",
@@ -42,7 +42,29 @@ return {
         return { typescript = { inlayHints = hints }, javascript = { inlayHints = vim.deepcopy(hints) } }
       end)(),
     },
+    -- JSON schemas from SchemaStore (package.json, tsconfig.json, GitHub
+    -- workflows, ...). Schemas or settings of your own in config.lsp.jsonls win.
+    jsonls = {
+      -- After start, so SchemaStore.nvim loads only when jsonls runs.
+      on_init = function(client)
+        local ok, schemastore = pcall(require, "schemastore")
+        if not ok then
+          return
+        end
+        client.settings = client.settings or {}
+        local json = client.settings.json or {}
+        client.settings.json = json
+        if json.schemas == nil then
+          json.schemas = schemastore.json.schemas()
+        end
+        if json.validate == nil then
+          json.validate = { enable = true }
+        end
+        client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+      end,
+    },
   },
+  plugins = { { "b0o/SchemaStore.nvim", lazy = true } },
   formatters_by_ft = formatters_by_ft,
   linters_by_ft = {}, -- the ESLint language server lints projects with an ESLint config
   treesitter = { "javascript", "typescript", "tsx", "jsdoc", "html", "css", "scss", "json" },

@@ -59,6 +59,8 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 
 این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`، `dart`، `elixir`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
+در بستهٔ `web`، سرور jsonls فایل‌های JSON را با فهرست [SchemaStore](https://www.schemastore.org/) بررسی و کامل می‌کند (`package.json`، `tsconfig.json`، `.eslintrc.json` و ...). این فهرست از [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) می‌آید و jsonls هر schema را اولین باری که لازم شود دانلود می‌کند. اگر خودتان `json.schemas` را در `config.lsp.jsonls` بگذارید، جای این فهرست را می‌گیرد.
+
 هر بسته پارسرهای treesitter زبان خودش را هم نصب می‌کند. پارسرهای `lua`، `markdown`، `vim`، `vimdoc`، `query` و `c` همراه خود Neovim هستند و دانلود نمی‌شوند.
 
 اگر برنامهٔ ستون آخر نصب نباشد، ابزارهای وابسته به آن نصب نمی‌شوند و یک پیام نام آن برنامه را می‌گوید. آن را نصب کنید و `:CodeArtLanguages install` را اجرا کنید.
