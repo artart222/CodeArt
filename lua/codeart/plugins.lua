@@ -492,6 +492,12 @@ local plugins = {
       { "<leader>dc", mode = "n" },
       { "<leader>db", mode = "n" },
       { "<leader>du", mode = "n" },
+      -- The IDE function keys (mapped in which-key.lua) also load nvim-dap.
+      { "<F5>", mode = "n" },
+      { "<F9>", mode = "n" },
+      { "<F10>", mode = "n" },
+      { "<F11>", mode = "n" },
+      { "<S-F11>", mode = "n" },
     },
     config = function()
       require("codeart.plugins.dap")
