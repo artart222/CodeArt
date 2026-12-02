@@ -44,6 +44,7 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main`) | Syntax highlighting and indent | `treesitter` |
 | [nvim-lsp-file-operations](https://github.com/antosha417/nvim-lsp-file-operations) | Renaming a file in neo-tree updates imports through the LSP | `lsp_file_operations` |
 | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | Starts rust-analyzer, `:RustLsp` (only with the `rust` pack) | the `rust` pack |
+| [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) | JSON schemas for jsonls (`package.json`, `tsconfig.json`, ...); loads when jsonls starts (only with the `web` pack) | the `web` pack |
 
 ## Editing
 
@@ -58,6 +59,12 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`main`) | Function, class and parameter text objects and moves; editing extra | `config.extras.editing`, then `treesitter_textobjects` |
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | Search and replace in the project (`<leader>fr`); editing extra | `config.extras.editing`, then `grug_far` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | Leave insert mode with a two-key sequence such as `jk` (the plugin's defaults; off in CodeArt by default) | `better_escape` |
+
+## AI
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim) | LLM chat (`<leader>aa`) and inline edits (`<leader>ai`); the AI [extra](extras.md), off by default (see [AI](ai.md)) | `config.extras.ai`, then `codecompanion` |
 
 ## Git and terminal
 

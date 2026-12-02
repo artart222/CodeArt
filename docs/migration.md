@@ -2,6 +2,10 @@
 
 CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, 2.7 moves rust-analyzer options to `config.rustaceanvim`, and 2.8 moves your settings and packs into the `user/` folder. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
 
+## Getting ready for 3.0
+
+2.9 changes nothing you need to act on, and announces what 3.0 removes: the 2.1 `lua/user_settings.lua`, `:CodeArtMigrateSettings`, the renamed settings below, and `disable_plugins.<name> = false` for off-by-default plugins. If your setup uses one of them, you get a one-time notice after updating, and `:checkhealth codeart` lists them. See the [Stability policy](stability.md#removed-in-30).
+
 ## 2.8: your files move to `user/`
 
 Your files now live in one git-ignored folder, `user/`, next to `init.lua`; `lua/` is only CodeArt's code. **Nothing to do for most people:** on the first start of 2.8 CodeArt moves them for you and says what it did once.
