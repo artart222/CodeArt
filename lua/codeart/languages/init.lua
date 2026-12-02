@@ -37,6 +37,10 @@
 --   mason            (string | { [1]: string, needs: string | string[] })[]
 --                    Mason packages; `needs` is a program that must be on
 --                    PATH to install or run it (any of a list is enough)
+--   needs            string | string[], a program the pack's tools need on
+--                    PATH to be useful (any of a list is enough) when no
+--                    Mason package says so, e.g. "dart" for a server that
+--                    comes with its SDK; :checkhealth codeart reports it
 --   run              run and build templates for overseer.nvim (<leader>R),
 --                    offered whether or not the pack is active; fields in
 --                    lua/codeart/run_templates.lua
@@ -120,6 +124,7 @@ M.fields = {
   plugins = "specs",
   lsp_managed = "map_of_strings",
   mason = "mason",
+  needs = "needs",
   run = "run",
 }
 
@@ -200,6 +205,8 @@ function M.validate(pack, name)
       end
     elseif kind == "list" and not is_list_of_strings(v) then
       bad(key, "a list of strings")
+    elseif kind == "needs" and type(v) ~= "string" and not is_list_of_strings(v) then
+      bad(key, "a program name or a list of them")
     elseif kind == "map_of_lists" or kind == "map_of_tables" then
       if type(v) ~= "table" then
         bad(key, "a table")

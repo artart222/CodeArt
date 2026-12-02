@@ -332,7 +332,13 @@ function M.pack_runtimes()
   local by_need, order = {}, {}
   for _, name in ipairs(languages.names or {}) do
     local pack = languages.get(name)
-    for _, entry in ipairs(pack and pack.mason or {}) do
+    local entries = vim.list_extend({}, pack and pack.mason or {})
+    if pack and pack.needs then
+      -- The pack-level `needs`: a runtime its tools use (a server that comes
+      -- with an SDK, a compiler the formatter calls).
+      entries[#entries + 1] = { pack.name or name, needs = pack.needs }
+    end
+    for _, entry in ipairs(entries) do
       local e = languages.mason_entry(entry)
       if #e.needs > 0 then
         local key = table.concat(e.needs, " or ")

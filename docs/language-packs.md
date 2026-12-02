@@ -174,6 +174,7 @@ Every pack is checked when CodeArt starts. A pack that fails to load or has a wr
 | `plugins` | list of lazy.nvim specs | Other plugins the pack needs (the `rust` pack's rustaceanvim); installed only while the pack is on |
 | `lsp_managed` | `{ server = "plugin" }` | Servers a plugin starts itself; CodeArt and mason-lspconfig leave them alone and `:CodeArtLanguages` shows who starts them |
 | `mason` | list | Mason packages: `"name"` or `{ "name", needs = "program" }` (`needs` may be a list; any one of them is enough) |
+| `needs` | string or list | A program the pack's tools need on PATH when no Mason package names it (a server that comes with its SDK, like `dart`); `:checkhealth codeart` reports it with an install hint |
 | `run` | list of templates | Run and build tasks for `<leader>R` / `:CodeArtRun`, offered whether or not the pack is on; see [Running and building](running.md#templates-in-your-own-packs) |
 
 `require("codeart.languages.install").bin("name")` returns the full path of a program from Mason (or PATH), and `require("codeart.languages.util").set_configs(dap, filetypes, configs)` adds launch configurations without replacing existing ones. See [Debugging](debugging.md).

@@ -896,7 +896,7 @@ test("languages: every built-in pack loads and passes validation", function()
       end
     end
     check((pack.test_plugins == nil) or type(pack.test) == "function", name .. ": test_plugins without test")
-    check(#(pack.mason or {}) > 0, name .. ": mason")
+    check(#(pack.mason or {}) > 0 or pack.needs ~= nil, name .. ": mason (or needs, for tools from an SDK)")
     if plugins then
       for _, server in ipairs(vim.list_extend(vim.deepcopy(pack.lsp), vim.tbl_keys(pack.lsp_managed or {}))) do
         check(has("nvim-lspconfig/lsp/" .. server .. ".lua"), name .. ": unknown server " .. server)
@@ -1224,6 +1224,10 @@ test("health: install hints per OS and package manager", function()
   eq(hints.command("java", "zypper"), "sudo zypper install java-25-openjdk-devel", "java zypper")
   eq(hints.command("java", "apk"), "sudo apk add openjdk25", "java apk")
   eq(hints.command("java", "winget"), "winget install --id EclipseAdoptium.Temurin.25.JDK -e", "java winget")
+  eq(hints.command("php", "apt"), "sudo apt install php-cli", "php apt")
+  eq(hints.command("pwsh", "winget"), "winget install --id Microsoft.PowerShell -e", "pwsh winget")
+  check(hints.advice("pwsh", "apt"):match("^Install PowerShell 7"), "pwsh fallback advice")
+  eq(hints.runtime_tool.tofu, "terraform", "tofu hint")
   eq(hints.command("nope", "apt"), nil, "unknown tool")
   check(hints.advice("nerd_font", "apt"):match("^Download one from"), "prose advice")
   check(hints.advice("go", "dnf") == "Install: sudo dnf install golang", "command advice")
@@ -1234,7 +1238,11 @@ test("health: install hints per OS and package manager", function()
   local languages = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", "init.lua"))
   for _, name in ipairs(languages.builtin) do
     local pack = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", name .. ".lua"))
-    for _, entry in ipairs(pack.mason or {}) do
+    local entries = vim.list_extend({}, pack.mason or {})
+    if pack.needs then
+      entries[#entries + 1] = { name, needs = pack.needs }
+    end
+    for _, entry in ipairs(entries) do
       if type(entry) == "table" and entry.needs then
         for _, prog in ipairs(type(entry.needs) == "string" and { entry.needs } or entry.needs) do
           check(hints.runtime_tool[prog], name .. " pack needs " .. prog .. ", which has no install hint")
