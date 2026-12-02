@@ -43,6 +43,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `terraform` | terraformls و tflint | terraform fmt (یا tofu fmt) | tflint (سرور) | – | terraform یا tofu برای قالب‌بندی و کارها |
 | `powershell` | powershell_es (PowerShell Editor Services) | powershell_es | PSScriptAnalyzer (از طریق powershell_es) | PowerShell Editor Services | PowerShell 7 (`pwsh`)؛ Windows PowerShell 5.1 هم کار می‌کند |
 | `vue` | vue_ls و vtsls (با افزونهٔ TypeScript ویو) | prettier | eslint (همراه بستهٔ `web`) | js-debug (همراه بستهٔ `web`) | Node.js / npm |
+| `dart` | dartls (همراه SDK) | dart format | dartls | دیباگر خود SDK | SDK دارت یا فلاتر (چیزی از Mason نصب نمی‌شود) |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -52,7 +53,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 6. فقط در پروژه‌هایی که فایل `.sqruff` دارند (dialect و قواعد را تعیین می‌کند). sqls به پایگاه‌دادهٔ تعریف‌شده در `config.yml` خودش وصل می‌شود؛ `:DBUI` (افزونهٔ vim-dadbod-ui) پایگاه‌داده را نشان می‌دهد و query اجرا می‌کند.
 7. در پروژه‌هایی که `pint.json` یا `vendor/bin/pint` دارند Laravel Pint، و در پروژه‌هایی که `.php-cs-fixer.php` یا `.php-cs-fixer.dist.php` دارند php-cs-fixer؛ جاهای دیگر phpactor قالب‌بندی می‌کند.
 
-این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
+این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`، `dart`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
 هر بسته پارسرهای treesitter زبان خودش را هم نصب می‌کند. پارسرهای `lua`، `markdown`، `vim`، `vimdoc`، `query` و `c` همراه خود Neovim هستند و دانلود نمی‌شوند.
 
@@ -79,6 +80,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `tf`، `opentofu`، `tofu`، `hcl` | `terraform` |
 | `pwsh`، `ps1` | `powershell` |
 | `vuejs` | `vue` |
+| `flutter` | `dart` |
 
 ## دستور :CodeArtLanguages
 

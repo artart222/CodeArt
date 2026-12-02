@@ -226,6 +226,7 @@ M.runtime_tool = {
   pwsh = "pwsh",
   powershell = "pwsh",
   dart = "dart",
+  flutter = "dart",
   latexmk = "latex",
   tectonic = "latex",
   nix = "nix",

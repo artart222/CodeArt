@@ -63,6 +63,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `terraform` | پوشه‌ای با فایل‌های `.tf` | `terraform init`، `terraform validate`، `terraform plan`، `terraform fmt -check -recursive` (اگر فقط OpenTofu نصب باشد با `tofu`) |
 | `powershell` | فایل `.ps1`؛ فایل `*.Tests.ps1` | `pwsh <file>`؛ `Invoke-Pester` (Pester 5) |
 | `vue` | `package.json` با `vue-tsc` نصب‌شده | `vue-tsc --noEmit`. اسکریپت‌های پروژه (`vite`، `vite build` و ...) از `package.json` می‌آیند |
+| `dart` | `pubspec.yaml`؛ فایل `.dart` بیرون از پروژه | `dart pub get`، `dart run`، `dart test`، `dart analyze` (اگر `pubspec.yaml` از Flutter استفاده کند نسخهٔ `flutter` آن‌ها)؛ `dart run <file>` |
 
 کاری که برای یک فایل است فایلش را به خاطر می‌سپارد: `<leader>Rr` حتی بعد از رفتن به بافر دیگر همان را دوباره اجرا می‌کند.
 

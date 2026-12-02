@@ -43,6 +43,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `terraform` | terraformls, tflint | terraform fmt (or tofu fmt) | tflint (server) | – | terraform or tofu for formatting and the tasks |
 | `powershell` | powershell_es (PowerShell Editor Services) | powershell_es | PSScriptAnalyzer (through powershell_es) | PowerShell Editor Services | PowerShell 7 (`pwsh`); Windows PowerShell 5.1 works too |
 | `vue` | vue_ls, vtsls (with the Vue TypeScript plugin) | prettier | eslint (with the `web` pack) | js-debug (with the `web` pack) | Node.js / npm |
+| `dart` | dartls (from the SDK) | dart format | dartls | the SDK's debug adapter | The Dart or Flutter SDK (nothing comes from Mason) |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -52,7 +53,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 6. Only in projects with a `.sqruff` file (it sets the dialect and rules). sqls connects to the databases in its `config.yml` (see [sqls](https://github.com/sqls-server/sqls#configuration)); `:DBUI` (vim-dadbod-ui) browses a database and runs queries.
 7. Laravel Pint in projects with `pint.json` or `vendor/bin/pint`, php-cs-fixer in projects with `.php-cs-fixer.php` or `.php-cs-fixer.dist.php`. Elsewhere phpactor formats.
 
-These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec). See [Testing](testing.md#per-language).
+These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart). See [Testing](testing.md#per-language).
 
 Every pack also installs the treesitter parsers for its languages (for example `python` and `toml` for the Python pack). Neovim already ships the `lua`, `markdown`, `vim`, `vimdoc`, `query` and `c` parsers, so those are never downloaded.
 
@@ -81,6 +82,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `tf`, `opentofu`, `tofu`, `hcl` | `terraform` |
 | `pwsh`, `ps1` | `powershell` |
 | `vuejs` | `vue` |
+| `flutter` | `dart` |
 
 ## :CodeArtLanguages
 

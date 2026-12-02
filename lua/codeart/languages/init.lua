@@ -56,6 +56,7 @@ M.builtin = {
   "bash",
   "cpp",
   "csharp",
+  "dart",
   "docker",
   "go",
   "java",
@@ -126,6 +127,7 @@ M.aliases = {
   pwsh = "powershell",
   ps1 = "powershell",
   vuejs = "vue",
+  flutter = "dart",
 }
 
 -- Fields a pack may have and their type (see the top of this file).

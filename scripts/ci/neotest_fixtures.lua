@@ -101,6 +101,14 @@ local FIXTURE_LIST = {
       { "bundle", "install", "--quiet" },
     },
   },
+  {
+    name = "dart",
+    pack = "dart",
+    file = "test/math_test.dart",
+    needs = { "dart" },
+    parsers = { "dart" },
+    prepare = { { "dart", "pub", "get" } },
+  },
 }
 
 local function read(path)

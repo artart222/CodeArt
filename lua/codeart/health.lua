@@ -574,6 +574,7 @@ M.test_runners = {
   csharp = { "dotnet" },
   php = { "php" },
   ruby = { "ruby" },
+  dart = { "flutter", "dart" },
 }
 
 local function check_testing()
