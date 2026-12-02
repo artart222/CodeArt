@@ -26,6 +26,14 @@ return {
       { type = "delve", name = "Debug test (package)", request = "launch", mode = "test", program = "${fileDirname}" },
     })
   end,
+  -- go test; debugging a test runs it under the delve adapter above.
+  test_plugins = { { "fredrikaverpil/neotest-golang", version = "*" } },
+  test = function()
+    return require("codeart.languages.util").neotest_adapter("neotest-golang", {
+      dap_mode = "manual",
+      dap_manual_config = { type = "delve", name = "Debug test", request = "launch", mode = "test" },
+    })
+  end,
   mason = {
     { "gopls", needs = "go" },
     { "goimports", needs = "go" },
