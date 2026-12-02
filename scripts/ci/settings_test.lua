@@ -201,7 +201,8 @@ local function new_box(opts)
   box.config = vim.fs.joinpath(box.xdg_config, APPNAME)
   if opts.config_dir then
     vim.fn.mkdir(box.xdg_config, "p")
-    assert(uv.fs_symlink(opts.config_dir, box.config))
+    -- A directory link: a junction on Windows (no privilege needed).
+    assert(uv.fs_symlink(opts.config_dir, box.config, { dir = true, junction = true }))
   else
     copy_tree(ROOT, box.config)
   end
