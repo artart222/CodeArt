@@ -37,6 +37,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `csharp` | roslyn_ls | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet) |
 | `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
 | `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
+| `zig` | zls | zig fmt | zls | codelldb | Zig (نسخهٔ zls باید با آن جور باشد) |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -108,23 +109,23 @@ M.config = {
 
 ## بسته‌های خودتان
 
-یک فایل در پوشهٔ `user/languages/` بگذارید (مثلاً `~/.config/nvim/user/languages/zig.lua`). نام فایل همان نام بسته است. این پوشه هم مثل بقیهٔ `user/` از دید git نادیده گرفته می‌شود و `:CodeArtUpdate` به آن دست نمی‌زند. (CodeArt 2.7 و قبل‌تر بسته‌ها را از `languages/` کنار `init.lua` می‌خواند؛ 2.8 آن‌ها را منتقل می‌کند.)
+یک فایل در پوشهٔ `user/languages/` بگذارید (مثلاً `~/.config/nvim/user/languages/ocaml.lua`). نام فایل همان نام بسته است. این پوشه هم مثل بقیهٔ `user/` از دید git نادیده گرفته می‌شود و `:CodeArtUpdate` به آن دست نمی‌زند. (CodeArt 2.7 و قبل‌تر بسته‌ها را از `languages/` کنار `init.lua` می‌خواند؛ 2.8 آن‌ها را منتقل می‌کند.)
 
 ```lua
--- ~/.config/nvim/user/languages/zig.lua
+-- ~/.config/nvim/user/languages/ocaml.lua
 return {
-  description = "Zig",
-  filetypes = { "zig" },
-  lsp = { "zls" },
-  formatters_by_ft = { zig = { "zigfmt" } },
-  treesitter = { "zig" },
-  mason = { "zls" },
+  description = "OCaml",
+  filetypes = { "ocaml" },
+  lsp = { "ocamllsp" },
+  formatters_by_ft = { ocaml = { "ocamlformat" } },
+  treesitter = { "ocaml" },
+  mason = { "ocaml-lsp", "ocamlformat" },
 }
 ```
 
 ```lua
 -- user/settings.lua
-M.languages = { "zig", "lua" }
+M.languages = { "ocaml", "lua" }
 ```
 
 فایلی هم‌نام یکی از بسته‌های همراه (مثلاً `user/languages/python.lua`) جای آن بسته را می‌گیرد.

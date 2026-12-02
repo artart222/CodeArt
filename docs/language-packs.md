@@ -37,6 +37,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `csharp` | roslyn_ls | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet) |
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
+| `zig` | zls | zig fmt | zls | codelldb | Zig (zls must match its version) |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -134,23 +135,23 @@ M.config = {
 
 ## Your own packs
 
-Put a file in `user/languages/` (for example `~/.config/nvim/user/languages/zig.lua`). The file name is the pack name. Like the rest of `user/`, the folder is ignored by git, so `:CodeArtUpdate` never touches it. (CodeArt 2.7 and older read packs from `languages/` next to `init.lua`; 2.8 moves them.)
+Put a file in `user/languages/` (for example `~/.config/nvim/user/languages/ocaml.lua`). The file name is the pack name. Like the rest of `user/`, the folder is ignored by git, so `:CodeArtUpdate` never touches it. (CodeArt 2.7 and older read packs from `languages/` next to `init.lua`; 2.8 moves them.)
 
 ```lua
--- ~/.config/nvim/user/languages/zig.lua
+-- ~/.config/nvim/user/languages/ocaml.lua
 return {
-  description = "Zig",
-  filetypes = { "zig" },
-  lsp = { "zls" },
-  formatters_by_ft = { zig = { "zigfmt" } },
-  treesitter = { "zig" },
-  mason = { "zls" },
+  description = "OCaml",
+  filetypes = { "ocaml" },
+  lsp = { "ocamllsp" },
+  formatters_by_ft = { ocaml = { "ocamlformat" } },
+  treesitter = { "ocaml" },
+  mason = { "ocaml-lsp", "ocamlformat" },
 }
 ```
 
 ```lua
 -- user/settings.lua
-M.languages = { "zig", "lua" }
+M.languages = { "ocaml", "lua" }
 ```
 
 A file with the same name as a built-in pack (for example `user/languages/python.lua`) replaces that pack. Copy the built-in one from `lua/codeart/languages/` and change what you need.

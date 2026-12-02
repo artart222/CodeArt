@@ -57,6 +57,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `yaml` | فایل `.yaml`؛ `.github/workflows/` | `yamllint <file>`؛ `actionlint` |
 | `sql` | فایل `.sql` | `sqruff lint <file>`، `sqlite3 :memory: < <file>`؛ اگر `$DATABASE_URL` یا `$PGDATABASE` تعریف شده باشد `psql -f <file>` |
 | `php` | فایل `.php`؛ `composer.json`، `phpunit.xml`، `phpstan.neon`، `artisan` | `php <file>`؛ `composer install`، `phpunit` و `phpstan analyse` (از `vendor/bin`)، `php artisan serve` |
+| `zig` | `build.zig`؛ فایل `.zig` | `zig build`، `zig build run`، `zig build test`؛ `zig run <file>` (بیرون از پروژهٔ `build.zig`)، `zig test <file>` |
 
 کاری که برای یک فایل است فایلش را به خاطر می‌سپارد: `<leader>Rr` حتی بعد از رفتن به بافر دیگر همان را دوباره اجرا می‌کند.
 
@@ -65,13 +66,13 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 یک بسته در `user/languages/` هم می‌تواند قالب داشته باشد:
 
 ```lua
--- user/languages/zig.lua
+-- user/languages/ocaml.lua
 return {
-  description = "Zig",
-  filetypes = { "zig" },
+  description = "OCaml",
+  filetypes = { "ocaml" },
   run = {
-    { name = "zig build", root = { "build.zig" }, cmd = { "zig", "build" }, tags = { "BUILD" } },
-    { name = "zig run $FILE", filetypes = { "zig" }, cmd = { "zig", "run", "$FILE" }, tags = { "RUN" } },
+    { name = "dune build", root = { "dune-project" }, cmd = { "dune", "build" }, tags = { "BUILD" } },
+    { name = "ocaml $FILE", filetypes = { "ocaml" }, cmd = { "ocaml", "$FILE" }, tags = { "RUN" } },
   },
 }
 ```

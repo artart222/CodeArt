@@ -68,6 +68,7 @@ M.builtin = {
   "toml",
   "web",
   "yaml",
+  "zig",
 }
 
 -- Every pack that can be used: built-in plus user packs (sorted; filled by

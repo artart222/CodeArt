@@ -59,6 +59,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `yaml` | a `.yaml` file; `.github/workflows/` | `yamllint <file>`; `actionlint` |
 | `sql` | a `.sql` file | `sqruff lint <file>`, `sqlite3 :memory: < <file>`; `psql -f <file>` when `$DATABASE_URL` or `$PGDATABASE` is set |
 | `php` | a `.php` file; `composer.json`, `phpunit.xml`, `phpstan.neon`, `artisan` | `php <file>`; `composer install`, `phpunit` and `phpstan analyse` (from `vendor/bin`), `php artisan serve` |
+| `zig` | `build.zig`; a `.zig` file | `zig build`, `zig build run`, `zig build test`; `zig run <file>` (outside a `build.zig` project), `zig test <file>` |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.
 
@@ -67,13 +68,13 @@ A file task remembers its file: `<leader>Rr` reruns it even after you switch to 
 A pack in `user/languages/` can bring templates too:
 
 ```lua
--- user/languages/zig.lua
+-- user/languages/ocaml.lua
 return {
-  description = "Zig",
-  filetypes = { "zig" },
+  description = "OCaml",
+  filetypes = { "ocaml" },
   run = {
-    { name = "zig build", root = { "build.zig" }, cmd = { "zig", "build" }, tags = { "BUILD" } },
-    { name = "zig run $FILE", filetypes = { "zig" }, cmd = { "zig", "run", "$FILE" }, tags = { "RUN" } },
+    { name = "dune build", root = { "dune-project" }, cmd = { "dune", "build" }, tags = { "BUILD" } },
+    { name = "ocaml $FILE", filetypes = { "ocaml" }, cmd = { "ocaml", "$FILE" }, tags = { "RUN" } },
   },
 }
 ```

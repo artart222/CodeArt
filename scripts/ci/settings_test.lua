@@ -878,7 +878,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 15, "number of built-in packs")
+  eq(#L.builtin, 16, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -935,7 +935,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 15, "active packs")
+  eq(#r.lang_names, 16, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -1000,19 +1000,19 @@ end)
 test("languages: user packs are added and can replace a built-in pack", function()
   local box = new_box()
   write(
-    vim.fs.joinpath(box.user_dir, "languages", "zig.lua"),
-    'return { description = "Zig", filetypes = { "zig" }, lsp = { "zls" }, mason = { "zls" } }\n'
+    vim.fs.joinpath(box.user_dir, "languages", "ocaml.lua"),
+    'return { description = "OCaml", filetypes = { "ocaml" }, lsp = { "ocamllsp" }, mason = { "ocaml-lsp" } }\n'
   )
   write(
     vim.fs.joinpath(box.user_dir, "languages", "lua.lua"),
     'return { name = "lua", description = "My Lua", lsp = { "lua_ls" }, mason = { "lua-language-server" } }\n'
   )
-  write(box.user_file, 'return { languages = { "zig", "lua" } }\n')
+  write(box.user_file, 'return { languages = { "ocaml", "lua" } }\n')
   local r = boot(box, LANG_PROBE)
-  eq(r.lang_names, { "zig", "lua" }, "active packs")
-  eq(r.lang_user.zig, { user = true, description = "Zig" }, "zig")
+  eq(r.lang_names, { "ocaml", "lua" }, "active packs")
+  eq(r.lang_user.ocaml, { user = true, description = "OCaml" }, "ocaml")
   eq(r.lang_user.lua, { user = true, description = "My Lua" }, "lua override")
-  eq(r.lang_mason, { "zls", "lua-language-server" }, "mason packages")
+  eq(r.lang_mason, { "ocaml-lsp", "lua-language-server" }, "mason packages")
   eq(lang_warnings(r), {}, "warnings")
 end)
 
@@ -2549,6 +2549,9 @@ test("run templates: each kind of project gets its tasks", function()
     "phpproj/vendor/bin/phpunit",
     "phpproj/artisan",
     "phpproj/src/a.php",
+    "zigb/build.zig",
+    "zigb/src/main.zig",
+    "lone/j.zig",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2598,6 +2601,8 @@ R.cases = {
   zdocs = gen("zdocs/z.md", "markdown"),
   sql = gen("sqlp/q.sql", "sql"),
   php = gen("phpproj/src/a.php", "php"),
+  zigb = gen("zigb/src/main.zig", "zig"),
+  zig = gen("lone/j.zig", "zig"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2666,6 +2671,12 @@ vim.fn.executable = executable
   )
   eq(names("php"), sorted({ "composer install", "php a.php", "php artisan serve", "phpunit" }), "php project")
   eq(r.cases.php["phpunit"].cmd[2]:sub(-#"vendor/bin/phpunit"), "vendor/bin/phpunit", "the project's phpunit")
+  eq(
+    names("zigb"),
+    sorted({ "zig build", "zig build run", "zig build test", "zig test main.zig" }),
+    "build.zig project"
+  )
+  eq(names("zig"), sorted({ "zig run j.zig", "zig test j.zig" }), "single Zig file")
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)
 
