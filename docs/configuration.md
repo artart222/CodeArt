@@ -340,6 +340,7 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `neotest` | `false` | neotest and the language packs' test adapters (`<leader>T`, `:CodeArtTest`; see [Testing](testing.md)) |
 | `lsp_file_operations` | `false` | nvim-lsp-file-operations: renaming or moving a file in neo-tree updates imports through the language server |
 | `overseer` | `false` | overseer.nvim: run and build tasks (`<leader>R`, `:CodeArtRun`, `:CodeArtBuild`; see [Running and building](running.md)) |
+| `schemastore` | `false` | SchemaStore.nvim: JSON schemas for jsonls when the `web` pack is on |
 | `flash` | `false` | flash.nvim, when the editing extra is on (`s` / `S`; see [Extras](extras.md)) |
 | `treesitter_textobjects` | `false` | nvim-treesitter-textobjects, when the editing extra is on |
 | `grug_far` | `false` | grug-far.nvim, when the editing extra is on (`<leader>fr`) |

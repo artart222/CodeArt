@@ -108,6 +108,7 @@ M.disable_plugins = {
   -- neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
   -- lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
   -- overseer = false, -- run and build project tasks (<leader>R, :CodeArtRun, :CodeArtBuild)
+  -- schemastore = false, -- SchemaStore.nvim JSON schemas for jsonls (web pack)
   -- Plugins of the opt-in extras (config.extras below); true drops one:
   -- flash = false, -- editing extra: s / S jumps
   -- treesitter_textobjects = false, -- editing extra: af/if, ac/ic, aa/ia, ]f/[f, ]c/[c

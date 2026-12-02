@@ -47,6 +47,9 @@ return {
     jsonls = {
       -- After start, so SchemaStore.nvim loads only when jsonls runs.
       on_init = function(client)
+        if require("codeart.settings").disable_plugins.schemastore then
+          return
+        end
         local ok, schemastore = pcall(require, "schemastore")
         if not ok then
           return
@@ -64,7 +67,7 @@ return {
       end,
     },
   },
-  plugins = { { "b0o/SchemaStore.nvim", lazy = true } },
+  plugins = { { "b0o/SchemaStore.nvim", lazy = true, disable_plugin = "schemastore" } },
   formatters_by_ft = formatters_by_ft,
   linters_by_ft = {}, -- the ESLint language server lints projects with an ESLint config
   treesitter = { "javascript", "typescript", "tsx", "jsdoc", "html", "css", "scss", "json" },

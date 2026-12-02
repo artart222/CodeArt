@@ -44,7 +44,7 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main`) | Syntax highlighting and indent | `treesitter` |
 | [nvim-lsp-file-operations](https://github.com/antosha417/nvim-lsp-file-operations) | Renaming a file in neo-tree updates imports through the LSP | `lsp_file_operations` |
 | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | Starts rust-analyzer, `:RustLsp` (only with the `rust` pack) | the `rust` pack |
-| [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) | JSON schemas for jsonls (`package.json`, `tsconfig.json`, ...); loads when jsonls starts (only with the `web` pack) | the `web` pack |
+| [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) | JSON schemas for jsonls (`package.json`, `tsconfig.json`, ...); loads when jsonls starts (only with the `web` pack) | `schemastore` (with the `web` pack) |
 
 ## Editing
 

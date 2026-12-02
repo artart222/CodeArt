@@ -59,7 +59,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 
 These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart), `elixir` (neotest-elixir). See [Testing](testing.md#per-language).
 
-In the `web` pack, jsonls validates and completes JSON files against the [SchemaStore](https://www.schemastore.org/) catalog (`package.json`, `tsconfig.json`, `.eslintrc.json`, ...) through [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim); jsonls downloads a schema the first time a file needs it. Your own `json.schemas` in `config.lsp.jsonls` replace the catalog.
+In the `web` pack, jsonls validates and completes JSON files against the [SchemaStore](https://www.schemastore.org/) catalog (`package.json`, `tsconfig.json`, `.eslintrc.json`, ...) through [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim); jsonls downloads a schema the first time a file needs it. Your own `json.schemas` in `config.lsp.jsonls` replace the catalog. `disable_plugins.schemastore = true` turns SchemaStore off.
 
 Every pack also installs the treesitter parsers for its languages (for example `python` and `toml` for the Python pack). Neovim already ships the `lua`, `markdown`, `vim`, `vimdoc`, `query` and `c` parsers, so those are never downloaded.
 

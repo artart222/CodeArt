@@ -90,6 +90,7 @@ M.disable_plugins = {
   resize = false, -- edge-aware split resizing
   neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
   overseer = false, -- run and build project tasks (<leader>R, :CodeArtRun, :CodeArtBuild)
+  schemastore = false, -- SchemaStore.nvim JSON schemas for jsonls (web pack)
   -- Plugins of the opt-in extras (config.extras). They load only when their
   -- extra is on; true drops one plugin from an extra that is on.
   flash = false, -- editing extra: s / S jumps

@@ -581,20 +581,27 @@ end
 ---`enabled = false` when the pack is not active, or for test_plugins when
 ---neotest is disabled) so lazy-lock.json keeps their entries whatever packs
 ---you use. User packs add their specs only while active.
+---A pack spec may set `disable_plugin = "<flag>"`; that flag under
+---`disable_plugins` turns the plugin off. The field is stripped before
+---lazy.nvim sees the spec.
 ---@param neotest_on boolean
 ---@return table[]
 function M.plugin_specs(neotest_on)
+  local disable = require("codeart.settings").disable_plugins
   local specs, seen = {}, {}
   local function add(list, on)
     for _, spec in ipairs(list or {}) do
       local name = spec[1]
+      local flag = spec.disable_plugin
+      local want = on and spec.enabled ~= false and not (flag and disable[flag])
       local s = seen[name]
       if s then
         -- The same plugin in two packs: on when either wants it.
-        s.enabled = s.enabled or (on and spec.enabled ~= false)
+        s.enabled = s.enabled or want
       else
         s = vim.deepcopy(spec)
-        s.enabled = on and spec.enabled ~= false
+        s.enabled = want
+        s.disable_plugin = nil
         seen[name] = s
         specs[#specs + 1] = s
       end

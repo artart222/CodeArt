@@ -561,6 +561,15 @@ local function check_languages()
   if #m.install == 0 and #m.parsers == 0 and #m.skipped == 0 then
     health.ok("Every pack tool and parser is installed")
   end
+  if vim.tbl_contains(languages.names, "web") then
+    if require("codeart.settings").disable_plugins.schemastore then
+      health.info("SchemaStore.nvim is disabled (disable_plugins.schemastore = true)")
+    elseif not require("codeart.utils").is_plugin_installed("SchemaStore.nvim") then
+      health.warn("SchemaStore.nvim is not installed", { "Run :Lazy install" })
+    else
+      health.ok("SchemaStore.nvim provides JSON schemas for jsonls")
+    end
+  end
 end
 
 -- Test runner programs per pack (any one is enough); the adapter runs them.

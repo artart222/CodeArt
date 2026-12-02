@@ -44,7 +44,7 @@
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main`) | رنگ‌آمیزی نحوی و تورفتگی | `treesitter` |
 | [nvim-lsp-file-operations](https://github.com/antosha417/nvim-lsp-file-operations) | تغییر نام فایل در neo-tree، importها را از طریق LSP به‌روز می‌کند | `lsp_file_operations` |
 | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | اجرای rust-analyzer، `:RustLsp` (فقط با بستهٔ `rust`) | بستهٔ `rust` |
-| [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) | schemaهای JSON برای jsonls (`package.json`، `tsconfig.json` و ...)؛ وقتی jsonls شروع می‌شود بارگذاری می‌شود (فقط با بستهٔ `web`) | بستهٔ `web` |
+| [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) | schemaهای JSON برای jsonls (`package.json`، `tsconfig.json` و ...)؛ وقتی jsonls شروع می‌شود بارگذاری می‌شود (فقط با بستهٔ `web`) | `schemastore` (با بستهٔ `web`) |
 
 ## ویرایش {#editing}
 

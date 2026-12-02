@@ -2092,6 +2092,8 @@ R.seen = seen
 end)
 
 test("web: jsonls gets SchemaStore schemas, and the user's own settings win", function()
+  local prev_settings = package.loaded["codeart.settings"]
+  package.loaded["codeart.settings"] = { disable_plugins = { schemastore = false } }
   package.loaded.schemastore = {
     json = {
       schemas = function()
@@ -2117,7 +2119,46 @@ test("web: jsonls gets SchemaStore schemas, and the user's own settings win", fu
   local mine = client({ json = { schemas = { { name = "mine" } } } })
   on_init(mine)
   eq(mine.settings.json.schemas, { { name = "mine" } }, "user schemas win")
+  package.loaded["codeart.settings"] = { disable_plugins = { schemastore = true } }
+  local skipped = client({ json = { format = { enable = false } } })
+  on_init(skipped)
+  eq(skipped.settings.json.schemas, nil, "disabled: no SchemaStore schemas")
+  eq(skipped.sent[1], nil, "disabled: no notify")
+  package.loaded["codeart.settings"] = prev_settings
   package.loaded.schemastore = nil
+end)
+
+test("web: disable_plugins.schemastore turns SchemaStore off", function()
+  eq(dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua")).disable_plugins.schemastore, false, "default")
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "web" } }\n')
+  local r = boot(
+    box,
+    [[
+local p = require("lazy.core.config").plugins["SchemaStore.nvim"]
+R.enabled = p ~= nil and p.enabled ~= false
+]]
+  )
+  eq(r.enabled, true, "enabled with the web pack")
+  eq(r.issues, {}, "issues")
+  write(box.user_file, 'return { languages = { "web" }, disable_plugins = { schemastore = true } }\n')
+  local r2 = boot(
+    box,
+    [[
+local p = require("lazy.core.config").plugins["SchemaStore.nvim"]
+R.enabled = p ~= nil and p.enabled ~= false
+R.health = (function()
+  vim.cmd("checkhealth codeart")
+  return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+end)()
+]]
+  )
+  eq(r2.enabled, false, "plugin disabled")
+  check(
+    r2.health:find("disable_plugins.schemastore = true", 1, true),
+    "health does not report the flag\n" .. tostring(r2.health)
+  )
+  eq(r2.issues, {}, "issues with the flag set")
 end)
 
 test("rust: rustaceanvim owns rust-analyzer; mason-lspconfig and CodeArt leave it alone", function()
