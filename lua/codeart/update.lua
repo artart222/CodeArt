@@ -21,10 +21,23 @@
 --
 -- Network problems, local commits or a missing upstream are detected before
 -- anything is touched.
+--
+-- Every update that moves the config saves a snapshot of where it was (the
+-- last three are kept). :CodeArtUpdate rollback lists them and, after you
+-- confirm, resets the config to that commit and its lazy-lock.json and syncs
+-- the plugins again. It refuses on a dirty tree or with local commits.
 
 local M = {}
 
+local read_lock -- defined with the rollback snapshots below
+
 M.backup_dir = vim.fs.joinpath(vim.fn.stdpath("state"), "codeart", "backups")
+
+-- Snapshots for :CodeArtUpdate rollback: one JSON file per successful update
+-- (the commit before it, its lazy-lock.json, the CodeArt version and the
+-- time). Outside the config folder, so they never make the git tree dirty.
+M.snapshot_dir = vim.fs.joinpath(vim.fn.stdpath("state"), "codeart", "update-snapshots")
+M.max_snapshots = 3
 
 -- Most commits listed in the summary.
 M.max_commits = 20
@@ -314,6 +327,250 @@ M.step_order = {
 }
 
 ------------------------------------------------------------------------------
+-- Rollback snapshots
+------------------------------------------------------------------------------
+
+---lazy-lock.json in the working tree (what is installed), or nil.
+read_lock = function(root)
+  local fd = io.open(vim.fs.joinpath(root, "lazy-lock.json"), "rb")
+  if not fd then
+    return nil
+  end
+  local s = fd:read("*a")
+  fd:close()
+  return s
+end
+
+---Snapshots, newest first. Each: { file, commit, version?, time, lock? }.
+---@param dir? string
+function M.snapshots(dir)
+  dir = dir or M.snapshot_dir
+  local list = {}
+  for name, kind in vim.fs.dir(dir) do
+    if kind == "file" and name:match("%.json$") then
+      local path = vim.fs.joinpath(dir, name)
+      local ok, data = pcall(function()
+        return vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
+      end)
+      if ok and type(data) == "table" and type(data.commit) == "string" and type(data.time) == "number" then
+        data.file = path
+        list[#list + 1] = data
+      end
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.time ~= b.time then
+      return a.time > b.time
+    end
+    return a.file > b.file
+  end)
+  return list
+end
+
+---Save a snapshot and keep only the newest M.max_snapshots.
+---@param snap { dir?: string, commit: string, version?: string, lock?: string, time?: integer }
+---@return boolean ok, string? err
+function M.save_snapshot(snap)
+  local dir = snap.dir or M.snapshot_dir
+  vim.fn.mkdir(dir, "p")
+  local time = snap.time or os.time()
+  local data = { commit = snap.commit, version = snap.version, time = time, lock = snap.lock }
+  local path = vim.fs.joinpath(dir, string.format("%s-%s.json", os.date("%Y%m%d-%H%M%S", time), snap.commit:sub(1, 12)))
+  local ok, err = pcall(vim.fn.writefile, { vim.json.encode(data) }, path)
+  if not ok then
+    return false, tostring(err)
+  end
+  for i, old in ipairs(M.snapshots(dir)) do
+    if i > M.max_snapshots then
+      os.remove(old.file)
+    end
+  end
+  return true
+end
+
+---One line about a snapshot, for the picker and health.
+function M.describe_snapshot(snap)
+  return string.format(
+    "%s (%s), saved %s",
+    snap.version and ("CodeArt " .. snap.version) or "CodeArt",
+    snap.commit:sub(1, 7),
+    os.date("%Y-%m-%d %H:%M", snap.time)
+  )
+end
+
+---@class CodeArtRollbackOpts
+---@field root? string
+---@field snapshot_dir? string
+---@field index? integer restore this snapshot (1 = newest) without asking which
+---@field confirm? boolean|fun(prompt: string, cb: fun(yes: boolean)) true skips the question (tests)
+---@field sync? boolean run the plugin, Mason and treesitter steps (default true)
+---@field steps? table<string, fun(): { ok: boolean, lines: string[] }>
+---@field notify? fun(msg: string, level?: integer)
+---@field on_done? fun(result: table)
+
+---Refuse a rollback when it could lose work. Returns an error message or nil.
+local function rollback_blocker(root, snap)
+  if vim.fn.executable("git") ~= 1 then
+    return "git was not found on PATH."
+  end
+  if out(git(root, { "rev-parse", "--is-inside-work-tree" })) ~= "true" then
+    return short(root) .. " is not a git clone."
+  end
+  local git_dir = out(git(root, { "rev-parse", "--absolute-git-dir" }))
+  for _, f in ipairs({ "MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD" }) do
+    if vim.uv.fs_stat(vim.fs.joinpath(git_dir, f)) then
+      return "a git merge, rebase or cherry-pick is in progress in " .. short(root) .. ". Finish or abort it first."
+    end
+  end
+  if git(root, { "symbolic-ref", "-q", "HEAD" }).code ~= 0 then
+    return "HEAD is detached. Check out your branch first (git -C " .. short(root) .. " switch main)."
+  end
+  local changed = M.changed_files(root)
+  if #changed > 0 then
+    return "you have local changes to tracked files ("
+      .. table.concat(changed, ", ")
+      .. "). A rollback resets the config, so it would lose them. Commit them, or drop them with git -C "
+      .. short(root)
+      .. " checkout -- <file>, then try again."
+  end
+  if git(root, { "cat-file", "-e", snap.commit .. "^{commit}" }).code ~= 0 then
+    return "commit " .. snap.commit:sub(1, 12) .. " from the snapshot is not in this clone any more."
+  end
+  -- Never drop local commits: HEAD must not be ahead of the upstream branch.
+  if git(root, { "rev-parse", "--verify", "-q", "@{u}" }).code == 0 then
+    local ahead = tonumber(out(git(root, { "rev-list", "--count", "@{u}..HEAD" }))) or 0
+    if ahead > 0 then
+      return string.format(
+        "your branch has %d local commit%s that a rollback would drop. Push or move them to another branch first.",
+        ahead,
+        ahead == 1 and "" or "s"
+      )
+    end
+  end
+  return nil
+end
+
+---Reset the config to `snap`. Returns the result table.
+function M._restore(root, snap, opts)
+  local say = opts.notify or notify
+  local reason = rollback_blocker(root, snap)
+  if reason then
+    say("Rollback refused: " .. reason, vim.log.levels.ERROR)
+    return { status = "refused", reason = reason }
+  end
+  local from = out(git(root, { "rev-parse", "HEAD" }))
+  local from_version = M.version_at(root, from)
+  local reset = git(root, { "reset", "--hard", "--quiet", snap.commit })
+  if reset.code ~= 0 then
+    say("Rollback failed: git reset failed.\n\n" .. vim.trim(reset.stderr), vim.log.levels.ERROR)
+    return { status = "error", reason = "git reset failed" }
+  end
+  -- The plugin versions that were installed before that update.
+  if snap.lock and snap.lock ~= read_lock(root) then
+    local fd = io.open(vim.fs.joinpath(root, "lazy-lock.json"), "wb")
+    if fd then
+      fd:write(snap.lock)
+      fd:close()
+    end
+  end
+  local lines = {
+    string.format(
+      "CodeArt rolled back: %s -> %s",
+      from_version and string.format("%s (%s)", from_version, from:sub(1, 7)) or from:sub(1, 7),
+      describe(root, snap.commit)
+    ),
+  }
+  local level = vim.log.levels.INFO
+  local result = { status = "rolled_back", old_head = from, new_head = snap.commit, steps_run = {} }
+  if opts.sync ~= false then
+    local steps = vim.tbl_extend("force", M.steps, opts.steps or {})
+    for _, step in ipairs(M.step_order) do
+      local name, label = step[1], step[2]
+      progress(label)
+      local ok, res = pcall(steps[name])
+      result.steps_run[#result.steps_run + 1] = name
+      if not ok or type(res) ~= "table" then
+        res = { ok = false, lines = { name .. ": failed: " .. tostring(res) } }
+      end
+      if not res.ok then
+        level = math.max(level, vim.log.levels.WARN)
+      end
+      vim.list_extend(lines, res.lines or {})
+    end
+  end
+  lines[#lines + 1] = "Restart Neovim to load it. :CodeArtUpdate brings you back to the latest version."
+  result.summary = table.concat(lines, "\n")
+  say(result.summary, level)
+  return result
+end
+
+---:CodeArtUpdate rollback: pick a snapshot (newest first), confirm, restore.
+---@param opts? CodeArtRollbackOpts
+function M.rollback(opts)
+  opts = opts or {}
+  local root = opts.root or vim.fn.stdpath("config")
+  local say = opts.notify or notify
+  local done = opts.on_done or function() end
+  local snaps = M.snapshots(opts.snapshot_dir)
+  if #snaps == 0 then
+    say(
+      "Nothing to roll back to yet. CodeArt saves a snapshot each time :CodeArtUpdate updates the config.",
+      vim.log.levels.WARN
+    )
+    return done({ status = "no_snapshot" })
+  end
+  -- Check before asking, so the questions are not wasted.
+  local reason = rollback_blocker(root, snaps[1])
+  if reason then
+    say("Rollback refused: " .. reason, vim.log.levels.ERROR)
+    return done({ status = "refused", reason = reason })
+  end
+
+  local function confirm(snap)
+    local prompt = "Reset "
+      .. short(root)
+      .. " to "
+      .. M.describe_snapshot(snap)
+      .. "? Your settings and other git-ignored files are not touched."
+    local function go(yes)
+      if yes then
+        return done(M._restore(root, snap, opts))
+      end
+      say("Rollback cancelled. Nothing was changed.")
+      done({ status = "cancelled" })
+    end
+    if opts.confirm == true then
+      return go(true)
+    elseif type(opts.confirm) == "function" then
+      return opts.confirm(prompt, go)
+    end
+    vim.ui.select({ "Yes, roll back", "No" }, { prompt = prompt }, function(_, idx)
+      go(idx == 1)
+    end)
+  end
+
+  if opts.index then
+    local snap = snaps[opts.index]
+    if not snap then
+      say("No snapshot number " .. opts.index .. ".", vim.log.levels.ERROR)
+      return done({ status = "error", reason = "no such snapshot" })
+    end
+    return confirm(snap)
+  end
+  vim.ui.select(snaps, {
+    prompt = "Roll CodeArt back to (newest first):",
+    format_item = M.describe_snapshot,
+  }, function(snap)
+    if snap then
+      confirm(snap)
+    else
+      say("Rollback cancelled. Nothing was changed.")
+      done({ status = "cancelled" })
+    end
+  end)
+end
+
+------------------------------------------------------------------------------
 -- :CodeArtUpdate
 ------------------------------------------------------------------------------
 
@@ -340,6 +597,7 @@ M.step_order = {
 ---@field sync? boolean run the plugin, Mason and treesitter steps (default true)
 ---@field steps? table<string, fun(): { ok: boolean, lines: string[] }> replace steps (tests)
 ---@field backup_dir? string
+---@field snapshot_dir? string where rollback snapshots go (default M.snapshot_dir)
 ---@field notify? fun(msg: string, level?: integer)
 
 ---@param opts? CodeArtUpdateOpts
@@ -491,9 +749,19 @@ function M.run(opts)
     return result
   else
     progress("fast-forwarding to " .. describe(root, new_rev))
+    local lock_before = read_lock(root)
     local r = M._fast_forward(root, old_head, backup_dir, #changed > 0, say, fail)
     if r.status == "error" then
       return r
+    end
+    local snap_ok, snap_err = M.save_snapshot({
+      dir = opts.snapshot_dir,
+      commit = old_head,
+      version = old_version,
+      lock = lock_before,
+    })
+    if not snap_ok then
+      git_lines[#git_lines + 1] = "Could not save a rollback snapshot: " .. tostring(snap_err)
     end
     result.status, result.patch, result.stash, result.restored = r.status, r.patch, r.stash, r.restored
     result.new_head = out(git(root, { "rev-parse", "HEAD" }))
@@ -673,7 +941,7 @@ function M._fast_forward(root, old_head, backup_dir, dirty, say, fail)
   return result
 end
 
----:CodeArtUpdate [check|stash]
+---:CodeArtUpdate [check|stash|rollback]
 ---@param arg? string
 function M.command(arg)
   arg = vim.trim(arg or "")
@@ -683,9 +951,13 @@ function M.command(arg)
     return M.run({ check = true })
   elseif arg == "stash" then
     return M.run({ stash = true })
+  elseif arg == "rollback" then
+    return M.rollback()
   end
   notify(
-    "Unknown argument: " .. arg .. ". Use :CodeArtUpdate, :CodeArtUpdate check or :CodeArtUpdate stash.",
+    "Unknown argument: "
+      .. arg
+      .. ". Use :CodeArtUpdate, :CodeArtUpdate check, :CodeArtUpdate stash or :CodeArtUpdate rollback.",
     vim.log.levels.ERROR
   )
 end

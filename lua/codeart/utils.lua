@@ -200,7 +200,7 @@ function M.highlight(highlight_group, colors, opts)
   vim.api.nvim_set_hl(0, highlight_group, options)
 end
 
----:CodeArtUpdate [check|stash] (lua/codeart/update.lua): git fast-forward,
+---:CodeArtUpdate [check|stash|rollback] (lua/codeart/update.lua): git fast-forward,
 ---then plugins, Mason tools and treesitter parsers, then a summary.
 ---@param arg? string
 function M.update(arg)

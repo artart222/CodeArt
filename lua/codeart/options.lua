@@ -195,9 +195,9 @@ vim.api.nvim_create_user_command("CodeArtUpdate", function(args)
 end, {
   nargs = "?",
   complete = function()
-    return { "check", "stash" }
+    return { "check", "stash", "rollback" }
   end,
-  desc = "Update CodeArt, plugins, Mason tools and parsers (check: only report; stash: keep local changes)",
+  desc = "Update CodeArt, plugins, Mason tools and parsers (check: only report; stash: keep local changes; rollback: back to an earlier version)",
 })
 
 -- :CodeArtSetup asks a few questions and writes codeart_settings.lua. It
