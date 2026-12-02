@@ -536,6 +536,19 @@ local plugins = {
     enabled = not disable_plugins.neotest,
   },
 
+  -- Sessions, saved when you quit and loaded only by hand (config.sessions).
+  {
+    "stevearc/resession.nvim",
+    keys = require("codeart.sessions").keys(),
+    init = function()
+      require("codeart.sessions").setup()
+    end,
+    config = function()
+      require("codeart.plugins.resession")
+    end,
+    enabled = require("codeart.sessions").enabled(),
+  },
+
   {
     "dstein64/nvim-scrollview",
     event = { "BufAdd", "BufRead", "BufNewFile" },

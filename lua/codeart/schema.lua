@@ -44,6 +44,7 @@ M.config = {
   nvim_web_devicons = "free",
   onedark = "free",
   outline = "free",
+  resession = "free",
   rustaceanvim = "free",
   scrollview = "free",
   snacks = "free",
@@ -68,6 +69,7 @@ M.config = {
   cursorline_hide = "value",
   signature_hint = "own",
   resize = "own",
+  sessions = "own",
   language_packs = "own",
 }
 

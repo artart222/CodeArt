@@ -150,6 +150,15 @@ M.config = {
     hl = "LspSignatureActiveParameter",
   },
 
+  -- Sessions (resession.nvim), off by default. With enabled = true the open
+  -- files, windows and tabs are saved for the working directory when you
+  -- quit, and :CodeArtSession load (<leader>sl) brings them back. A session
+  -- is never loaded on its own: `nvim` still opens the dashboard.
+  -- resession.nvim options go in config.resession.
+  sessions = {
+    enabled = false,
+  },
+
   -- Edge-aware split resize. keys: "ctrl_arrows" (default) or "shift_hjkl".
   resize = {
     keys = "ctrl_arrows",

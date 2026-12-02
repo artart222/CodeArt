@@ -184,6 +184,13 @@ M.config = {
   --   hl = "LspSignatureActiveParameter",
   -- },
 
+  -- Sessions (resession.nvim). With enabled = true the open files, windows
+  -- and tabs are saved per working directory when you quit; load them with
+  -- :CodeArtSession load or <leader>sl (never on their own).
+  -- sessions = {
+  --   enabled = false,
+  -- },
+
   -- Edge-aware split resize. Default keys are <C-Left/Right/Up/Down>.
   -- On macOS, Ctrl+Left/Right switch Spaces by default; use "shift_hjkl"
   -- to restore the old Shift+h/j/k/l maps (this remaps H/J/K/L).

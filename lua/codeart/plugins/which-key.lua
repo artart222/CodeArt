@@ -330,6 +330,11 @@ if has_dap or has_dapui then
   which_key.add(debug_maps)
 end
 
+-- Sessions (config.sessions.enabled); the maps are resession's lazy keys.
+if require("codeart.sessions").enabled() and is_plugin_installed("resession.nvim") then
+  which_key.add({ { "<leader>s", group = "Session" } })
+end
+
 -- Tests (neotest). The maps themselves are the neotest spec's lazy.nvim keys
 -- (lua/codeart/testing.lua), so pressing one loads neotest.
 if is_plugin_installed("neotest") and not disable_plugins.neotest then
