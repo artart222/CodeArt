@@ -1,11 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [Unreleased] - Planned as 2.9.0
+
+### Highlights
+
+- **12 new language packs** (25 in all): SQL, PHP, Ruby, Kotlin, Terraform, Zig, PowerShell, Vue, Dart, LaTeX and Typst, Nix and Elixir, each checked on a sample project in CI.
+- **An opt-in AI extra** (`config.extras.ai`): CodeCompanion chat on `<leader>aa` and inline edits on `<leader>ai`, with any LLM, including a local model through Ollama.
+- **Projects and the IDE loop:** `:CodeArtProjects` (`<leader>fp`) switches projects, debugging builds first through overseer, and JSON files validate against SchemaStore.
+- **Remote editing with no plugin:** a CodeArt server behind SSH with Neovim 0.12's `--remote-ui`, `:connect` and `:detach`, tested in CI, plus a dev container example.
+- **The docs move to Zensical**, the Windows installer prefers winget, releases publish themselves from a tag, and a stability policy announces what 3.0 removes.
 
 ### Changed
 
 - **The docs site is built with [Zensical](https://zensical.org/)** instead of MkDocs and Material for MkDocs, which reaches end of life on 5 May 2027. Zensical reads the same `mkdocs.yml` and `mkdocs-fa.yml`, and the `classic` theme variant keeps the look. The English and Persian sites, the GitHub Pages deploy and the wiki sync work as before; `docs/requirements.txt` pins `zensical`, and Dependabot bumps it. To preview: `zensical serve` (see [Contributing](docs/contributing.md#editing-these-docs)).
 - **The docs home is a landing page** in English and Persian: what CodeArt is, install commands in Linux/macOS and Windows tabs, what you get, screenshots and how it compares.
+
+- **The Windows installer prefers winget** and falls back to Chocolatey (installing it only when needed) for anything winget cannot install. `-PackageManager auto|winget|choco` (or `CODEART_PACKAGE_MANAGER`) picks the path and `-DryRun` shows the plan; the script now exits with an error and lists what it could not install. The Install workflow tests both the default and the Chocolatey-only path.
 
 ### Added
 
@@ -15,6 +25,32 @@
 - **12 new language packs** (25 in all): `sql`, `php`, `ruby`, `kotlin`, `terraform`, `zig`, `powershell`, `vue`, `dart`, `tex` (LaTeX and Typst), `nix` and `elixir`, each with its servers, formatter, parsers, run templates, debugger where there is one, install hints and English and Persian docs. Test adapters for PHPUnit, RSpec, Dart/Flutter and ExUnit. Aliases such as `postgres`, `rails`, `tf`, `opentofu`, `pwsh`, `flutter`, `latex`, `typst` and `phoenix` work in `languages`. See [Language packs](docs/language-packs.md).
 - **Packs can name the programs they need** (`needs`, for example `{ "terraform", "tofu" }`): `:checkhealth codeart` reports them with an install hint for your OS.
 - **Per-pack CI:** the Language packs workflow installs each pack on a clean config and checks it on a small project (`scripts/ci/pack_check.lua`): servers attach, formatting gives the expected output, run templates are offered and run, and the debug adapter is registered. Pull requests run the packs they change; every pack runs weekly.
+- **JSON schemas:** the `web` pack's JSON language server validates and completes `package.json`, `tsconfig.json`, GitHub workflows and about 1,600 other files from [SchemaStore](https://www.schemastore.org/) (SchemaStore.nvim, loaded when jsonls starts). Your own `config.lsp` jsonls schemas win.
+- **`:CodeArtProjects` and `<leader>fp`:** a picker of recent projects (git roots of recent files and folders with a saved session) in your configured picker; picking one changes to it and loads its session, or opens the file picker there. No new plugin.
+- **AI extra** (`config.extras.ai = true`, off by default): [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim) with chat on `<leader>aa` (adds the selection in visual mode) and inline edits on `<leader>ai`; options in `config.codecompanion`. `:checkhealth codeart` warns when no adapter is set. The setup wizard offers it. New AI page with a local-model (Ollama) recipe and `user/` recipes for copilot.lua and claudecode.nvim.
+- **Build before debug:** `preLaunchTask` and `postDebugTask` in `launch.json` or your own DAP configurations run as overseer tasks; `${defaultBuildTask}` is the project's build task.
+- **3.0 notices:** `:checkhealth codeart` has a "Removed in CodeArt 3.0" section, and if your setup uses something 3.0 removes you get one notice after updating (see Deprecated).
+- **CI:** the settings tests also run on macOS and Windows; a remote job runs the SSH and `:connect` recipe against a throwaway sshd (`scripts/ci/remote_check.sh`); and first-use budgets time the first `:CodeArtRun`, `:CodeArtLanguages`, `:CodeArtProjects` and `:checkhealth codeart` in a fresh Neovim (`scripts/ci/first_use_budget.lua`).
+
+### Fixed
+
+- **Run templates on Windows PowerShell 5.1**, which has no `&&`: chained commands (build and run for C, C++ and Rust files, `kotlinc`, the first CMake build) now use `;` and `if ($?)` there and the call operator for quoted program paths.
+
+### Deprecated
+
+These keep working in 2.x and are removed in 3.0, which will be tagged no sooner than six weeks after 2.9.0 (see the new [Stability policy](docs/stability.md)):
+
+- `lua/user_settings.lua`, the 2.1 settings file.
+- `:CodeArtMigrateSettings` and the automatic move of `codeart_settings.lua` and `languages/` (2.2 – 2.7) into `user/`.
+- The settings of plugins replaced in 2.3 (`disable_plugins.nord`, `.truezen`, `.neoscroll`, `.lsp_signature`, `.vim_resize`, `.ts_context_commentstring`; `config.true_zen`, `.neoscroll`, `.lsp_signature`, `.ts_context_commentstring`, `.comment`).
+- `disable_plugins.<name> = false` to turn on an off-by-default plugin; 3.0 replaces these flags with plain on/off switches.
+
+### Documentation
+
+- New pages: **Remote and containers** (plain SSH, a CodeArt server behind SSH with `--remote-ui`, `:connect` and `:detach`, Windows limits, and a tested dev container example in `docs/examples/devcontainer/`), **AI** and **Stability policy**.
+- Installation has a **Windows and WSL** section: when to pick WSL, Windows Terminal fonts, the PowerShell pack.
+- **Persian parity:** Themes, LSP and Treesitter, Plugins and Migrating now exist in Persian, as do all the new pages.
+- The release checklist has the deprecation rule, and Migrating has a "Getting ready for 3.0" section.
 
 ## [2.8.0] - 2026-12-02
 
