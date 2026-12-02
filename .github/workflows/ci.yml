@@ -199,6 +199,11 @@ jobs:
         # Also after a failure above, so one run shows every result.
         if: ${{ !cancelled() }}
         run: |
-          nvim --headless -c "MasonInstall jdtls" -c qa
+          # Pinned in scripts/ci/mason-pins, so a new jdtls release cannot
+          # break the Java fixture on an unchanged tree.
+          jdtls=$(grep -E '^jdtls@' scripts/ci/mason-pins)
+          echo "Installing $jdtls"
+          nvim --headless -c "MasonInstall $jdtls" -c qa
+          test -x "$XDG_DATA_HOME/nvim/mason/bin/jdtls"
           CODEART_FIXTURES_STRICT=1 nvim -l scripts/ci/neotest_fixtures.lua cpp java csharp
         timeout-minutes: 30

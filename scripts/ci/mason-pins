@@ -1,0 +1,9 @@
+# Mason packages CI installs at a fixed version (one name@version per line).
+# Read by the neotest job in .github/workflows/ci.yml. Bump a pin in its own
+# commit, after the fixtures pass with the new version.
+#
+# jdtls v1.63.0 is the version the Java fixture passed with for CodeArt 2.7.0
+# (it needs Java 25). Mason's registry builds the download URL from a snapshot
+# date that changes with each jdtls release, so when the registry moves past
+# this version an old pin can stop downloading: bump it then.
+jdtls@v1.63.0
