@@ -63,6 +63,7 @@ The tables in this section are generated from CodeArt's real key maps with the d
 | `<leader>p` | **Plugins** (group) |
 | `<leader>r` | Format the buffer |
 | `<leader>t` | **Terminal** (group) |
+| `<leader>T` | **Test** (group) |
 
 <!-- /keymaps:overview -->
 
@@ -132,8 +133,11 @@ The commit, branch and status maps open the picker; the hunk maps use [gitsigns]
 | Keys | Action |
 |------|--------|
 | `<leader>la` | Code action |
+| `<leader>lc` | Run the code lens on this line |
+| `<leader>lC` | Toggle code lens |
 | `<leader>ld` | Line diagnostics |
 | `<leader>lh` | Hover documentation |
+| `<leader>lH` | Toggle inlay hints |
 | `<leader>li` | LSP info (checkhealth) |
 | `<leader>lI` | Mason |
 | `<leader>lo` | Symbol outline |
@@ -315,6 +319,38 @@ The usual IDE function keys work too:
 | `<S-F11>` | Step out |
 
 Debug adapters come from the [language packs](language-packs.md); see [Debugging](debugging.md).
+
+### Test
+
+Run tests with [neotest](https://github.com/nvim-neotest/neotest); the adapters come from the language packs. See [Testing](testing.md).
+
+<!-- keymaps:<leader>T -->
+
+| Keys | Action |
+|------|--------|
+| `<leader>Ta` | Run all tests in the project |
+| `<leader>Td` | Debug the nearest test |
+| `<leader>Tf` | Run the tests in this file |
+| `<leader>Tl` | Run the last test again |
+| `<leader>Tn` | Run the nearest test |
+| `<leader>To` | Show the test output |
+| `<leader>TO` | Toggle the test output panel |
+| `<leader>Ts` | Toggle the test summary |
+| `<leader>TS` | Stop the running tests |
+| `<leader>Tw` | Watch this file and rerun its tests |
+
+<!-- /keymaps:<leader>T -->
+
+### Session
+
+Only when sessions are on (`config.sessions = { enabled = true }`, see [Sessions](configuration.md#sessions)):
+
+| Keys | Action |
+|------|--------|
+| `<leader>sl` | Load the session for this folder |
+| `<leader>ss` | Save the session for this folder |
+| `<leader>sp` | Pick a session to load |
+| `<leader>sd` | Delete the session for this folder |
 
 ## Zen and zoom
 

@@ -42,6 +42,8 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [conform.nvim](https://github.com/stevearc/conform.nvim) | Formatting | `conform` |
 | [nvim-lint](https://github.com/mfussenegger/nvim-lint) | Linting | `lint` |
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (`main`) | Syntax highlighting and indent | `treesitter` |
+| [nvim-lsp-file-operations](https://github.com/antosha417/nvim-lsp-file-operations) | Renaming a file in neo-tree updates imports through the LSP | `lsp_file_operations` |
+| [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | Starts rust-analyzer, `:RustLsp` (only with the `rust` pack) | the `rust` pack |
 
 ## Editing
 
@@ -69,6 +71,14 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [nvim-dap](https://github.com/mfussenegger/nvim-dap) | Debug Adapter Protocol client | `nvim_dap` |
 | [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | Debugger UI | `nvim_dap_ui` |
 | [mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim) | Install debug adapters with Mason | `mason_nvim_dap` |
+
+## Testing and sessions
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [neotest](https://github.com/nvim-neotest/neotest) | Run and debug tests (`<leader>T`, see [Testing](testing.md)) | `neotest` |
+| [neotest-plenary](https://github.com/nvim-neotest/neotest-plenary), [neotest-python](https://github.com/nvim-neotest/neotest-python), [neotest-golang](https://github.com/fredrikaverpil/neotest-golang), [neotest-jest](https://github.com/nvim-neotest/neotest-jest), [neotest-vitest](https://github.com/marilari88/neotest-vitest), [neotest-ctest](https://github.com/orjangj/neotest-ctest), [neotest-java](https://github.com/rcasia/neotest-java), [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | Test adapters, installed only with their language pack | the language pack and `neotest` |
+| [resession.nvim](https://github.com/stevearc/resession.nvim) | Sessions per folder, saved on quit and loaded by hand | `config.sessions.enabled` (off by default) |
 
 ## Themes
 

@@ -1,6 +1,6 @@
 # Language packs
 
-A language pack turns on everything a language needs in one line: language servers, a formatter, a linter, treesitter parsers and a debugger. CodeArt installs the tools with [Mason](https://github.com/mason-org/mason.nvim) in the background, so you can clone, pick your languages and start coding.
+A language pack turns on everything a language needs in one line: language servers, a formatter, a linter, treesitter parsers, a debugger and a test adapter. CodeArt installs the tools with [Mason](https://github.com/mason-org/mason.nvim) in the background, so you can clone, pick your languages and start coding.
 
 ```lua
 -- codeart_settings.lua (:CodeArtConfig opens it)
@@ -26,7 +26,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `python` | basedpyright, ruff | ruff format | ruff (server) | debugpy | Python |
 | `web` | vtsls, html, cssls, jsonls, eslint | prettier ² | eslint (server) | js-debug (Node.js) | Node.js / npm |
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
-| `rust` | rust_analyzer | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
+| `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
 | `java` | jdtls | jdtls | jdtls | java-debug (through jdtls) | Java 21+, Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
@@ -40,6 +40,9 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 2. A project's own prettier in `node_modules` wins over Mason's.
 3. rustfmt comes with rustup, not Mason.
 4. Only in projects with a `.clang-format` file. Elsewhere clangd formats.
+5. [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) starts rust-analyzer (Mason's when it is installed) and adds `:RustLsp` (runnables, debuggables, testables, expand macro, explain error, ...). Its options go in `config.rustaceanvim`; settings for rust_analyzer in `config.lsp` do not apply to it (see [rustaceanvim](#rust-and-rustaceanvim)).
+
+Every pack except `bash`, `markdown`, `yaml`, `toml` and `docker` also brings a test adapter for [neotest](testing.md): neotest-plenary (Lua), neotest-python, neotest-golang, neotest-jest and neotest-vitest (web), rustaceanvim (Rust), neotest-ctest (C/C++), neotest-java and neotest-vstest (C#). See [Testing](testing.md#per-language).
 
 Every pack also installs the treesitter parsers for its languages (for example `python` and `toml` for the Python pack). Neovim already ships the `lua`, `markdown`, `vim`, `vimdoc`, `query` and `c` parsers, so those are never downloaded.
 
@@ -78,6 +81,24 @@ M.config = {
 ```
 
 The background install only runs when Neovim has a UI. Headless and scripted runs (`nvim --headless`, CI) never install anything.
+
+### Rust and rustaceanvim
+
+Since 2.7 the `rust` pack uses rustaceanvim, which starts rust-analyzer itself, so neither CodeArt nor mason-lspconfig do. rust-analyzer options move from `config.lsp` to `config.rustaceanvim`:
+
+```lua
+M.config = {
+  rustaceanvim = {
+    server = {
+      default_settings = {
+        ["rust-analyzer"] = { cargo = { allFeatures = true } },
+      },
+    },
+  },
+}
+```
+
+`config.rustaceanvim` is merged over CodeArt's options (the Mason rust-analyzer, blink.cmp capabilities, codelldb for `:RustLsp debuggables`, and neotest as the test executor). It may also be a function that returns the table.
 
 ## Your settings win
 
@@ -148,6 +169,10 @@ Every pack is checked when CodeArt starts. A pack that fails to load or has a wr
 | `linters_by_ft` | `{ filetype = { linter, ... } }` | [nvim-lint](https://github.com/mfussenegger/nvim-lint) linters; they run once they are installed |
 | `treesitter` | list of strings | Parsers to install |
 | `dap` | `function(dap)` | Sets up debug adapters and launch configurations when nvim-dap loads |
+| `test` | `function()` | Returns the [neotest](testing.md) adapter (or a list of them); called when neotest loads |
+| `test_plugins` | list of lazy.nvim specs | The adapter plugins `test` uses; installed only while the pack is on and neotest is not disabled |
+| `plugins` | list of lazy.nvim specs | Other plugins the pack needs (the `rust` pack's rustaceanvim); installed only while the pack is on |
+| `lsp_managed` | `{ server = "plugin" }` | Servers a plugin starts itself; CodeArt and mason-lspconfig leave them alone and `:CodeArtLanguages` shows who starts them |
 | `mason` | list | Mason packages: `"name"` or `{ "name", needs = "program" }` (`needs` may be a list; any one of them is enough) |
 
 `require("codeart.languages.install").bin("name")` returns the full path of a program from Mason (or PATH), and `require("codeart.languages.util").set_configs(dap, filetypes, configs)` adds launch configurations without replacing existing ones. See [Debugging](debugging.md).

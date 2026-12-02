@@ -133,6 +133,36 @@ Optional themes load via Lazy `colorscheme = "..."` triggers (e.g. `:colorscheme
 
 Bundled themes: `enfocado` (default), `tokyonight` (+ `-night`, `-storm`, `-moon`, `-day`), `nightfly`, `moonfly`, `nordic`, `onedark` and `catppuccin` (disabled by default). Since 2.3, `nordic` ([nordic.nvim](https://github.com/AlexvZyl/nordic.nvim)) replaces `nord`; `colorscheme nord` still works and loads `nordic` with a one-time notice, and `disable_plugins.nord` is read as `disable_plugins.nordic`.
 
+### Inlay hints and code lens
+
+Both are on by default and turned on for each buffer whose language server supports them. The lua, go and web packs ask lua_ls, gopls and vtsls to send hints, which those servers do not do on their own.
+
+```lua
+M.config = {
+  inlay_hints = { enabled = false }, -- <leader>lH still turns them on in a buffer
+  code_lens = { enabled = false },   -- <leader>lC still turns them on in a buffer
+}
+```
+
+### Sessions
+
+Sessions are off by default. With them on, CodeArt saves the open files, windows and tabs for the working directory when you quit (only when a file is open), using [resession.nvim](https://github.com/stevearc/resession.nvim). A session is never loaded on its own: `nvim` still opens the dashboard, and you load the session when you want it.
+
+```lua
+M.config = {
+  sessions = { enabled = true },
+}
+```
+
+| Keys | Command | What it does |
+|------|---------|--------------|
+| `<leader>sl` | `:CodeArtSession load` | Load the session for this folder |
+| `<leader>ss` | `:CodeArtSession save` | Save it now |
+| `<leader>sp` | `:CodeArtSession pick` | Pick any saved session |
+| `<leader>sd` | `:CodeArtSession delete` | Delete the session for this folder |
+
+Sessions are stored in `stdpath("data")/dirsession/`. resession.nvim options go in `config.resession`. `:CodeArtSetup` can turn sessions on (in the optional plugins question).
+
 ## Extra plugins
 
 `M.additional_plugins` accepts Lazy.nvim specs (string or table):
@@ -219,6 +249,8 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `ts_comments` | `false` | ts-comments.nvim |
 | `vim_matchup` | `false` | vim-matchup |
 | `resize` | `false` | Built-in edge-aware split resizing |
+| `neotest` | `false` | neotest and the language packs' test adapters (`<leader>T`, `:CodeArtTest`; see [Testing](testing.md)) |
+| `lsp_file_operations` | `false` | nvim-lsp-file-operations: renaming or moving a file in neo-tree updates imports through the language server |
 
 Old flag names from before 2.3 (`nord`, `truezen`, `neoscroll`, `lsp_signature`, `vim_resize`, `ts_context_commentstring`) are still read and mapped onto the new ones with a one-time notice. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md).
 
@@ -244,11 +276,14 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `mason` | mason.nvim |
 | `mason_lspconfig` | mason-lspconfig.nvim (default `automatic_enable = true`) |
 | `mason_dap_config` | mason-nvim-dap.nvim |
+| `neotest` | neotest (`adapter_options["<module>"]` for a pack's adapter, `adapters` to add your own; see [Testing](testing.md#options)) |
 | `neo_tree` | neo-tree.nvim |
 | `nvim_ts_autotag` | nvim-ts-autotag |
 | `nvim_web_devicons` | nvim-web-devicons |
 | `onedark` | onedark.nvim |
 | `outline` | outline.nvim |
+| `resession` | resession.nvim (used when [sessions](#sessions) are on) |
+| `rustaceanvim` | rustaceanvim (the `rust` pack; see [Language packs](language-packs.md#rust-and-rustaceanvim)) |
 | `scrollview` | nvim-scrollview |
 | `snacks` | snacks.nvim (`zen`, `scroll`; see below) |
 | `surround` | nvim-surround |
@@ -278,6 +313,9 @@ These keys are CodeArt's own:
 | `resize.keys` | `"ctrl_arrows"` | `"ctrl_arrows"` (`<C-Left/Right/Up/Down>`) or `"shift_hjkl"` (the pre-2.3 `H`/`J`/`K`/`L` maps) |
 | `resize.step_h` | `3` | Columns per horizontal resize |
 | `resize.step_v` | `1` | Lines per vertical resize |
+| `inlay_hints.enabled` | `true` | Show inlay hints (types, parameter names) for servers that support them. `<leader>lH` toggles them in a buffer |
+| `code_lens.enabled` | `true` | Show code lens for servers that send it. `<leader>lc` runs the one on the cursor line, `<leader>lC` toggles them in a buffer |
+| `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
 | `statusline_hide` | `dashboard`, `alpha`, `TelescopePrompt`, `TelescopeResults`, `lazy`, `lspinfo`, `mason`, `neo-tree`, `neo-tree-popup` | Filetypes whose windows hide the global statusline. Setting it replaces the whole list |
 | `cursorline_hide` | the same plus `toggleterm`, `dap-repl`, `dapui_console` | Filetypes whose windows hide the cursorline. Setting it replaces the whole list |
 | `snacks.scroll.hide_cursor` | `true` | Hide the cursor while a smooth-scroll animation runs (needs `termguicolors`) |
@@ -295,3 +333,5 @@ These keys are CodeArt's own:
 | `:CodeArtConfig` | Open `codeart_settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
 | `:CodeArtMigrateSettings` | Copy edits from the legacy `lua/user_settings.lua` into `codeart_settings.lua` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |
+| `:CodeArtTest [nearest\|file\|project\|last\|debug\|summary\|output\|panel\|watch\|stop]` | Run tests with neotest (default: the nearest test). See [Testing](testing.md) |
+| `:CodeArtSession [load\|save\|pick\|delete]` | Sessions for the current folder (default: load). Only when `config.sessions.enabled` is `true` |

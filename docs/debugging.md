@@ -12,6 +12,10 @@ CodeArt debugs with [nvim-dap](https://github.com/mfussenegger/nvim-dap) and [nv
 
 All debug keys are on the [Key maps](keymaps.md#debugging) page.
 
+To debug a single test, put the cursor in it and press `<leader>Td` (`:CodeArtTest debug`): neotest runs it under the same adapter. See [Testing](testing.md#debugging-a-test).
+
+Before 2.7 the function keys only worked after the key map plugin had loaded; now `<F5>`, `<F9>`, `<F10>`, `<F11>` and `<S-F11>` also load nvim-dap on their own.
+
 ## Per language
 
 | Pack | Adapter | Launch configurations |
@@ -20,7 +24,7 @@ All debug keys are on the [Key maps](keymaps.md#debugging) page.
 | `web` | js-debug (`pwa-node`, also answers to `node`) | Launch file (Node.js); Attach to a Node.js process |
 | `lua` | local-lua-debugger | Launch file (Lua), run with luajit (or lua) |
 | `go` | delve | Debug package; Debug file; Debug test (package) |
-| `rust` | codelldb | Launch: asks for the program (`target/debug/...`). Run `cargo build` first |
+| `rust` | codelldb | Launch: asks for the program (`target/debug/...`). Run `cargo build` first. `:RustLsp debuggables` (rustaceanvim) lists the binaries and tests to debug without asking for a path |
 | `cpp` | codelldb | Launch executable: asks for the program. Build with `-g` |
 | `java` | java-debug through jdtls | Launch main class (jdtls finds the main class and class path). Open a `.java` file first so jdtls is running |
 | `bash` | bash-debug-adapter | Launch file (set up by mason-nvim-dap) |

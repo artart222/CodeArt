@@ -40,6 +40,7 @@ PAGE_NAMES = {
     "lsp-treesitter.md": "LSP-and-Treesitter",
     "language-packs.md": "Language-packs",
     "debugging.md": "Debugging",
+    "testing.md": "Testing",
     "themes.md": "Themes",
     "plugins.md": "Plugins",
     "troubleshooting.md": "Troubleshooting-and-FAQ",
