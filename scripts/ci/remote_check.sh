@@ -22,6 +22,8 @@
 #   REMOTE_FILE  file the server opens (default: lua/codeart/options.lua of the
 #                remote config, which also starts the Lua language server
 #                when the lua pack is on)
+# Remote commands are built locally on purpose and run in the remote shell:
+# shellcheck disable=SC2029,SC2016
 set -euo pipefail
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/codeart-remote.XXXXXX")
