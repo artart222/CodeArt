@@ -70,6 +70,7 @@ M.builtin = {
   "sql",
   "terraform",
   "toml",
+  "vue",
   "web",
   "yaml",
   "zig",
@@ -124,6 +125,7 @@ M.aliases = {
   hcl = "terraform",
   pwsh = "powershell",
   ps1 = "powershell",
+  vuejs = "vue",
 }
 
 -- Fields a pack may have and their type (see the top of this file).
