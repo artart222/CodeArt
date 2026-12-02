@@ -33,6 +33,13 @@ return {
       },
     })
   end,
+  -- CTest: GoogleTest, Catch2, doctest and CppUTest tests that CMake
+  -- registers (gtest_discover_tests() and friends). Build the tests first;
+  -- the adapter does not compile. Debugging uses codelldb.
+  test_plugins = { { "orjangj/neotest-ctest" } },
+  test = function()
+    return require("codeart.languages.util").neotest_adapter("neotest-ctest", { dap_adapter = "codelldb" }, "setup")
+  end,
   mason = {
     "clangd",
     { "clang-format", needs = { "python3", "python" } },

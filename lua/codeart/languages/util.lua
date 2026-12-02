@@ -21,11 +21,15 @@ end
 ---that are plain tables (no options) are returned as they are.
 ---@param module string e.g. "neotest-python"
 ---@param opts? table the pack's defaults
-function M.neotest_adapter(module, opts)
+---@param call? "setup" the adapter is made with require(module).setup(opts)
+function M.neotest_adapter(module, opts, call)
   local adapter = require(module)
   local cfg = require("codeart.settings").config.neotest
   local user = type(cfg) == "table" and type(cfg.adapter_options) == "table" and cfg.adapter_options[module] or nil
   opts = vim.tbl_deep_extend("force", opts or {}, user or {})
+  if call == "setup" then
+    return adapter.setup(opts)
+  end
   local mt = getmetatable(adapter)
   local callable = type(adapter) == "function" or (mt and mt.__call)
   if callable and (next(opts) ~= nil or type(adapter) == "function") then
