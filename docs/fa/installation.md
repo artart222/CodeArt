@@ -12,7 +12,7 @@
 
 اسکریپت‌های نصب زیر همهٔ این‌ها را آماده می‌کنند و با هر تغییر در `main` و هر هفته آزمایش می‌شوند (بخش «سیستم‌های آزمایش‌شده» پایین‌تر).
 
-## لینوکس و macOS
+## لینوکس و macOS {#linux-and-macos}
 
 ```bash
 git clone https://github.com/artart222/CodeArt ~/.config/nvim
@@ -58,7 +58,23 @@ git clone https://github.com/artart222/CodeArt $HOME\AppData\Local\nvim
 powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\windows.ps1
 ```
 
-اسکریپت اگر [Chocolatey](https://chocolatey.org) نصب نباشد آن را نصب می‌کند و بعد Neovim، Git، Python، Node.js، MinGW (gcc)، make، 7zip، ripgrep، fd، tree-sitter CLI و فونت JetBrains Mono Nerd Font را. بعد از آن یک ترمینال تازه باز کنید تا `PATH` جدید خوانده شود.
+اسکریپت Neovim، Git، Python، Node.js، MinGW (gcc)، make، 7zip، ripgrep، fd، tree-sitter CLI و فونت JetBrains Mono Nerd Font را نصب می‌کند و هر چه از قبل نصب باشد را رد می‌کند. از [winget](https://learn.microsoft.com/windows/package-manager/winget/) استفاده می‌کند که با ویندوز 10 و 11 به نام «App Installer» می‌آید، و برای هر چیزی که winget نتواند نصب کند یا وقتی winget نباشد، سراغ [Chocolatey](https://chocolatey.org) می‌رود (و اگر لازم باشد آن را نصب می‌کند). بعد از آن یک ترمینال تازه باز کنید تا `PATH` جدید خوانده شود.
+
+برای انتخاب مدیر بسته، `-PackageManager choco` (فقط Chocolatey، مثل پیش از 2.9) یا `-PackageManager winget` (فقط winget، بدون جایگزین) را اضافه کنید؛ `-DryRun` فقط نشان می‌دهد چه چیزی نصب می‌شود و چیزی را تغییر نمی‌دهد. اگر چیزی نصب نشود، اسکریپت با خطا تمام می‌شود و نام آن را می‌گوید.
+
+از WSL استفاده می‌کنید؟ مراحل لینوکس را داخل توزیع خود دنبال کنید؛ بخش [ویندوز و WSL](#windows-and-wsl) را در پایین ببینید.
+
+## ویندوز و WSL {#windows-and-wsl}
+
+CodeArt هم مستقیم روی ویندوز (با اسکریپت نصب بالا) و هم داخل [WSL](https://learn.microsoft.com/windows/wsl/install) اجرا می‌شود. کدام را انتخاب کنید:
+
+- **WSL** وقتی بهتر است که پروژه‌های شما به ابزارهای لینوکسی وابسته‌اند (make، اسکریپت‌های شل، C/C++ با gcc، Nix، Docker). در PowerShell مدیر `wsl --install` را اجرا کنید، سیستم را دوباره راه‌اندازی کنید، Ubuntu را باز کنید و مراحل [لینوکس و macOS](#linux-and-macos) را دنبال کنید. پروژه‌ها را داخل فایل‌سیستم WSL (`~/...`) نگه دارید، نه زیر `/mnt/c` که دسترسی به فایل در آن خیلی کندتر است. [win32yank](https://github.com/equalsraf/win32yank) را در سمت ویندوز نصب کنید (`winget install equalsraf.win32yank` یا `scoop install win32yank`) تا کلیپ‌بورد Neovim به ویندوز برسد؛ اگر نباشد `:checkhealth codeart` هشدار می‌دهد.
+- **ویندوز مستقیم** برای .NET، PowerShell و ابزارهای مخصوص ویندوز بهتر است. ابزارهای همهٔ بسته‌های زبان روی ویندوز هم با Mason نصب می‌شوند، به‌جز Nix (فقط در WSL).
+
+در هر دو حالت:
+
+- **فونت:** اسکریپت نصب، فونت JetBrains Mono Nerd Font را روی ویندوز نصب می‌کند. در [Windows Terminal](https://aka.ms/terminal) به *Settings* بروید، پروفایل خود (PowerShell یا Ubuntu) را انتخاب کنید، سپس در *Appearance* گزینهٔ *Font face* را روی `JetBrainsMono Nerd Font` بگذارید. فونت تنظیم ویندوز است، پس WSL هم همان فونت را دارد و داخل WSL چیزی لازم نیست.
+- **PowerShell:** `"powershell"` را به `languages` در `user/settings.lua` اضافه کنید تا PowerShell Editor Services (تکمیل، عیب‌یابی PSScriptAnalyzer، قالب‌بندی و دیباگ) فعال شود. PowerShell 7 را ترجیح می‌دهد (`winget install Microsoft.PowerShell`) و اگر نباشد از Windows PowerShell 5.1 استفاده می‌کند. قالب‌های اجرا در هر دو کار می‌کنند: جایی که 5.1 عملگر `&&` ندارد، CodeArt دستورها را با `;` و `if ($?)` پشت هم می‌گذارد (ببینید [اجرا و ساخت پروژه](running.md)).
 
 ## سیستم‌های آزمایش‌شده
 

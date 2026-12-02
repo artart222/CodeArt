@@ -62,7 +62,23 @@ git clone https://github.com/artart222/CodeArt $HOME\AppData\Local\nvim
 powershell.exe -executionpolicy bypass -file $HOME\AppData\Local\nvim\installer\windows.ps1
 ```
 
-The script installs [Chocolatey](https://chocolatey.org) if it is missing, then Neovim, Git, Python, Node.js, MinGW (gcc), make, 7zip, ripgrep, fd, the tree-sitter CLI and JetBrains Mono Nerd Font. Open a new terminal afterwards so the updated `PATH` is used.
+The script installs Neovim, Git, Python, Node.js, MinGW (gcc), make, 7zip, ripgrep, fd, the tree-sitter CLI and JetBrains Mono Nerd Font, skipping what is already there. It uses [winget](https://learn.microsoft.com/windows/package-manager/winget/), which comes with Windows 10 and 11 as "App Installer", and falls back to [Chocolatey](https://chocolatey.org) (installing it if needed) for anything winget cannot install or when winget is missing. Open a new terminal afterwards so the updated `PATH` is used.
+
+To choose the package manager yourself, add `-PackageManager choco` (Chocolatey only, as before 2.9) or `-PackageManager winget` (winget only, no fallback); `-DryRun` prints what it would install without changing anything. The script ends with an error and lists what it could not install.
+
+Using WSL instead? Follow the Linux steps inside your distribution; see [Windows and WSL](#windows-and-wsl) below.
+
+## Windows and WSL
+
+CodeArt runs natively on Windows (the installer above) and inside [WSL](https://learn.microsoft.com/windows/wsl/install). Which one to pick:
+
+- **WSL** is the smoother choice when your projects live in Linux tooling (make, shell scripts, C/C++ with gcc, Nix, Docker). Run `wsl --install` in an administrator PowerShell, restart, open Ubuntu and follow [Linux and macOS](#linux-and-macos). Keep your projects inside the WSL file system (`~/...`), not under `/mnt/c`, where file access is much slower. Install [win32yank](https://github.com/equalsraf/win32yank) on the Windows side (`winget install equalsraf.win32yank`, or `scoop install win32yank`) so Neovim's clipboard reaches Windows; `:checkhealth codeart` warns when it is missing.
+- **Native Windows** is the better choice for .NET, PowerShell and Windows-only tools. Every language pack's tools install through Mason on Windows too, except Nix (WSL only).
+
+Either way:
+
+- **Font:** the installer installs JetBrains Mono Nerd Font on Windows. In [Windows Terminal](https://aka.ms/terminal) open *Settings*, pick your profile (PowerShell or Ubuntu), then *Appearance* and set *Font face* to `JetBrainsMono Nerd Font`. Fonts are a Windows setting, so WSL uses the same font; there is nothing to install inside WSL.
+- **PowerShell:** add `"powershell"` to `languages` in `user/settings.lua` for PowerShell Editor Services (completion, PSScriptAnalyzer diagnostics, formatting and debugging). It prefers PowerShell 7 (`winget install Microsoft.PowerShell`) and falls back to Windows PowerShell 5.1. Run templates work in both: CodeArt chains commands with `;` and `if ($?)` where 5.1 has no `&&` (see [Running](running.md)).
 
 ## Install the requirements yourself
 
@@ -74,7 +90,7 @@ If you prefer not to run the installer, install the [requirements](#requirements
 | Arch | `sudo pacman -S neovim tree-sitter-cli git gcc make ripgrep fd unzip nodejs npm python python-pip` |
 | Alpine | `apk add neovim tree-sitter-cli git gcc musl-dev make ripgrep fd unzip nodejs npm python3 py3-pip lua-language-server` |
 | macOS | `brew install neovim tree-sitter-cli git ripgrep fd node python` |
-| Windows | `choco install neovim tree-sitter git mingw make ripgrep fd nodejs python 7zip` (as administrator) |
+| Windows | `winget install Neovim.Neovim tree-sitter.tree-sitter-cli Git.Git BrechtSanders.WinLibs.POSIX.UCRT ezwinports.make BurntSushi.ripgrep.MSVC sharkdp.fd OpenJS.NodeJS.LTS Python.Python.3.13 7zip.7zip`, or `choco install neovim tree-sitter git mingw make ripgrep fd nodejs python 7zip` (as administrator) |
 | Ubuntu, Debian | `sudo apt install git gcc make ripgrep fd-find unzip nodejs npm python3 python3-venv`, plus Neovim 0.12+ and tree-sitter CLI 0.26.1+ from their release pages |
 
 ## Tested systems

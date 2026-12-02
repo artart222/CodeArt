@@ -91,23 +91,31 @@ jobs:
         run: bash src/scripts/ci/fresh_install.sh "$GITHUB_WORKSPACE/src"
 
   windows:
-    name: windows
+    name: windows (${{ matrix.package-manager }})
     if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
     runs-on: windows-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # auto: winget first, Chocolatey for what winget cannot install (the
+        # default for users); choco: the Chocolatey-only path.
+        package-manager: [auto, choco]
     env:
       CI: "true"
+      CODEART_PACKAGE_MANAGER: ${{ matrix.package-manager }}
     steps:
       - uses: actions/checkout@v7
         with:
           path: src
 
-      - name: installer/windows.ps1 (Chocolatey)
+      - name: installer/windows.ps1
         shell: pwsh
         run: |
           powershell.exe -ExecutionPolicy Bypass -File src\installer\windows.ps1
-          # Chocolatey updates the machine PATH; later steps only see it
-          # through GITHUB_PATH.
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # winget and Chocolatey update the machine and user PATH; later
+          # steps only see it through GITHUB_PATH.
           $paths = [Environment]::GetEnvironmentVariable("Path", "Machine").Split(";") +
                    [Environment]::GetEnvironmentVariable("Path", "User").Split(";")
           $paths | Where-Object { $_ } | Select-Object -Unique | Add-Content -Path $env:GITHUB_PATH
