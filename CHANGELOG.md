@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+Planned as 2.8.0.
+
+### Added
+
+- **Run and build project tasks** with [overseer.nvim](https://github.com/stevearc/overseer.nvim), loaded on the first use. Keys under `<leader>R`: rerun the last task (`Rr`), pick a task (`Rp`), build (`Rb`), the task list (`Rl`), the last task's output in the quickfix list (`Rq`) and stop (`RS`); the same actions as `:CodeArtRun [last|pick|build|list|quickfix|stop]`, plus `:CodeArtBuild`. Tasks come from Makefiles, `package.json` scripts, Cargo, Just, mise, Taskfile, `.vscode/tasks.json` and more, and CodeArt adds `go build ./...`, `go run .` and `go vet ./...` for Go modules. A folder with nothing to run says so. Options go in `config.overseer`, and `disable_plugins.overseer = true` turns it off. See [Running and building](docs/running.md).
+- **Extras:** opt-in plugin groups, all off by default (`config.extras`). `editing = true` adds [flash.nvim](https://github.com/folke/flash.nvim) on `s` / `S` only (`f`, `t` and `/` keep their Vim behavior), [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`af`/`if`, `ac`/`ic`, `aa`/`ia`, `]f`/`[f`, `]c`/`[c`) and [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) on `<leader>fr`. `git = true` adds [diffview-plus.nvim](https://github.com/dlyongemallo/diffview-plus.nvim), the maintained fork of diffview.nvim (`<leader>gD`, `<leader>gH`, `<leader>gX`). Each plugin also has a `disable_plugins` flag (`flash`, `treesitter_textobjects`, `grug_far`, `diffview`) and a `config.<name>` table. See [Extras](docs/extras.md).
+- **`:CodeArtUpdate rollback`** goes back to the version you had before an update. Each update that moves the config saves a snapshot (the commit and its `lazy-lock.json`); the last three are kept in `stdpath("state")/codeart/update-snapshots/`. Rollback asks before it changes anything, then resets the config, restores the plugin versions and syncs plugins, Mason tools and parsers. It refuses with local changes, local commits, a merge or rebase in progress or a detached HEAD. See [Updating](docs/update.md#codeartupdate-rollback).
+- **`:CodeArtSetup`** offers overseer and the editing and git extras.
+- **`:checkhealth codeart`** has "Running and building" and "Extras" sections, and the Updates section lists the newest rollback snapshot.
+- **CI:** the C/C++, Java and C# neotest step now fails the job, and the jdtls version Mason installs is pinned in `scripts/ci/mason-pins`. The settings tests cover the new options, keys, the wizard, health and rollback, and build and rerun a Makefile and an npm project (`scripts/ci/fixtures/run-make`, `run-npm`).
+
+### Documentation
+
+- New [Running and building](docs/running.md), [Extras](docs/extras.md) and [Coming from another config](docs/coming-from.md) pages (LunarVim, LazyVim, AstroNvim, NvChad and kickstart.nvim), in English and Persian. The update, configuration, key maps, plugins and setup wizard pages cover the new features.
+
 ## [2.7.0] - 2026-12-02
 
 ### BREAKING
