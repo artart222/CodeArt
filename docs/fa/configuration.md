@@ -1,6 +1,17 @@
 # پیکربندی
 
-تنظیمات شما در فایل **`codeart_settings.lua`** در ریشهٔ پیکربندی (کنار `init.lua`، مثلاً `~/.config/nvim/codeart_settings.lua`) قرار دارد. دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد. دستور **`:CodeArtSetup`** انتخاب‌های رایج (زبان‌ها، تم، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره) را برایتان می‌نویسد؛ صفحهٔ [راه‌اندازی سریع](setup.md) را ببینید.
+هر چه مال شماست در پوشهٔ **`user/`** در ریشهٔ پیکربندی (کنار `init.lua`) قرار دارد؛ `lua/` فقط کد خود CodeArt است. git این پوشه را نادیده می‌گیرد، پس `:CodeArtUpdate` هیچ‌وقت به آن دست نمی‌زند:
+
+| فایل | کارکرد |
+|------|--------|
+| `user/settings.lua` | تنظیمات شما، که روی پیش‌فرض‌ها ادغام می‌شود (همین صفحه) |
+| `user/plugins/*.lua` | مشخصه‌های lazy.nvim که افزونه اضافه می‌کنند یا افزونه‌های همراه را تغییر می‌دهند ([پایین‌تر](#user-plugins)) |
+| `user/languages/*.lua` | بسته‌های زبان خودتان، یا جایگزین یک بستهٔ همراه ([بسته‌های زبان](language-packs.md)) |
+| `user/keymaps.lua`، `user/autocmds.lua` | کلیدها و autocmdهای شما، بعد از مال CodeArt ([پایین‌تر](#user-keymaps)) |
+
+CodeArt 2.2 تا 2.7 تنظیمات را در `codeart_settings.lua` و بسته‌ها را در `languages/` کنار `init.lua` نگه می‌داشت. نسخهٔ 2.8 در اولین اجرا آن‌ها را به `user/` منتقل می‌کند، اصل فایل‌ها را در `user/backup/` نگه می‌دارد و یک بار خبر می‌دهد؛ بخش [«2.8: فایل‌های شما به `user/` می‌روند»](https://artart222.github.io/CodeArt/migration/#28-your-files-move-to-user) (انگلیسی) را ببینید.
+
+تنظیمات شما در فایل **`user/settings.lua`** است (مثلاً `~/.config/nvim/user/settings.lua`). دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد. دستور **`:CodeArtSetup`** انتخاب‌های رایج (زبان‌ها، تم، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره) را برایتان می‌نویسد؛ صفحهٔ [راه‌اندازی سریع](setup.md) را ببینید.
 
 - این فایل در اولین اجرا از روی `user_settings.example.lua` ساخته می‌شود و git آن را نادیده می‌گیرد؛ بنابراین `:CodeArtUpdate` هیچ‌وقت با آن تداخل ندارد.
 - محتوای آن روی تنظیمات پیش‌فرض (`lua/codeart/defaults.lua`) ادغام می‌شود، پس فقط مقدارهایی را بنویسید که می‌خواهید عوض شوند. فایل ناقص هم مشکلی ندارد.
@@ -186,15 +197,55 @@ end
 
 تم‌های همراه: `enfocado` (پیش‌فرض)، `tokyonight`، `nightfly`، `moonfly`، `nordic`، `onedark` و `catppuccin` (خاموش). جزئیات بیشتر در [صفحهٔ تم‌ها (انگلیسی)](https://artart222.github.io/CodeArt/themes/).
 
-## افزونه‌های اضافه
+<a id="user-plugins"></a>
 
-`M.additional_plugins` مشخصه‌های lazy.nvim را می‌پذیرد:
+## افزونه‌های شما (`user/plugins/`)
+
+هر فایل در `user/plugins/` یک مشخصهٔ lazy.nvim یا فهرستی از آن‌ها برمی‌گرداند. فایل‌ها به ترتیب نام و بعد از افزونه‌های CodeArt بارگذاری می‌شوند، پس مشخصه‌ای برای یک افزونهٔ همراه، آن را تغییر می‌دهد (lazy.nvim مشخصه‌های هم‌نام را ادغام می‌کند):
+
+```lua
+-- user/plugins/kanagawa.lua: یک افزونهٔ تازه
+return { "rebelot/kanagawa.nvim", lazy = false, priority = 1000 }
+```
+
+```lua
+-- user/plugins/overrides.lua: تغییر افزونه‌های همراه
+return {
+  { "folke/flash.nvim", enabled = false },
+  { "stevearc/conform.nvim", opts = { notify_on_error = false } },
+}
+```
+
+`opts` روی گزینه‌های CodeArt ادغام می‌شود، اما یک تابع `config` جای تابع CodeArt را می‌گیرد. برای خاموش کردن یک افزونهٔ همراه، `disable_plugins` در `user/settings.lua` هم کار می‌کند. فایلی که خطا دارد یا چیزی جز مشخصه برمی‌گرداند نادیده گرفته می‌شود و پیامی آن را نام می‌برد.
+
+`M.additional_plugins` در `user/settings.lua` هم هنوز کار می‌کند:
 
 ```lua
 M.additional_plugins = {
   { "rebelot/kanagawa.nvim", colorscheme = "kanagawa" },
 }
 ```
+
+<a id="user-keymaps"></a>
+
+## کلیدها و autocmdهای شما
+
+`user/keymaps.lua` و بعد `user/autocmds.lua` در پایان شروع اجرا می‌شوند، بعد از کلیدها، افزونه‌ها و تم CodeArt، پس کلیدی که اینجا تعریف کنید جای کلید CodeArt را می‌گیرد:
+
+```lua
+-- user/keymaps.lua
+vim.keymap.set("n", "<C-s>", "<Cmd>w<CR>", { desc = "Save" })
+```
+
+```lua
+-- user/autocmds.lua
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "markdown",
+  callback = function() vim.opt_local.spell = true end,
+})
+```
+
+خطای این فایل‌ها شروع را متوقف نمی‌کند؛ پیامی نشان داده می‌شود و `:checkhealth codeart` هم آن را گزارش می‌دهد.
 
 ## کلیدهای اضافه در which-key
 
@@ -210,14 +261,14 @@ wk_add({
 
 | دستور | کارکرد |
 |-------|--------|
-| `:CodeArtSetup` | پرسیدن زبان‌ها، تم (با پیش‌نمایش زنده)، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره، و نوشتن `codeart_settings.lua` بعد از تأیید شما (فایل قبلی به‌صورت `.bak` می‌ماند). صفحهٔ [راه‌اندازی سریع](setup.md) |
+| `:CodeArtSetup` | پرسیدن زبان‌ها، تم (با پیش‌نمایش زنده)، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره، و نوشتن `user/settings.lua` بعد از تأیید شما (فایل قبلی به‌صورت `.bak` می‌ماند). صفحهٔ [راه‌اندازی سریع](setup.md) |
 | `:CodeArtUpdate` | `git fetch` و fast-forward پوشهٔ پیکربندی، سپس نصب نسخه‌های `lazy-lock.json`، به‌روزرسانی ابزارهای Mason و `:TSUpdate`، و نمایش خلاصه. اگر فایل‌های ردیابی‌شده تغییر محلی داشته باشند متوقف می‌شود. صفحهٔ [به‌روزرسانی](update.md) |
 | `:CodeArtUpdate check` | نمایش آنچه به‌روزرسانی می‌آورد (نسخه، commitها، خطوط BREAKING) بدون هیچ تغییری |
 | `:CodeArtUpdate stash` | به‌روزرسانی با وجود تغییرات محلی: تغییرات ذخیره و بعد برگردانده می‌شوند |
 | `:CodeArtUpdate rollback` | برگشت به نسخه‌ای که پیش از یکی از سه به‌روزرسانی آخر داشتید (با تأیید شما) |
 | `:checkhealth codeart` | بررسی نسخهٔ Neovim، فایل تنظیمات (کلیدهای ناشناخته و نوع اشتباه مقدارها)، runtimeهای لازم برای بسته‌های زبان، ابزارهای خارجی، clipboard و Nerd Font، با دستور نصب مخصوص سیستم شما. صفحهٔ [عیب‌یابی](troubleshooting.md) |
-| `:CodeArtConfig` | باز کردن `codeart_settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
-| `:CodeArtMigrateSettings` | کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `codeart_settings.lua` |
+| `:CodeArtConfig` | باز کردن `user/settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
+| `:CodeArtMigrateSettings` | انتقال `codeart_settings.lua` و `languages/` نسخهٔ 2.7 به `user/` (که هنگام شروع هم انجام می‌شود)، یا کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `user/settings.lua` |
 | `:CodeArtTransparent` | شفاف کردن پس‌زمینه تا پس‌زمینهٔ ترمینال دیده شود |
 | `:CodeArtRun` | اجرای یک کار پروژه (`last`، `pick`، `build`، `list`، `quickfix`، `stop`؛ بدون آرگومان: آخرین کار یا انتخاب یکی). صفحهٔ [اجرا و ساخت پروژه](running.md) |
 | `:CodeArtBuild` | اجرای کار build پروژه |

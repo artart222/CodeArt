@@ -9,7 +9,7 @@
 | بخش | چه چیزی بررسی می‌شود |
 |-----|------------------------|
 | Neovim | نسخه (0.12 یا جدیدتر) و اینکه نسخهٔ توسعه (nightly) است یا نه |
-| Settings | بارگذاری `codeart_settings.lua`؛ کلیدهای ناشناخته (با پیشنهاد «منظورتان این بود؟»)؛ **نوع اشتباه مقدارها**، مثلاً `languages = "python"` به جای `{ "python" }` یا `disable_plugins.lspsaga = "yes"`؛ انتقال معوق `lua/user_settings.lua` ویرایش‌شده؛ picker فعال |
+| Settings | بارگذاری `user/settings.lua`؛ کلیدهای ناشناخته (با پیشنهاد «منظورتان این بود؟»)؛ **نوع اشتباه مقدارها**، مثلاً `languages = "python"` به جای `{ "python" }` یا `disable_plugins.lspsaga = "yes"`؛ انتقال معوق `lua/user_settings.lua` ویرایش‌شده؛ picker فعال |
 | Language packs | بسته‌های فعال، ابزارها و parserهایی که هنوز نصب نشده‌اند و ابزارهایی که به‌خاطر نبودن runtime کنار گذاشته شده‌اند |
 | Runtimes for your language packs | فقط برنامه‌هایی که بسته‌های **شما** لازم دارند: Node.js و npm، Python، Go، cargo، Java (نسخهٔ 25 یا جدیدتر برای jdtls فعلی) و dotnet |
 | External tools | git، کامپایلر C، ripgrep، fd و `tree-sitter` CLI (نسخهٔ 0.26.1 یا جدیدتر) |
@@ -19,7 +19,7 @@
 
 ## `:CodeArtUpdate` متوقف شد یا خطا داد
 
-- **«CodeArt was not updated: you changed files that the update may replace»:** فایل‌هایی را که git ردیابی می‌کند تغییر داده‌اید. هیچ چیز عوض نشده است. تنظیمات خودتان را به `codeart_settings.lua` منتقل کنید و فایل‌ها را برگردانید (`git -C ~/.config/nvim checkout -- <file>`)، یا `:CodeArtUpdate stash` را اجرا کنید تا تغییرات در طول به‌روزرسانی حفظ شوند. تغییر `lazy-lock.json` معمولاً از `:Lazy update` است و برگرداندنش بی‌خطر است. صفحهٔ [به‌روزرسانی](update.md) را ببینید.
+- **«CodeArt was not updated: you changed files that the update may replace»:** فایل‌هایی را که git ردیابی می‌کند تغییر داده‌اید. هیچ چیز عوض نشده است. تنظیمات خودتان را به `user/settings.lua` منتقل کنید و فایل‌ها را برگردانید (`git -C ~/.config/nvim checkout -- <file>`)، یا `:CodeArtUpdate stash` را اجرا کنید تا تغییرات در طول به‌روزرسانی حفظ شوند. تغییر `lazy-lock.json` معمولاً از `:Lazy update` است و برگرداندنش بی‌خطر است. صفحهٔ [به‌روزرسانی](update.md) را ببینید.
 - **دسترسی به مخزن ممکن نبود:** اتصال اینترنت را بررسی کنید و دوباره امتحان کنید. چیزی تغییر نکرده است.
 - **commit محلی:** پیکربندی شما commitهایی دارد که روی مخزن اصلی نیستند. خودتان `git -C ~/.config/nvim pull --rebase` را اجرا کنید.
 - **شاخهٔ upstream ندارد:** روی شاخهٔ دیگری هستید. `git -C ~/.config/nvim switch main` را اجرا کنید.
@@ -28,7 +28,7 @@
 
 ## خطای «module 'utils' not found» (یا `user_settings` و `plugins.…`) بعد از نسخهٔ 2.5
 
-در CodeArt 2.5 ماژول‌های Lua به `lua/codeart/` منتقل شده‌اند و `codeart_settings.lua` (یا یکی از بسته‌های زبان شما) هنوز نام قدیمی را به کار می‌برد. پیام خطا نام جدید را می‌گوید، مثلاً `require("codeart.utils")` به جای `require("utils")`:
+در CodeArt 2.5 ماژول‌های Lua به `lua/codeart/` منتقل شده‌اند و `user/settings.lua` (یا یکی از بسته‌های زبان شما) هنوز نام قدیمی را به کار می‌برد. پیام خطا نام جدید را می‌گوید، مثلاً `require("codeart.utils")` به جای `require("utils")`:
 
 | نام قدیمی | نام جدید |
 |-----------|-----------|
@@ -43,7 +43,7 @@
 
 ## یک تنظیم نوع اشتباه دارد
 
-`:checkhealth codeart` آن را گزارش می‌دهد، مثلاً ``config.picker` should be a string (got number)``. مقدار را در `codeart_settings.lua` درست کنید. نوع هر گزینه در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#reference) آمده است.
+`:checkhealth codeart` آن را گزارش می‌دهد، مثلاً ``config.picker` should be a string (got number)``. مقدار را در `user/settings.lua` درست کنید. نوع هر گزینه در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#reference) آمده است.
 
 ## آیکون‌ها درست نمایش داده نمی‌شوند
 

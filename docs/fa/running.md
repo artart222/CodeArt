@@ -31,17 +31,58 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `Makefile` | همهٔ targetهای make (`make all`، `make build` و ...) |
 | `package.json` | همهٔ اسکریپت‌ها، با npm، yarn، pnpm یا bun (بسته به lock file پروژه) |
 | `Cargo.toml` | `cargo build`، `cargo run`، `cargo check`، `cargo test`، `cargo clean` و ... |
-| `go.mod` | `go build ./...`، `go run .`، `go vet ./...` (افزودهٔ CodeArt) |
 | `Justfile`، `mise.toml`، `Taskfile.yml`، `Rakefile`، `mix.exs`، `composer.json`، `deno.json`، `tox.ini` | کارهای تعریف‌شده در آن‌ها |
 | `.vscode/tasks.json` | همان کارهایی که VS Code اجرا می‌کند، با problem matcherهایشان |
 
+هر [بستهٔ زبان](language-packs.md) هم قالب‌های (template) خودش را اضافه می‌کند (فیلد `run` بسته). این قالب‌ها چه بسته در `languages` باشد چه نباشد پیشنهاد می‌شوند و هر کدام فقط وقتی برنامه‌اش نصب باشد دیده می‌شود:
+
+| بسته | از روی | کارها |
+|------|--------|-------|
+| `cpp` | `CMakeLists.txt` (بیرونی‌ترین) | `cmake build` (اول `build/` را با `compile_commands.json` برای clangd پیکربندی می‌کند)، `cmake configure`، `ctest`، `cmake clean` |
+| `cpp` | فایل `.c` / `.cpp` بیرون از پروژهٔ CMake یا Make | `build and run <file>` (`cc` / `c++` یا gcc / clang) |
+| `csharp` | `*.sln`، `*.slnx`، `*.csproj` | `dotnet build`، `dotnet run` (کنار یک `.csproj`)، `dotnet test`، `dotnet clean` |
+| `java` | `pom.xml` | `mvn compile`، `mvn package`، `mvn test`، `mvn clean` (اگر پروژه `./mvnw` داشته باشد با آن) |
+| `java` | `settings.gradle(.kts)`، `build.gradle(.kts)`، `gradlew` | `gradle build`، `gradle run`، `gradle test`، `gradle clean` (اگر پروژه `./gradlew` داشته باشد با آن) |
+| `java` | فایل `.java` بیرون از پروژهٔ Maven یا Gradle | `java <file>` |
+| `python` | فایل `.py` | `python <file>` با `.venv` / `venv` پروژه (یا `$VIRTUAL_ENV`)، یا `uv run` در پروژهٔ uv |
+| `python` | `uv.lock`، `requirements.txt`، `pyproject.toml` / `setup.py`، `manage.py` | `uv sync`، `pip install -r requirements.txt`، `pip install -e .`، `manage.py runserver` |
+| `go` | `go.mod` | `go build ./...`، `go run .`، `go test ./...`، `go vet ./...`؛ بیرون از ماژول `go run <file>` |
+| `rust` | فایل `.rs` بیرون از پروژهٔ Cargo | `build and run <file>` (rustc) |
+| `web` | فایل `.js` / `.ts`؛ `tsconfig.json` | `node <file>` (Node.js 22.18 به بعد TypeScript را هم اجرا می‌کند)؛ `tsc --noEmit` اگر TypeScript در پروژه نصب باشد |
+| `lua` | فایل `.lua`؛ `stylua.toml`، `.busted`، `*.rockspec` | `nvim -l <file>`، `lua <file>`؛ `stylua --check .`، `busted`، `luarocks make` |
+| `bash` | اسکریپت shell | `bash <file>`، `shellcheck <file>` |
+| `docker` | `Dockerfile`؛ `compose.yaml` / `docker-compose.yml` | `docker build`، `hadolint Dockerfile`؛ `docker compose up`، `docker compose down` |
+| `markdown` | `mkdocs.yml`؛ فایل `.md` | `mkdocs build`، `mkdocs serve`؛ `pandoc <file> to HTML` |
+| `toml` | فایل `.toml`؛ `taplo.toml` | `taplo check <file>`؛ `taplo fmt --check` |
+| `yaml` | فایل `.yaml`؛ `.github/workflows/` | `yamllint <file>`؛ `actionlint` |
+
+کاری که برای یک فایل است فایلش را به خاطر می‌سپارد: `<leader>Rr` حتی بعد از رفتن به بافر دیگر همان را دوباره اجرا می‌کند.
+
+### قالب‌ها در بسته‌های خودتان
+
+یک بسته در `user/languages/` هم می‌تواند قالب داشته باشد:
+
+```lua
+-- user/languages/zig.lua
+return {
+  description = "Zig",
+  filetypes = { "zig" },
+  run = {
+    { name = "zig build", root = { "build.zig" }, cmd = { "zig", "build" }, tags = { "BUILD" } },
+    { name = "zig run $FILE", filetypes = { "zig" }, cmd = { "zig", "run", "$FILE" }, tags = { "RUN" } },
+  },
+}
+```
+
+فیلدها: `name` (نام در فهرست)، `cmd` (فهرست، رشته‌ای که shell اجرا می‌کند، یا `function(ctx)`؛ `$FILE` فایل فعلی، `$STEM` همان مسیر بدون پسوند، `$ROOT` پوشهٔ پروژه و `$DIRNAME` نام آن)، `root` (نام فایل‌ها یا پوشه‌هایی که پروژه را نشان می‌دهند، با glob مثل `*.csproj`، یا یک تابع)، `outermost`، `filetypes`، `when`، `needs` (برنامه‌هایی که باید نصب باشند)، `cwd` (`"root"` یا `"file"`) و `tags` (`BUILD` همان است که `:CodeArtBuild` اجرا می‌کند). جدول کامل در [صفحهٔ انگلیسی](https://artart222.github.io/CodeArt/running/) آمده است.
+
 ### کدام کار build است
 
-`:CodeArtBuild` کارهایی را برمی‌دارد که overseer به‌عنوان build علامت زده است (`cargo build`، `go build`، کارهای گروه `build` در VS Code). اگر چنین کاری نباشد به‌ترتیب دنبال `make all`، `make build` و بعد هر کاری که `build` در نامش دارد می‌گردد. اگر چیزی پیدا نشود همین را می‌گوید؛ `<leader>Rp` همچنان همهٔ کارها را نشان می‌دهد.
+`:CodeArtBuild` کارهایی را برمی‌دارد که به‌عنوان build علامت خورده‌اند (`cargo build`، `cmake build`، `dotnet build`، `mvn compile`، `gradle build`، `go build`، `uv sync`، `pip install -r requirements.txt`، `mkdocs build`، کارهای گروه `build` در VS Code). اگر چنین کاری نباشد به‌ترتیب دنبال `make all`، `make build` و بعد هر کاری که `build` در نامش دارد می‌گردد. اگر چیزی پیدا نشود همین را می‌گوید؛ `<leader>Rp` همچنان همهٔ کارها را نشان می‌دهد.
 
 ### پروژه‌ای که چیزی برای اجرا ندارد
 
-اگر هیچ فایل پروژه‌ای پیدا نشود، `:CodeArtRun` پیام «No tasks to run» می‌دهد و بی‌صدا کاری نمی‌کند. یک Makefile یا اسکریپت `package.json` اضافه کنید، یا یک `.vscode/tasks.json` بنویسید.
+اگر هیچ فایل پروژه‌ای پیدا نشود، `:CodeArtRun` پیام «No tasks to run» می‌دهد و بی‌صدا کاری نمی‌کند. یک Makefile یا اسکریپت `package.json` اضافه کنید، یک `.vscode/tasks.json` بنویسید، یا در یکی از بسته‌های خودتان قالب بگذارید (بالا).
 
 ## گزینه‌ها
 

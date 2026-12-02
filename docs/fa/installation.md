@@ -104,4 +104,4 @@ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 Remove-Item -Recurse -Force $HOME\AppData\Local\nvim, $HOME\AppData\Local\nvim-data
 ```
 
-اگر با `NVIM_APPNAME=codeart` نصب کرده‌اید، در این مسیرها به جای `nvim` بنویسید `codeart`. اگر می‌خواهید تنظیماتتان بماند، اول از `codeart_settings.lua` نسخهٔ پشتیبان بگیرید. ابزارهایی که اسکریپت‌های نصب اضافه کرده‌اند (Neovim، ripgrep، fd، فونت‌ها و ...) سر جایشان می‌مانند؛ اگر لازمشان ندارید، با مدیر بستهٔ سیستم‌عامل حذفشان کنید.
+اگر با `NVIM_APPNAME=codeart` نصب کرده‌اید، در این مسیرها به جای `nvim` بنویسید `codeart`. اگر می‌خواهید تنظیماتتان بماند، اول از `user/settings.lua` نسخهٔ پشتیبان بگیرید. ابزارهایی که اسکریپت‌های نصب اضافه کرده‌اند (Neovim، ripgrep، fd، فونت‌ها و ...) سر جایشان می‌مانند؛ اگر لازمشان ندارید، با مدیر بستهٔ سیستم‌عامل حذفشان کنید.

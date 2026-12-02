@@ -15,7 +15,7 @@ CodeArt یک پیکربندی همه‌منظوره برای Neovim است که 
 - **جست‌وجو:** [Telescope](https://github.com/nvim-telescope/telescope.nvim) یا picker افزونهٔ [snacks.nvim](https://github.com/folke/snacks.nvim)، به انتخاب خودتان (`config.picker`).
 - **مرور فایل‌ها:** [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim)، [bufferline](https://github.com/akinsho/bufferline.nvim)، [which-key](https://github.com/folke/which-key.nvim) و یک داشبورد.
 - **تم‌ها:** Enfocado (پیش‌فرض)، Tokyonight، Nightfly، Moonfly، Nordic، Onedark و Catppuccin، با انتخاب‌گر تم و پیش‌نمایش زنده (`<leader>cp`).
-- **یک فایل تنظیمات:** فایل `codeart_settings.lua` در git نادیده گرفته می‌شود و روی تنظیمات پیش‌فرض ادغام می‌شود؛ بنابراین `:CodeArtUpdate` هیچ‌وقت با تغییرات شما تداخل پیدا نمی‌کند.
+- **یک فایل تنظیمات:** فایل `user/settings.lua` در git نادیده گرفته می‌شود و روی تنظیمات پیش‌فرض ادغام می‌شود؛ بنابراین `:CodeArtUpdate` هیچ‌وقت با تغییرات شما تداخل پیدا نمی‌کند.
 
 ## امتحان کردن بدون دست زدن به پیکربندی فعلی
 

@@ -3,7 +3,7 @@
 هر بستهٔ زبان (language pack) با یک خط همهٔ چیزهایی را که یک زبان لازم دارد روشن می‌کند: سرور زبان (LSP)، قالب‌بند (formatter)، lint، پارسرهای treesitter و دیباگر. CodeArt ابزارها را با [Mason](https://github.com/mason-org/mason.nvim) در پس‌زمینه نصب می‌کند؛ پس کافی است کلون کنید، زبان‌هایتان را انتخاب کنید و کدنویسی را شروع کنید.
 
 ```lua
--- codeart_settings.lua (با :CodeArtConfig باز می‌شود)
+-- user/settings.lua (با :CodeArtConfig باز می‌شود)
 local M = {}
 
 M.languages = { "python", "web", "lua" }
@@ -103,10 +103,10 @@ M.config = {
 
 ## بسته‌های خودتان
 
-یک فایل در پوشهٔ `languages` کنار `codeart_settings.lua` بگذارید (مثلاً `~/.config/nvim/languages/zig.lua`). نام فایل همان نام بسته است. این پوشه هم مثل `codeart_settings.lua` از دید git نادیده گرفته می‌شود و `:CodeArtUpdate` به آن دست نمی‌زند.
+یک فایل در پوشهٔ `user/languages/` بگذارید (مثلاً `~/.config/nvim/user/languages/zig.lua`). نام فایل همان نام بسته است. این پوشه هم مثل بقیهٔ `user/` از دید git نادیده گرفته می‌شود و `:CodeArtUpdate` به آن دست نمی‌زند. (CodeArt 2.7 و قبل‌تر بسته‌ها را از `languages/` کنار `init.lua` می‌خواند؛ 2.8 آن‌ها را منتقل می‌کند.)
 
 ```lua
--- ~/.config/nvim/languages/zig.lua
+-- ~/.config/nvim/user/languages/zig.lua
 return {
   description = "Zig",
   filetypes = { "zig" },
@@ -118,10 +118,12 @@ return {
 ```
 
 ```lua
--- codeart_settings.lua
+-- user/settings.lua
 M.languages = { "zig", "lua" }
 ```
 
-فایلی هم‌نام یکی از بسته‌های همراه (مثلاً `languages/python.lua`) جای آن بسته را می‌گیرد. بستهٔ اصلی را از `lua/codeart/languages/` کپی کنید و هر چه لازم است تغییر دهید.
+فایلی هم‌نام یکی از بسته‌های همراه (مثلاً `user/languages/python.lua`) جای آن بسته را می‌گیرد.
+
+بسته می‌تواند فیلد `run` هم داشته باشد: قالب‌های اجرا و ساخت که `:CodeArtRun` و `:CodeArtBuild` پیشنهاد می‌دهند؛ صفحهٔ [اجرا و ساخت پروژه](running.md) را ببینید. بستهٔ اصلی را از `lua/codeart/languages/` کپی کنید و هر چه لازم است تغییر دهید.
 
 همهٔ بسته‌ها هنگام شروع بررسی می‌شوند. بسته‌ای که بارگذاری نشود یا فیلد نادرست داشته باشد کنار گذاشته می‌شود (یا بستهٔ همراه به جای آن استفاده می‌شود) و یک هشدار مشکلات را فهرست می‌کند. فهرست کامل فیلدها در [نسخهٔ انگلیسی همین صفحه](https://artart222.github.io/CodeArt/language-packs/#pack-fields) آمده است.
