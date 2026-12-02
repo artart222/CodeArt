@@ -61,6 +61,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `ruby` | فایل `.rb`؛ `Gemfile`، `.rspec`، `bin/rails` | `ruby <file>`؛ `bundle install`، `rspec` (در پروژهٔ Bundler با `bundle exec`)، `rails server`. کارهای Rakefile را خود overseer می‌آورد |
 | `kotlin` | فایل `.kt` / `.kts` بیرون از پروژهٔ Gradle یا Maven | `kotlinc <file>` (کامپایل و اجرا؛ فایل `.kts` به شکل اسکریپت اجرا می‌شود). پروژه‌های Gradle و Maven کارهای بستهٔ `java` را می‌گیرند |
 | `terraform` | پوشه‌ای با فایل‌های `.tf` | `terraform init`، `terraform validate`، `terraform plan`، `terraform fmt -check -recursive` (اگر فقط OpenTofu نصب باشد با `tofu`) |
+| `powershell` | فایل `.ps1`؛ فایل `*.Tests.ps1` | `pwsh <file>`؛ `Invoke-Pester` (Pester 5) |
 
 کاری که برای یک فایل است فایلش را به خاطر می‌سپارد: `<leader>Rr` حتی بعد از رفتن به بافر دیگر همان را دوباره اجرا می‌کند.
 

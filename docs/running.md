@@ -63,6 +63,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `ruby` | a `.rb` file; `Gemfile`, `.rspec`, `bin/rails` | `ruby <file>`; `bundle install`, `rspec` (with `bundle exec` in a Bundler project), `rails server`. Rakefile tasks come from overseer |
 | `kotlin` | a `.kt` / `.kts` file outside a Gradle or Maven project | `kotlinc <file>` (compiles and runs; a `.kts` file runs as a script). Gradle and Maven projects get the `java` pack's tasks |
 | `terraform` | a folder with `.tf` files | `terraform init`, `terraform validate`, `terraform plan`, `terraform fmt -check -recursive` (with `tofu` when only OpenTofu is installed) |
+| `powershell` | a `.ps1` file; a `*.Tests.ps1` file | `pwsh <file>`; `Invoke-Pester` (Pester 5) |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.
 

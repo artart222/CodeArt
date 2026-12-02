@@ -63,6 +63,7 @@ M.builtin = {
   "lua",
   "markdown",
   "php",
+  "powershell",
   "python",
   "ruby",
   "rust",
@@ -121,6 +122,8 @@ M.aliases = {
   opentofu = "terraform",
   tofu = "terraform",
   hcl = "terraform",
+  pwsh = "powershell",
+  ps1 = "powershell",
 }
 
 -- Fields a pack may have and their type (see the top of this file).

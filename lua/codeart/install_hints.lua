@@ -224,6 +224,7 @@ M.runtime_tool = {
   terraform = "terraform",
   tofu = "terraform",
   pwsh = "pwsh",
+  powershell = "pwsh",
   dart = "dart",
   latexmk = "latex",
   tectonic = "latex",

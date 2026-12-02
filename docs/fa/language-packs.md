@@ -41,6 +41,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `ruby` | ruby_lsp | ruby_lsp (با RuboCop یا Standard پروژه) | ruby_lsp (RuboCop) | rdbg (gem debug) | Ruby (همراه header‌ها) |
 | `kotlin` | kotlin_lsp (JetBrains) | kotlin_lsp | kotlin_lsp | kotlin-debug-adapter | Java 17 به بالا (JDK) |
 | `terraform` | terraformls و tflint | terraform fmt (یا tofu fmt) | tflint (سرور) | – | terraform یا tofu برای قالب‌بندی و کارها |
+| `powershell` | powershell_es (PowerShell Editor Services) | powershell_es | PSScriptAnalyzer (از طریق powershell_es) | PowerShell Editor Services | PowerShell 7 (`pwsh`)؛ Windows PowerShell 5.1 هم کار می‌کند |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -75,6 +76,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `rb`، `rails` | `ruby` |
 | `kt` | `kotlin` |
 | `tf`، `opentofu`، `tofu`، `hcl` | `terraform` |
+| `pwsh`، `ps1` | `powershell` |
 
 ## دستور :CodeArtLanguages
 

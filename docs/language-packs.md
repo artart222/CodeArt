@@ -41,6 +41,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `ruby` | ruby_lsp | ruby_lsp (the project's RuboCop or Standard) | ruby_lsp (RuboCop) | rdbg (debug gem) | Ruby (with its headers) |
 | `kotlin` | kotlin_lsp (JetBrains) | kotlin_lsp | kotlin_lsp | kotlin-debug-adapter | Java 17+ (a JDK) |
 | `terraform` | terraformls, tflint | terraform fmt (or tofu fmt) | tflint (server) | – | terraform or tofu for formatting and the tasks |
+| `powershell` | powershell_es (PowerShell Editor Services) | powershell_es | PSScriptAnalyzer (through powershell_es) | PowerShell Editor Services | PowerShell 7 (`pwsh`); Windows PowerShell 5.1 works too |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -77,6 +78,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `rb`, `rails` | `ruby` |
 | `kt` | `kotlin` |
 | `tf`, `opentofu`, `tofu`, `hcl` | `terraform` |
+| `pwsh`, `ps1` | `powershell` |
 
 ## :CodeArtLanguages
 
