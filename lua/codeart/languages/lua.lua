@@ -52,6 +52,12 @@ return {
       }
     end
   end,
+  -- plenary.nvim busted-style tests (describe/it in *_spec.lua), the usual
+  -- way to test Neovim plugins.
+  test_plugins = { { "nvim-neotest/neotest-plenary" } },
+  test = function()
+    return require("codeart.languages.util").neotest_adapter("neotest-plenary")
+  end,
   mason = {
     "lua-language-server",
     "stylua",

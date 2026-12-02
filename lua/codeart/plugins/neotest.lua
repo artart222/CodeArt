@@ -34,6 +34,7 @@ local opts = {
 local user = vim.deepcopy(require("codeart.settings").config.neotest or {})
 local extra = user.adapters
 user.adapters = nil
+user.adapter_options = nil -- read by the packs (languages/util.lua)
 opts = vim.tbl_deep_extend("force", opts, user)
 if type(extra) == "table" then
   vim.list_extend(opts.adapters, extra)

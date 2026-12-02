@@ -16,6 +16,24 @@ function M.set_configs(dap, filetypes, configs)
   end
 end
 
+---A neotest adapter from `module`, called with `opts` merged with
+---config.neotest.adapter_options[module] (the user's options win). Adapters
+---that are plain tables (no options) are returned as they are.
+---@param module string e.g. "neotest-python"
+---@param opts? table the pack's defaults
+function M.neotest_adapter(module, opts)
+  local adapter = require(module)
+  local cfg = require("codeart.settings").config.neotest
+  local user = type(cfg) == "table" and type(cfg.adapter_options) == "table" and cfg.adapter_options[module] or nil
+  opts = vim.tbl_deep_extend("force", opts or {}, user or {})
+  local mt = getmetatable(adapter)
+  local callable = type(adapter) == "function" or (mt and mt.__call)
+  if callable and (next(opts) ~= nil or type(adapter) == "function") then
+    return adapter(opts)
+  end
+  return adapter
+end
+
 ---Ask for the program to debug (relative to the working directory).
 function M.ask_program(default)
   return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/" .. (default or ""), "file")
