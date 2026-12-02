@@ -330,6 +330,12 @@ if has_dap or has_dapui then
   which_key.add(debug_maps)
 end
 
+-- Tests (neotest). The maps themselves are the neotest spec's lazy.nvim keys
+-- (lua/codeart/testing.lua), so pressing one loads neotest.
+if is_plugin_installed("neotest") and not disable_plugins.neotest then
+  which_key.add({ { "<leader>T", group = "Test" } })
+end
+
 if require("codeart.settings").extra_which_keys then
   for _, v in ipairs(require("codeart.settings").extra_which_keys) do
     which_key.add(v[1], v[2])

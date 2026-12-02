@@ -521,6 +521,21 @@ local plugins = {
     enabled = not disable_plugins.nvim_dap_ui,
   },
 
+  -- Tests: the language packs add the adapters (lua/codeart/languages/).
+  {
+    "nvim-neotest/neotest",
+    dependencies = { "nvim-neotest/nvim-nio", "nvim-lua/plenary.nvim" },
+    cmd = { "Neotest" },
+    keys = require("codeart.testing").keys(),
+    init = function()
+      require("codeart.testing").create_command()
+    end,
+    config = function()
+      require("codeart.plugins.neotest")
+    end,
+    enabled = not disable_plugins.neotest,
+  },
+
   {
     "dstein64/nvim-scrollview",
     event = { "BufAdd", "BufRead", "BufNewFile" },

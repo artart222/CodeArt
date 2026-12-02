@@ -86,6 +86,7 @@ M.disable_plugins = {
   ts_comments = false,
   vim_matchup = false,
   resize = false, -- edge-aware split resizing
+  neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
 }
 
 M.additional_plugins = {

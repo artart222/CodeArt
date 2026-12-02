@@ -38,6 +38,7 @@ M.config = {
   mason = "free",
   mason_lspconfig = "free",
   mason_dap_config = "free",
+  neotest = "free",
   neo_tree = "free",
   nvim_ts_autotag = "free",
   nvim_web_devicons = "free",
