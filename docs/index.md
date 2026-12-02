@@ -38,7 +38,7 @@ See [Installation](installation.md) for the requirements and the full install.
 - [Themes](themes.md)
 - [Plugins](plugins.md): what is included and the flag that turns each one off
 - [Setup wizard](setup.md): `:CodeArtSetup` picks your languages, theme and plugins
-- [Migrating to 2.2 – 2.5](migration.md): renamed settings, replaced plugins and moved modules
+- [Migrating to 2.2 – 2.7](migration.md): renamed settings, replaced plugins, moved modules and Rust options
 - [Troubleshooting and FAQ](troubleshooting.md)
 - [Contributing and donating](contributing.md)
 - [فارسی](https://artart222.github.io/CodeArt/fa/): the main pages in Persian

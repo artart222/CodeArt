@@ -70,7 +70,7 @@ nav:
       - Installation: installation.md
       - Setup wizard: setup.md
       - Update: update.md
-      - Migrating to 2.2 – 2.5: migration.md
+      - Migrating to 2.2 – 2.7: migration.md
   - Using CodeArt:
       - Configuration: configuration.md
       - Key maps: keymaps.md

@@ -1,6 +1,28 @@
-# Migrating to 2.2 – 2.5
+# Migrating to 2.2 – 2.7
 
-CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, and 2.5 moves CodeArt's Lua modules under `lua/codeart/`. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, and 2.7 moves rust-analyzer options to `config.rustaceanvim`. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+
+## 2.7: Rust options move to `config.rustaceanvim` (breaking)
+
+Only users of the `rust` pack who set rust_analyzer options in `config.lsp` are affected. The pack now uses [rustaceanvim](https://github.com/mrcjkb/rustaceanvim), which starts rust-analyzer itself, so `vim.lsp.config("rust_analyzer", ...)` no longer applies. Move the settings:
+
+```lua
+-- before (2.6)
+M.config.lsp = function()
+  vim.lsp.config("rust_analyzer", {
+    settings = { ["rust-analyzer"] = { cargo = { allFeatures = true } } },
+  })
+end
+
+-- after (2.7)
+M.config.rustaceanvim = {
+  server = {
+    default_settings = { ["rust-analyzer"] = { cargo = { allFeatures = true } } },
+  },
+}
+```
+
+See [Rust and rustaceanvim](language-packs.md#rust-and-rustaceanvim).
 
 ## 2.5: modules moved under `lua/codeart/` (breaking)
 
