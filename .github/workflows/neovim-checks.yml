@@ -104,6 +104,12 @@ jobs:
         run: nvim -l scripts/gen_keymaps.lua --check
         timeout-minutes: 5
 
+      - name: Language pack docs match the packs
+        # Every built-in pack has its rows (servers, run templates, test
+        # adapter, aliases) in the English and Persian docs.
+        run: nvim -l scripts/ci/pack_docs_check.lua
+        timeout-minutes: 2
+
       - name: Startup smoke with every language pack
         # scripts/ci/smoke.lua fails on any Lua error, E-message or error
         # notification (the ci.yml `smoke` job runs it on every OS). On

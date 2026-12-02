@@ -41,6 +41,7 @@ Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/
 - [ ] `./scripts/sync-wiki.sh --build-only /tmp/wiki` (every page is in the nav and has a wiki name)
 - [ ] `nvim -l scripts/ci/settings_test.lua` in an XDG sandbox (the same steps as `.github/workflows/neovim-checks.yml`)
 - [ ] `nvim -l scripts/gen_keymaps.lua --check` (the key map page matches the real maps)
+- [ ] `nvim -l scripts/ci/pack_docs_check.lua` (every language pack is in the English and Persian pack, run and test tables)
 - [ ] Start CodeArt in a sandbox, open a file, and try the pickers in both `config.picker` modes
 - [ ] If the startup time changed noticeably, re-measure it and update the numbers in the README
 
