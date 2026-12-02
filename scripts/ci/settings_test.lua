@@ -465,7 +465,7 @@ end)
 
 test("CRLF line endings in the legacy file still count as unchanged", function()
   local box = new_box()
-  write(box.legacy_file, (read(box.legacy_file):gsub("\n", "\r\n")))
+  write(box.legacy_file, (read(box.legacy_file):gsub("\r?\n", "\r\n")))
   local r = boot(box, 'R.legacy = require("codeart.user_config").legacy_status()')
   eq(r.legacy, "unchanged", "legacy_status")
   eq(r.pending, false, "pending")
