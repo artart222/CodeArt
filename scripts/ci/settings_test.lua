@@ -55,9 +55,37 @@ local function sh(cmd, cwd)
 end
 
 local function git(cwd, ...)
-  local code, out, err =
-    sh(vim.list_extend({ "git", "-c", "user.name=CI", "-c", "user.email=ci@example.com" }, { ... }), cwd)
-  assert(code == 0, "git " .. table.concat({ ... }, " ") .. " failed: " .. err)
+  local args = { ... }
+  -- core.commitGraph=false: git 2.56's `clone --no-hardlinks` can fail with
+  -- "failed to copy file to '.../commit-graphs/commit-graph-chain.lock'".
+  local cmd = vim.list_extend({
+    "git",
+    "-c",
+    "user.name=CI",
+    "-c",
+    "user.email=ci@example.com",
+    "-c",
+    "core.commitGraph=false",
+    "-c",
+    "fetch.writeCommitGraph=false",
+  }, args)
+  local function run()
+    return sh(cmd, cwd)
+  end
+  local code, out, err = run()
+  if code ~= 0 and args[1] == "clone" then
+    local dest = args[#args]
+    for _ = 1, 3 do
+      if dest and not dest:match("^%-") then
+        vim.fn.delete(cwd and vim.fs.joinpath(cwd, dest) or dest, "rf")
+      end
+      code, out, err = run()
+      if code == 0 then
+        break
+      end
+    end
+  end
+  assert(code == 0, "git " .. table.concat(args, " ") .. " failed: " .. err)
   return out
 end
 
