@@ -46,7 +46,7 @@ Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/
 
 ## 4. Date the CHANGELOG and push
 
-- [ ] Change `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and commit it alone: `docs(changelog): release X.Y.Z`.
+- [ ] Change `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add the `### Highlights` list at the top of the section, and commit it alone: `docs(changelog): release X.Y.Z`.
 - [ ] Fast-forward `main`: `git push origin release-X.Y.Z:main`. Never force-push `main`. If `main` moved, rebase onto it and run the checks again.
 - [ ] Wait for CI on `main` to pass: `gh run list --branch main` and `gh run watch <id>`.
 
@@ -55,12 +55,14 @@ Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/
 ```bash
 git tag -a vX.Y.Z -m "CodeArt vX.Y.Z" <commit>
 git push origin vX.Y.Z
-gh release create vX.Y.Z --verify-tag --title "CodeArt vX.Y.Z" \
-  --notes-file release-notes.md --latest
 ```
 
-- [ ] `release-notes.md` (kept outside the repo) starts with a short **Highlights** list, then the CHANGELOG section for the version, then `**Full changelog:** https://github.com/artart222/CodeArt/compare/vPREVIOUS...vX.Y.Z`.
-- [ ] The release page shows the notes and is marked as latest.
+Pushing the tag runs `.github/workflows/release.yml`, which checks that the tag is annotated and on `main` and publishes the GitHub release. The notes are built from the CHANGELOG by `scripts/release_notes.py`: the version's `### Highlights` list (bold "Highlights" at the top), its other subsections, then a **Full changelog** compare link from the previous version. Preview them with `python3 scripts/release_notes.py vX.Y.Z`.
+
+- [ ] The CHANGELOG section starts with a short `### Highlights` list (three to five bullets).
+- [ ] The Release run on the tag is green, and the release page shows the notes and is marked as latest (tags with a `-`, such as `v3.0.0-rc.1`, become prereleases).
+- [ ] If the run failed or the notes need a fix: fix the CHANGELOG on `main`, then run the Release workflow by hand with the tag (tick `dry_run` first to see the notes). It edits the existing release.
+- [ ] Fallback without Actions: `python3 scripts/release_notes.py vX.Y.Z > notes.md` and `gh release create vX.Y.Z --verify-tag --title "CodeArt vX.Y.Z" --notes-file notes.md --latest`.
 
 ## 6. Verify
 

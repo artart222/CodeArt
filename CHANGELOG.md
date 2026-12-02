@@ -13,6 +13,13 @@
 
 ## [2.8.0] - 2026-12-02
 
+### Highlights
+
+- **Run and build from the editor** with overseer (`<leader>R`, `:CodeArtRun` / `:CodeArtBuild`). Every language pack now has at least one run or build template, including CMake, dotnet, Maven/Gradle, Python (venv or uv), Go, Rust files, Node.js, Lua, bash, Docker, MkDocs, taplo and yamllint.
+- **Your files move into a git-ignored `user/` folder** (**breaking:** `codeart_settings.lua` becomes `user/settings.lua` and packs move from `languages/` to `user/languages/`). The first start of 2.8 moves them automatically. You can also add `user/plugins/*.lua`, `user/keymaps.lua` and `user/autocmds.lua`.
+- **Opt-in extras** (`config.extras`): `editing` (flash.nvim, treesitter textobjects, grug-far.nvim) and `git` (diffview-plus.nvim).
+- **`:CodeArtUpdate rollback`** goes back to the version you had before an update.
+
 ### BREAKING
 
 - **Your files move into a git-ignored `user/` folder.** `codeart_settings.lua` becomes `user/settings.lua` and your packs move from `languages/` to `user/languages/`; `lua/` is only CodeArt's own code. The first start of 2.8 moves them by itself and says so once: each file is copied and checked before the original goes to `user/backup/` (with the `codeart_settings.lua.bak` files), nothing in `user/` is overwritten, symlinks stay symlinks, and a second start finds nothing to do. If both settings files exist, the newer one is used and the other is backed up; if the move fails, the old files are still used. `:CodeArtMigrateSettings` runs the move by hand. Only scripts or dotfile managers that write `codeart_settings.lua` need a change. See [Migrating](docs/migration.md#28-your-files-move-to-user).
