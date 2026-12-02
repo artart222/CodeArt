@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+Planned as 2.7.0.
+
+### BREAKING
+
+- **Rust: rust-analyzer options move to `config.rustaceanvim`.** The `rust` pack now uses [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) (`^9`), which starts rust-analyzer itself (Mason's when it is installed), so rust_analyzer settings in `config.lsp` (`vim.lsp.config("rust_analyzer", ...)`) no longer apply. Only users of the `rust` pack who changed rust-analyzer options are affected. See [Migrating](docs/migration.md#27-rust-options-move-to-configrustaceanvim-breaking).
+
+### Added
+
+- **Tests from the editor** with [neotest](https://github.com/nvim-neotest/neotest), loaded on the first use. Keys under `<leader>T`: nearest test (`Tn`), file (`Tf`), project (`Ta`), last (`Tl`), debug the nearest test (`Td`), summary (`Ts`), output (`To`), output panel (`TO`), watch the file (`Tw`) and stop (`TS`); the same actions as `:CodeArtTest <action>`. Failures show as diagnostics. Options go in `config.neotest`, adapter options in `config.neotest.adapter_options`, and `disable_plugins.neotest = true` turns it off. See [Testing](docs/testing.md).
+- **A test adapter in every language pack** except bash, markdown, yaml, toml and docker: neotest-plenary (`lua`), neotest-python (`python`, using the project's virtual environment), neotest-golang (`go`), neotest-jest and neotest-vitest (`web`), rustaceanvim (`rust`), neotest-ctest (`cpp`: GoogleTest, Catch2, doctest and CppUTest through CTest), neotest-java (`java`, needs jdtls and `:NeotestJava setup`) and neotest-vstest (`csharp`). `<leader>Td` debugs a test with the pack's debugger.
+- **Language pack fields** `test`, `test_plugins`, `plugins` and `lsp_managed` (a server started by a plugin instead of CodeArt), so your own packs can bring a test adapter or a plugin. `:CodeArtLanguages` shows such servers as "started by plugin", and `:checkhealth codeart` checks them.
+- **rustaceanvim** for the `rust` pack: `:RustLsp` (runnables, debuggables, testables, expand macro, explain error, ...), codelldb for `:RustLsp debuggables`, and neotest for Rust tests.
+- **Inlay hints and code lens**, on by default for servers that support them. `<leader>lH` toggles inlay hints and `<leader>lC` code lens in the buffer, `<leader>lc` runs the code lens on the line. `config.inlay_hints.enabled` and `config.code_lens.enabled` turn them off. lua_ls, gopls and vtsls get hint settings.
+- **Sessions** (opt-in, `config.sessions.enabled = true`) with [resession.nvim](https://github.com/stevearc/resession.nvim): one session per folder, saved when you quit with a file open and never loaded by itself, so `nvim` still opens the dashboard. `<leader>sl` loads, `<leader>ss` saves, `<leader>sp` picks and `<leader>sd` deletes (`:CodeArtSession load|save|pick|delete`). Options go in `config.resession`.
+- **Renaming or moving a file in neo-tree updates imports** with [nvim-lsp-file-operations](https://github.com/antosha417/nvim-lsp-file-operations) for servers that support it (`disable_plugins.lsp_file_operations` turns it off).
+- **`:CodeArtSetup`** offers neotest and sessions in the optional plugins list.
+- **`:checkhealth codeart`** has Testing, LSP inlay hints and code lens, and Sessions sections.
+- **CI:** a `neotest` job runs a sample project per adapter (`scripts/ci/fixtures/`, `scripts/ci/neotest_fixtures.lua`): lua, python, go, jest, vitest and rust must pass; cpp, java and csharp run but may fail for now. The settings tests cover the new options, packs and keys.
+
+### Fixed
+
+- **DAP F-keys before the first debug key:** `<F5>`, `<F9>`, `<F10>`, `<F11>` and `<S-F11>` are now nvim-dap load keys, so they work before nvim-dap or which-key has loaded.
+
+### Documentation
+
+- New [Testing](docs/testing.md) page (English and Persian), and the configuration, key maps, language packs, LSP, debugging, plugins, setup wizard and migration pages cover 2.7.
+
 ## [2.6.0] - 2026-12-02
 
 ### Added
