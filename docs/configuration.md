@@ -1,8 +1,21 @@
 # Configuration
 
-Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/.config/nvim/codeart_settings.lua`). `:CodeArtConfig` opens it (and creates it from the example if it is missing). **`:CodeArtSetup`** writes the common choices (languages, theme, picker, file tree, optional plugins, format on save) for you; see [Setup wizard](setup.md).
+Everything of yours lives in the **`user/`** folder of the config (for example `~/.config/nvim/user/`). `lua/` is CodeArt's own code and you never edit it. Git ignores `user/`, so `:CodeArtUpdate` never touches or conflicts with it, and you can keep the folder in your dotfiles.
 
-- It is created from `user_settings.example.lua` on first start and is ignored by git, so `:CodeArtUpdate` never conflicts with it.
+| File | What it is |
+|------|------------|
+| `user/settings.lua` | Your settings, merged over the defaults (this page). `:CodeArtConfig` opens it and creates it from the example if it is missing |
+| `user/plugins/*.lua` | [lazy.nvim specs](#your-plugins-userplugins): new plugins, or changes to the built-in ones |
+| `user/languages/*.lua` | [Your own language packs](language-packs.md#your-own-packs), or a replacement for a built-in pack |
+| `user/keymaps.lua` | [Key maps](#your-key-maps-and-autocmds), run after CodeArt's maps and plugins are set up |
+| `user/autocmds.lua` | Autocommands, run after `user/keymaps.lua` |
+| `user/backup/` | The originals the 2.8 move kept (see below), and nothing else of CodeArt's |
+
+CodeArt 2.2 – 2.7 kept the settings in `codeart_settings.lua` and packs in `languages/` next to `init.lua`. 2.8 moves them into `user/` on its first start, keeps the originals in `user/backup/` and tells you once; see [Migrating](migration.md#28-your-files-move-to-user).
+
+**`:CodeArtSetup`** writes the common choices (languages, theme, picker, file tree, optional plugins, format on save) to `user/settings.lua` for you; see [Setup wizard](setup.md).
+
+- `user/settings.lua` is created from `user_settings.example.lua` on first start.
 - It is deep-merged over the built-in defaults in `lua/codeart/defaults.lua` (`vim.tbl_deep_extend("force", ...)`), so it only needs the values you change. A partial file is fine.
 - Nested tables (`disable_plugins`, `config.*`) merge key by key. Lists (`additional_plugins`, `extra_which_keys`) and functions (`config.lsp`, `config.other_configs`) replace the default.
 - Keys CodeArt doesn't know are ignored, and a warning after startup lists them, with a "did you mean" suggestion for typos and the new name for settings renamed in 2.0 (for example `config.cmp` → `config.blink`). Old names that 2.3 still reads (see below) only get their one-time notice. What goes inside a plugin's options table (`config.telescope`, `config.blink`, ...), `additional_plugins`, `extra_which_keys` and `config.lsp` is passed through and never checked.
@@ -11,9 +24,9 @@ Edit **`codeart_settings.lua`** in the config root (next to `init.lua`, e.g. `~/
 
 ### Coming from CodeArt 2.1 with an edited `lua/user_settings.lua`
 
-On the first start of 2.2, CodeArt notices the edits and asks whether to copy them into `codeart_settings.lua`. Until you answer, your old file keeps being used. If you say no, CodeArt starts from the example and does not ask again; run `:CodeArtMigrateSettings` any time to copy the edits later (an existing `codeart_settings.lua` is backed up first). After migrating, restore the tracked file with `git checkout -- lua/user_settings.lua`.
+CodeArt notices the edits and asks whether to copy them into `user/settings.lua`. Until you answer, your old file keeps being used. If you say no, CodeArt starts from the example and does not ask again; run `:CodeArtMigrateSettings` any time to copy the edits later (an existing `user/settings.lua` is backed up first). After migrating, restore the tracked file with `git checkout -- lua/user_settings.lua`.
 
-The examples below use the same `M` table layout as `codeart_settings.lua`.
+The examples below use the same `M` table layout as `user/settings.lua`.
 
 ## Disable plugins
 
@@ -182,9 +195,61 @@ M.config = {
 
 See [Extras](extras.md) for the keys and how to drop one plugin from a group.
 
+## Your plugins (`user/plugins/`)
+
+Each `.lua` file in `user/plugins/` returns one [lazy.nvim spec](https://lazy.folke.io/spec) or a list of them. CodeArt loads them in file name order, after its own plugins:
+
+```lua
+-- user/plugins/harpoon.lua
+return {
+  "ThePrimeagen/harpoon",
+  branch = "harpoon2",
+  dependencies = { "nvim-lua/plenary.nvim" },
+  keys = {
+    { "<leader>ha", function() require("harpoon"):list():add() end, desc = "Harpoon add" },
+  },
+}
+```
+
+A spec for a plugin CodeArt already has is merged into CodeArt's by lazy.nvim, so you can change a built-in plugin without forking CodeArt:
+
+```lua
+-- user/plugins/overrides.lua
+return {
+  { "folke/tokyonight.nvim", enabled = false },            -- turn a plugin off
+  { "lewis6991/gitsigns.nvim", event = "VeryLazy" },        -- load it later
+  { "folke/which-key.nvim", opts = { preset = "modern" } }, -- options for a plugin set up with `opts`
+}
+```
+
+`enabled`, `event`, `keys`, `dependencies` and the other loading fields merge as lazy.nvim documents. A `config` function replaces CodeArt's setup of that plugin. For the plugins CodeArt sets up itself, `config.<plugin>` in `user/settings.lua` (see [Plugin options](#plugin-options-mconfig)) and `disable_plugins` are usually simpler. A file that fails to load or returns something that is not a spec is reported once and skipped; `:checkhealth codeart` lists it.
+
+## Your key maps and autocmds
+
+`user/keymaps.lua` and then `user/autocmds.lua` run last, after CodeArt's own key maps, plugins and theme, so a map there replaces CodeArt's:
+
+```lua
+-- user/keymaps.lua
+vim.keymap.set("n", "<C-s>", "<Cmd>write<CR>", { desc = "Save" })
+vim.keymap.set("n", "<leader>/", "<Cmd>Telescope live_grep<CR>", { desc = "Grep" })
+```
+
+```lua
+-- user/autocmds.lua
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("MyFiletypes", {}),
+  pattern = "markdown",
+  callback = function()
+    vim.opt_local.wrap = true
+  end,
+})
+```
+
+Both are optional. `config.other_configs` in `user/settings.lua` still works; it runs before the colorscheme is applied, these two after it.
+
 ## Extra plugins
 
-`M.additional_plugins` accepts Lazy.nvim specs (string or table):
+`M.additional_plugins` in `user/settings.lua` accepts lazy.nvim specs too (string or table). It works as before; `user/plugins/` is easier to keep tidy:
 
 ```lua
 M.additional_plugins = {
@@ -356,14 +421,14 @@ These keys are CodeArt's own:
 
 | Command | What it does |
 |---------|--------------|
-| `:CodeArtSetup` | Questions for languages, theme (live preview), picker, file tree, optional plugins and format on save, then writes `codeart_settings.lua` after you confirm (the old file is kept as `.bak`). See [Setup wizard](setup.md) |
+| `:CodeArtSetup` | Questions for languages, theme (live preview), picker, file tree, optional plugins and format on save, then writes `user/settings.lua` after you confirm (the old file is kept as `.bak`). See [Setup wizard](setup.md) |
 | `:CodeArtUpdate` | `git fetch` and fast-forward the config folder, then install the plugin versions in `lazy-lock.json`, upgrade Mason tools and run `:TSUpdate`, and show a summary. Stops if tracked files have local changes. See [Update](update.md) |
 | `:CodeArtUpdate check` | Show what an update would bring (version, commits, BREAKING lines) without changing anything |
 | `:CodeArtUpdate stash` | Update even with local changes: they are saved (patch in `stdpath("state")/codeart/backups/` and a git stash) and put back afterwards |
 | `:CodeArtUpdate rollback` | Go back to the version before one of the last three updates, after you confirm. Refused on a dirty tree. See [Update](update.md#codeartupdate-rollback) |
 | `:checkhealth codeart` | Check the Neovim version, your settings file (loads, unknown keys, wrong value types, pending migration), the runtimes your language packs need, external tools, clipboard and Nerd Font, with install commands for your OS. See [Troubleshooting](troubleshooting.md#what-checkhealth-codeart-checks) |
-| `:CodeArtConfig` | Open `codeart_settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
-| `:CodeArtMigrateSettings` | Copy edits from the legacy `lua/user_settings.lua` into `codeart_settings.lua` |
+| `:CodeArtConfig` | Open `user/settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
+| `:CodeArtMigrateSettings` | Move a 2.7 `codeart_settings.lua` and `languages/` into `user/` (done on start too), or copy edits from the legacy `lua/user_settings.lua` into `user/settings.lua` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |
 | `:CodeArtTest [nearest\|file\|project\|last\|debug\|summary\|output\|panel\|watch\|stop]` | Run tests with neotest (default: the nearest test). See [Testing](testing.md) |
 | `:CodeArtSession [load\|save\|pick\|delete]` | Sessions for the current folder (default: load). Only when `config.sessions.enabled` is `true` |

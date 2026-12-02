@@ -16,7 +16,7 @@ CodeArt is a general-purpose Neovim configuration (a "distro") written in Lua. I
 - **Editing:** built-in `gc` commenting plus block comments (`gb`), [nvim-surround](https://github.com/kylechui/nvim-surround), autopairs, auto-tags and [vim-matchup](https://github.com/andymass/vim-matchup).
 - **Focus:** zen mode (`<leader>bz`) and buffer zoom (`<leader>bm`) from [snacks.nvim](https://github.com/folke/snacks.nvim), and optional smooth scrolling.
 - **Themes:** Enfocado (default), Tokyonight, Nightfly, Moonfly, Nordic, Onedark and Catppuccin, with a live-preview picker (`<leader>cp`).
-- **One settings file:** `codeart_settings.lua` is ignored by git and merged over the defaults, so `:CodeArtUpdate` never conflicts with your changes.
+- **Your files in one folder:** `user/` (settings, plugin specs, language packs, key maps, autocmds) is ignored by git, and `user/settings.lua` is merged over the defaults, so `:CodeArtUpdate` never conflicts with your changes.
 
 ## Try it without touching your config
 
@@ -38,7 +38,7 @@ See [Installation](installation.md) for the requirements and the full install.
 - [Themes](themes.md)
 - [Plugins](plugins.md): what is included and the flag that turns each one off
 - [Setup wizard](setup.md): `:CodeArtSetup` picks your languages, theme and plugins
-- [Migrating to 2.2 – 2.7](migration.md): renamed settings, replaced plugins, moved modules and Rust options
+- [Migrating to 2.2 – 2.8](migration.md): renamed settings, replaced plugins, moved modules, Rust options and the `user/` folder
 - [Coming from another config](coming-from.md): LunarVim, LazyVim, AstroNvim, NvChad and kickstart.nvim settings in CodeArt
 - [Running and building](running.md) and [Extras](extras.md)
 - [Troubleshooting and FAQ](troubleshooting.md)

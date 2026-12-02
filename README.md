@@ -59,14 +59,14 @@ You need Neovim 0.12+ and git (the [installers](#install) set up everything else
    git clone https://github.com/artart222/CodeArt ~/.config/nvim
    ```
 
-2. **Run the setup wizard.** Open `nvim`, wait for the plugins to install, then run `:CodeArtSetup`. Pick your languages, a theme (previewed live as you move through the list), the picker, the file tree and optional plugins. It shows the resulting `codeart_settings.lua` and writes it only when you confirm. Restart Neovim.
+2. **Run the setup wizard.** Open `nvim`, wait for the plugins to install, then run `:CodeArtSetup`. Pick your languages, a theme (previewed live as you move through the list), the picker, the file tree and optional plugins. It shows the resulting `user/settings.lua` and writes it only when you confirm. Restart Neovim.
 3. **Start coding.** Open a project; language servers, formatters and parsers for the languages you picked install on their own. `:checkhealth codeart` tells you if a program is missing and how to install it on your system, and `:CodeArtUpdate` keeps everything up to date.
 
 ## Why CodeArt?
 
 - **Works out of the box.** LSP, completion, formatting, linting, treesitter, debugging, git, a file tree, a fuzzy finder, a terminal and themes are set up and lazy-loaded. Installers for Linux, macOS and Windows install Neovim's helpers (ripgrep, fd, a Nerd Font, ...) where they can.
 - **Language packs.** `languages = { "python", "web", "lua" }` sets up the language servers, formatter, linter, treesitter parsers, debugger and test runner for each language and installs them with Mason in the background. 13 packs ship with CodeArt (Python, JavaScript/TypeScript, Lua, Go, Rust, C/C++, Java, C#, Bash, Markdown, YAML, TOML, Docker), and you can add your own.
-- **One settings file.** Your changes live in `codeart_settings.lua`, which git ignores and CodeArt merges over its defaults. `:CodeArtUpdate` never conflicts with it, backs up and restores local edits to tracked files, and `:CodeArtUpdate rollback` goes back if an update breaks something.
+- **Your files in one folder.** Your settings (`user/settings.lua`), plugin specs (`user/plugins/`), language packs, key maps and autocmds live in `user/`, which git ignores; the settings are merged over CodeArt's defaults. `:CodeArtUpdate` never conflicts with it, backs up and restores local edits to tracked files, and `:CodeArtUpdate rollback` goes back if an update breaks something.
 - **Few surprises.** Unknown or misspelled settings get a warning with a suggestion, renamed settings keep working with a one-time notice, and `:checkhealth codeart` checks your setup.
 - **Lean.** Where Neovim 0.12 does the job itself (commenting, LSP keys, signature help), CodeArt uses it instead of another plugin. Startup to the dashboard takes about 22 ms (see [startup time](#startup-time)).
 - **Documented.** A [docs site](https://artart222.github.io/CodeArt/), a [wiki](https://github.com/artart222/CodeArt/wiki), a [Persian edition](https://artart222.github.io/CodeArt/fa/) and a key map page generated from the real key maps.
@@ -112,13 +112,13 @@ All of these are good choices; they suit different people.
 
 | | Model | What you edit | Updates |
 | --- | --- | --- | --- |
-| **CodeArt** | A complete config you clone into `~/.config/nvim` | One settings file, `codeart_settings.lua` (plus your own plugin specs in `additional_plugins`) | `:CodeArtUpdate` (git fast-forward, then the pinned plugin versions, Mason tools and parsers) |
+| **CodeArt** | A complete config you clone into `~/.config/nvim` | The git-ignored `user/` folder: `settings.lua`, plugin specs in `plugins/`, `keymaps.lua`, `autocmds.lua` | `:CodeArtUpdate` (git fast-forward, then the pinned plugin versions, Mason tools and parsers) |
 | [LazyVim](https://github.com/LazyVim/LazyVim) | A plugin imported by a starter config | Your own `lua/config/` and `lua/plugins/` files; language packs through `:LazyExtras` | `:Lazy update` |
 | [AstroNvim](https://github.com/AstroNvim/AstroNvim) | A plugin imported by a template config, with versioned releases | Plugin specs in your config; community bundles from AstroCommunity | `:Lazy update`, within the pinned major version |
 | [NvChad](https://github.com/NvChad/NvChad) | A plugin imported by a starter config, with its own UI and theme engine (base46) | `chadrc.lua` and your own plugin specs | `:Lazy update` |
 | [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim) | Not a distro: a small, fully commented single-file starting point | Everything; you own every line | You merge upstream changes yourself |
 
-Pick CodeArt if you want a full IDE with one settings file and installers that work the same on Linux, macOS and Windows. Moving from LunarVim or another config? See [Coming from another config](https://artart222.github.io/CodeArt/coming-from/). Pick LazyVim, AstroNvim or NvChad if you would rather import a distro as a plugin into a config you own, and kickstart.nvim if you want to build your own config and learn how it works.
+Pick CodeArt if you want a full IDE with your changes in one folder and installers that work the same on Linux, macOS and Windows. Moving from LunarVim or another config? See [Coming from another config](https://artart222.github.io/CodeArt/coming-from/). Pick LazyVim, AstroNvim or NvChad if you would rather import a distro as a plugin into a config you own, and kickstart.nvim if you want to build your own config and learn how it works.
 
 ## Install
 
@@ -142,7 +142,7 @@ Then open Neovim, wait for the plugins to install, restart, run `:CodeArtSetup` 
 
 ## Configure
 
-`:CodeArtSetup` writes the common choices for you ([Setup wizard](https://artart222.github.io/CodeArt/setup/)); `:CodeArtConfig` opens `codeart_settings.lua` (next to `init.lua`) to edit it yourself. It only needs what you change:
+`:CodeArtSetup` writes the common choices for you ([Setup wizard](https://artart222.github.io/CodeArt/setup/)); `:CodeArtConfig` opens `user/settings.lua` to edit it yourself. It only needs what you change:
 
 ```lua
 local M = {}
@@ -166,7 +166,7 @@ Some settings people often change:
 - `languages`: the [language packs](https://artart222.github.io/CodeArt/language-packs/) to set up and install. `:CodeArtLanguages` shows what each one installed.
 - `config.picker`: `"telescope"` (default) or `"snacks"` for the fuzzy finder, git pickers and `vim.ui.select` menus.
 - `disable_plugins.<name> = true` turns a plugin off; `false` turns on the ones that are off by default, such as `lspsaga` (Neovim's built-in LSP UI is used instead), `catppuccin` and `smooth_scroll`.
-- `additional_plugins` adds your own lazy.nvim specs, and `extra_which_keys` your own key maps.
+- Your own lazy.nvim specs go in `user/plugins/*.lua` (or `additional_plugins`), key maps in `user/keymaps.lua` (or `extra_which_keys` for which-key), autocmds in `user/autocmds.lua`.
 - `config.<plugin>` tables pass options to a plugin, for example `config.blink`, `config.conform` or `config.snacks`.
 
 Every option is on the [Configuration](https://artart222.github.io/CodeArt/configuration/) page, and every key map on the [Key maps](https://artart222.github.io/CodeArt/keymaps/) page.

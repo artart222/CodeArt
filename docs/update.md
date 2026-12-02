@@ -61,23 +61,23 @@ It refuses, and changes nothing, when:
 - a merge or rebase is in progress, or HEAD is detached
 - there is no snapshot yet (nothing has been updated since 2.8)
 
-Your settings file, your own language packs and any other git-ignored files are never touched by a rollback.
+Your `user/` folder and any other git-ignored files are never changed by a rollback. Going back to a version before 2.8, which reads `codeart_settings.lua` and `languages/`, also copies `user/settings.lua` and `user/languages/*.lua` there (it never overwrites a file); the next start of 2.8 moves them back, keeping whichever copy is newer.
 
 ## Customizations and local changes
 
-Put customizations in `codeart_settings.lua` (config root, ignored by git) and your own language packs in `languages/` (also ignored). Updates never touch them. See [Configuration](configuration.md) and the [Setup wizard](setup.md).
+Put customizations in the `user/` folder of the config: settings in `user/settings.lua`, plugin specs in `user/plugins/`, your own language packs in `user/languages/`, key maps in `user/keymaps.lua`. Git ignores the folder and updates never touch it. See [Configuration](configuration.md) and the [Setup wizard](setup.md).
 
 If you edited `lua/user_settings.lua` before 2.2, run `:CodeArtMigrateSettings` (CodeArt also offers this on first start), then `git checkout -- lua/user_settings.lua`. Otherwise those edits count as local changes and stop every update.
 
 ### Local changes to tracked files
 
-`:CodeArtUpdate` fetches first, so if you are offline or the remote can't be reached it stops before changing anything. If you changed files that git tracks (anything except `codeart_settings.lua`, `languages/` and other ignored files), it **stops before the update** and lists them:
+`:CodeArtUpdate` fetches first, so if you are offline or the remote can't be reached it stops before changing anything. If you changed files that git tracks (anything except `user/` and other ignored files), it **stops before the update** and lists them:
 
 ```text
 CodeArt was not updated: you changed files that the update may replace:
   lua/codeart/maps.lua
 Nothing was changed. Choose one, then run :CodeArtUpdate again:
-  - put your customizations in codeart_settings.lua (updates never touch it) and drop the edits: git -C ~/.config/nvim checkout -- <file>
+  - put your customizations in user/settings.lua (updates never touch it) and drop the edits: git -C ~/.config/nvim checkout -- <file>
   - or run :CodeArtUpdate stash to save them (git stash + a patch in ~/.local/state/nvim/codeart/backups), update, and put them back
   - or commit them and run git -C ~/.config/nvim pull --rebase yourself
 ```
@@ -99,7 +99,7 @@ git -C ~/.config/nvim stash apply <stash id>        # from the message or `git s
 git -C ~/.config/nvim apply --3way <path to patch>  # same changes, from the backup file
 ```
 
-Both leave conflict markers where your change and the update touched the same lines. Untracked and git-ignored files (such as `codeart_settings.lua`) are never touched. If your config has local commits, `:CodeArtUpdate` stops and asks you to run `git pull --rebase` yourself.
+Both leave conflict markers where your change and the update touched the same lines. Untracked and git-ignored files (such as everything in `user/`) are never touched. If your config has local commits, `:CodeArtUpdate` stops and asks you to run `git pull --rebase` yourself.
 
 ## Migrating from older CodeArt
 

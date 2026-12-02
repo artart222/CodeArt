@@ -1,6 +1,32 @@
-# Migrating to 2.2 – 2.7
+# Migrating to 2.2 – 2.8
 
-CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, and 2.7 moves rust-analyzer options to `config.rustaceanvim`. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, 2.7 moves rust-analyzer options to `config.rustaceanvim`, and 2.8 moves your settings and packs into the `user/` folder. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+
+## 2.8: your files move to `user/`
+
+Your files now live in one git-ignored folder, `user/`, next to `init.lua`; `lua/` is only CodeArt's code. **Nothing to do for most people:** on the first start of 2.8 CodeArt moves them for you and says what it did once.
+
+| 2.7 and older | 2.8 |
+|---------------|-----|
+| `codeart_settings.lua` | `user/settings.lua` |
+| `codeart_settings.lua.bak`, `.bak-<date>` | `user/backup/` |
+| `languages/<name>.lua` | `user/languages/<name>.lua` |
+| `additional_plugins` in the settings file | still works; or one spec per file in `user/plugins/` |
+| key maps and autocmds in `config.other_configs` | still works; or `user/keymaps.lua` and `user/autocmds.lua` |
+
+How the move works:
+
+- Each file is copied, the copy is checked, and only then the original moves to **`user/backup/`**. Nothing in `user/` is overwritten, and starting again finds nothing left to move.
+- A symlinked `codeart_settings.lua` or `languages/` (dotfiles) becomes a link to the same place, so your dotfiles keep working.
+- If both `codeart_settings.lua` and `user/settings.lua` exist, the newer one is used and the other goes to `user/backup/`. A pack in `languages/` that differs from the one in `user/languages/` goes to `user/backup/languages/`. Either way you get a note.
+- If the move fails (for example a file named `user` is in the way), CodeArt says why and keeps using the old files; fix the cause and run `:CodeArtMigrateSettings`.
+- `:checkhealth codeart` shows what moved and any old files left behind.
+
+Then:
+
+- If your settings refer to the old paths in code, for example `dofile(vim.fn.stdpath("config") .. "/languages/x.lua")`, change them (CodeArt's note mentions it).
+- Dotfiles: track `user/` instead of `codeart_settings.lua` and `languages/`.
+- Going back with `:CodeArtUpdate rollback` to a version before 2.8 copies `user/settings.lua` and `user/languages/` to the old places for it; 2.8 moves them back again.
 
 ## 2.7: Rust options move to `config.rustaceanvim` (breaking)
 

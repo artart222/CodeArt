@@ -12,14 +12,15 @@ Versions follow [Semantic Versioning](https://semver.org/): a patch for fixes on
 
 ## 2. Update plugins
 
-Do this in an isolated sandbox, never in your own config. Turn on the plugins that are off by default (for example `lspsaga = false`) in the sandbox's `codeart_settings.lua`, so their `lazy-lock.json` entries are updated rather than dropped.
+Do this in an isolated sandbox, never in your own config. Turn on the plugins that are off by default (for example `lspsaga = false`) in the sandbox's `user/settings.lua`, so their `lazy-lock.json` entries are updated rather than dropped.
 
 ```bash
 W=/tmp/codeart-release
 rm -rf "$W" && mkdir -p "$W"/xdg/{config,data,state,cache}
 git clone -q --branch release-X.Y.Z . "$W/repo"
 ln -sfn "$W/repo" "$W/xdg/config/nvim"
-printf 'return { disable_plugins = { lspsaga = false } }\n' > "$W/repo/codeart_settings.lua"
+mkdir -p "$W/repo/user"
+printf 'return { disable_plugins = { lspsaga = false } }\n' > "$W/repo/user/settings.lua"
 export XDG_CONFIG_HOME=$W/xdg/config XDG_DATA_HOME=$W/xdg/data XDG_STATE_HOME=$W/xdg/state XDG_CACHE_HOME=$W/xdg/cache
 nvim --headless -c "Lazy! restore" -c qa
 nvim --headless -c "Lazy! update" -c qa

@@ -198,7 +198,7 @@ See `:help lsp-defaults` and `:help diagnostic-defaults`.
 
 #### lspsaga (optional)
 
-lspsaga.nvim is off by default since 2.3. To turn it back on, set this in `codeart_settings.lua` and restart:
+lspsaga.nvim is off by default since 2.3. To turn it back on, set this in `user/settings.lua` and restart:
 
 ```lua
 M.disable_plugins = {
@@ -430,6 +430,6 @@ Set `disable_plugins.comment = true` to turn off the extra maps above (`gco`, `g
 
 Dashboard shortcuts match these maps (e.g. New File → `SPC b n`).
 
-Exact maps depend on which plugins you disable in `codeart_settings.lua`. Explore with which-key or read `lua/codeart/plugins/which-key.lua`.
+Exact maps depend on which plugins you disable in `user/settings.lua`. Explore with which-key or read `lua/codeart/plugins/which-key.lua`.
 
 Add your own maps with `extra_which_keys` — see [Configuration](configuration.md).

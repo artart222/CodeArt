@@ -7,7 +7,7 @@ Tests are separate: they stay on `<leader>T` and `:CodeArtTest` (see [Testing](t
 ## Quick start
 
 1. Open a file in your project (or `:cd` into it).
-2. Press `<leader>Rb` to build. CodeArt picks the build task (for example `make all`, `npm run build`, `cargo build` or `go build ./...`); when there are several, it asks which one.
+2. Press `<leader>Rb` to build. CodeArt picks the build task (for example `make all`, `cmake build`, `npm run build`, `cargo build`, `dotnet build` or `go build ./...`); when there are several, it asks which one. In a single file with no project around it, `<leader>Rp` offers to run that file (`python main.py`, `nvim -l init.lua`, `build and run main.c`, ...).
 3. The output opens in overseer's task list at the bottom. The cursor stays where it was.
 4. Press `<leader>Rr` to run the same task again.
 
@@ -26,22 +26,77 @@ Tests are separate: they stay on `<leader>T` and `:CodeArtTest` (see [Testing](t
 
 Tasks are looked up from the folder of the current file upwards (or from the working directory when no file is open).
 
+overseer itself finds these:
+
 | Project file | Tasks |
 |--------------|-------|
 | `Makefile` | Every make target (`make all`, `make build`, ...) |
 | `package.json` | Every script, run with npm, yarn, pnpm or bun (whichever lock file the project has) |
-| `Cargo.toml` | `cargo build`, `cargo run`, `cargo check`, `cargo test`, `cargo clean`, ... |
-| `go.mod` | `go build ./...`, `go run .`, `go vet ./...` (added by CodeArt) |
+| `Cargo.toml` | `cargo build`, `cargo run`, `cargo check`, `cargo test`, `cargo clippy`, `cargo clean`, ... |
 | `Justfile`, `mise.toml`, `Taskfile.yml`, `Rakefile`, `mix.exs`, `composer.json`, `deno.json`, `tox.ini` | Their tasks |
 | `.vscode/tasks.json` | The tasks VS Code would run, with their problem matchers |
 
+Every [language pack](language-packs.md) adds templates of its own (the pack's `run` field). They are offered whether or not the pack is in `languages`, and each shows only when its program is installed:
+
+| Pack | Detected by | Tasks |
+|------|-------------|-------|
+| `cpp` | `CMakeLists.txt` (the outermost one) | `cmake build` (configures `build/` first, with `compile_commands.json` for clangd), `cmake configure`, `ctest`, `cmake clean` |
+| `cpp` | a `.c` / `.cpp` file outside a CMake or Make project | `build and run <file>` (`cc` / `c++`, or gcc / clang) |
+| `csharp` | `*.sln`, `*.slnx`, `*.csproj` | `dotnet build`, `dotnet run` (next to a `.csproj`), `dotnet test`, `dotnet clean` |
+| `java` | `pom.xml` | `mvn compile`, `mvn package`, `mvn test`, `mvn clean` (`./mvnw` when the project has it) |
+| `java` | `settings.gradle(.kts)`, `build.gradle(.kts)`, `gradlew` | `gradle build`, `gradle run`, `gradle test`, `gradle clean` (`./gradlew` when the project has it) |
+| `java` | a `.java` file outside a Maven or Gradle project | `java <file>` |
+| `python` | a `.py` file | `python <file>`, with the project's `.venv` / `venv` (or `$VIRTUAL_ENV`), or `uv run` in a uv project |
+| `python` | `uv.lock`, `requirements.txt`, `pyproject.toml` / `setup.py`, `manage.py` | `uv sync`, `pip install -r requirements.txt`, `pip install -e .`, `manage.py runserver` |
+| `go` | `go.mod` | `go build ./...`, `go run .`, `go test ./...`, `go vet ./...`; `go run <file>` outside a module |
+| `rust` | a `.rs` file outside a Cargo project | `build and run <file>` (rustc) |
+| `web` | a `.js` / `.ts` file; `tsconfig.json` | `node <file>` (Node.js 22.18+ runs TypeScript too); `tsc --noEmit` when TypeScript is installed in the project |
+| `lua` | a `.lua` file; `stylua.toml`, `.busted`, `*.rockspec` | `nvim -l <file>`, `lua <file>`; `stylua --check .`, `busted`, `luarocks make` |
+| `bash` | a shell script | `bash <file>`, `shellcheck <file>` |
+| `docker` | `Dockerfile`; `compose.yaml` / `docker-compose.yml` | `docker build`, `hadolint Dockerfile`; `docker compose up`, `docker compose down` |
+| `markdown` | `mkdocs.yml`; a `.md` file | `mkdocs build`, `mkdocs serve`; `pandoc <file> to HTML` |
+| `toml` | a `.toml` file; `taplo.toml` | `taplo check <file>`; `taplo fmt --check` |
+| `yaml` | a `.yaml` file; `.github/workflows/` | `yamllint <file>`; `actionlint` |
+
+A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.
+
+### Templates in your own packs
+
+A pack in `user/languages/` can bring templates too:
+
+```lua
+-- user/languages/zig.lua
+return {
+  description = "Zig",
+  filetypes = { "zig" },
+  run = {
+    { name = "zig build", root = { "build.zig" }, cmd = { "zig", "build" }, tags = { "BUILD" } },
+    { name = "zig run $FILE", filetypes = { "zig" }, cmd = { "zig", "run", "$FILE" }, tags = { "RUN" } },
+  },
+}
+```
+
+| Field | What it does |
+|-------|--------------|
+| `name` | Shown in the list; `$FILE` becomes the file name |
+| `cmd` | A list (run without a shell), a string (run by the shell, so `&&` works) or `function(ctx)` returning either. `$FILE` is the current file, `$STEM` that path without its extension, `$ROOT` the project folder and `$DIRNAME` its name |
+| `root` | File or folder names that mark the project, looked up from the current file (globs such as `*.csproj` work), or `function(ctx)` returning the folder. Without it the task is for the current file |
+| `outermost` | Use the outermost match of `root` (as CMake does) |
+| `filetypes` | Only for these filetypes |
+| `when` | `function(ctx)` returning false hides the task |
+| `needs` | Programs that must be installed (default: the first word of a list `cmd`) |
+| `cwd` | `"root"` (the default with `root`) or `"file"` (the file's folder) |
+| `tags` | overseer tags; `BUILD` is what `:CodeArtBuild` runs |
+
+`ctx` has `file`, `filetype`, `dir`, `root` and `is_win`. `require("codeart.languages.util")` has helpers the built-in packs use: `python(root)`, `wrapper(root, "gradlew", "gradle")` and `build_and_run(compiler, file)`.
+
 ### Which task is the build
 
-`:CodeArtBuild` uses the tasks overseer marks as builds (`cargo build`, `go build`, VS Code tasks in the `build` group). Without those it looks for `make all`, `make build`, then any task with `build` in its name. If nothing matches it says so; `<leader>Rp` still lists every task.
+`:CodeArtBuild` uses the tasks tagged as builds (`cargo build`, `cmake build`, `dotnet build`, `mvn compile`, `gradle build`, `go build`, `uv sync`, `pip install -r requirements.txt`, `mkdocs build`, VS Code tasks in the `build` group). Without those it looks for `make all`, `make build`, then any task with `build` in its name. If nothing matches it says so; `<leader>Rp` still lists every task.
 
 ### A project with nothing to run
 
-If no project file is found, `:CodeArtRun` says "No tasks to run" instead of doing nothing. Add a Makefile or a `package.json` script, or write a `.vscode/tasks.json`.
+If nothing is found, `:CodeArtRun` says "No tasks to run" instead of doing nothing. Add a Makefile or a `package.json` script, write a `.vscode/tasks.json`, or add a template to a pack of your own (above).
 
 ## Options
 

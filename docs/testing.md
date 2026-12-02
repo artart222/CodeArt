@@ -90,7 +90,7 @@ To turn neotest off: `M.disable_plugins = { neotest = true }`. The `<leader>T` k
 A pack lists the adapter plugin in `test_plugins` and returns the adapter from `test`:
 
 ```lua
--- ~/.config/nvim/languages/zig.lua
+-- ~/.config/nvim/user/languages/zig.lua
 return {
   description = "Zig",
   filetypes = { "zig" },

@@ -16,7 +16,7 @@ git clone https://github.com/<your-username>/CodeArt ~/.config/codeart-dev
 NVIM_APPNAME=codeart-dev nvim
 ```
 
-On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `user_settings.example.lua`. That file is ignored by git, so you can change your own settings freely while developing.
+On first start CodeArt creates `user/settings.lua` from `user_settings.example.lua`. The `user/` folder is ignored by git, so you can change your own settings, plugins and key maps freely while developing.
 
 ## Where things live
 
@@ -24,8 +24,8 @@ On first start CodeArt creates `codeart_settings.lua` next to `init.lua` from `u
 | --- | --- |
 | `init.lua` | Entry point: version check, settings loader, then `codeart.options`, `codeart.maps`, `codeart.plugins`, `codeart.theme` |
 | `lua/codeart/defaults.lua` | Built-in default settings |
-| `lua/codeart/user_config.lua` | Loads `codeart_settings.lua`, merges it over the defaults, handles migration |
-| `user_settings.example.lua` | Template copied to `codeart_settings.lua` on first start |
+| `lua/codeart/user_config.lua` | Loads `user/settings.lua` (merged over the defaults), `user/plugins/`, `user/keymaps.lua` and `user/autocmds.lua`; moves 2.7 files into `user/` |
+| `user_settings.example.lua` | Template copied to `user/settings.lua` on first start |
 | `lua/user_settings.lua` | **Legacy 2.1 file, not a module. Do not edit**: it must stay unchanged until v3.0 so `git pull` keeps working for users who edited it (CI checks this). Code reads the settings with `require("codeart.settings")` |
 | `lua/codeart/options.lua`, `lua/codeart/utils.lua`, `lua/codeart/theme.lua` | Editor options and commands, shared helpers, colorscheme helpers |
 | `lua/codeart/plugins.lua` | lazy.nvim plugin specs |
@@ -78,7 +78,7 @@ nvim --headless --cmd "luafile scripts/ci/smoke.lua"      # startup smoke test (
 
 If you add, remove or rename a leader map, run `nvim -l scripts/gen_keymaps.lua` to update the tables in `docs/keymaps.md`.
 
-Then open Neovim normally and check the feature you changed, plus `:checkhealth` for related plugins. If your change touches settings loading, also test a fresh start with `codeart_settings.lua` deleted.
+Then open Neovim normally and check the feature you changed, plus `:checkhealth` for related plugins. If your change touches settings loading, also test a fresh start with `user/` moved away.
 
 `:Lazy sync` updates `lazy-lock.json`. Only commit lockfile changes when your PR is meant to update plugin versions.
 
@@ -89,7 +89,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 ```text
 feat: add rust language defaults
 fix(lsp): stop double formatting with conform
-docs: explain codeart_settings.lua
+docs: explain user/settings.lua
 chore(ci): test on latest stable Neovim
 ```
 

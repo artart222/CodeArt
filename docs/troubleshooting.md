@@ -9,7 +9,7 @@ Every problem comes with what to do, and for a missing program the install comma
 | Section | What it checks |
 |---------|----------------|
 | Neovim | The version (0.12 or newer) and whether it is a development build |
-| Settings | `codeart_settings.lua` loads; unknown keys (with a "did you mean"); **wrong value types**, such as `languages = "python"` instead of `{ "python" }`, `disable_plugins.lspsaga = "yes"` or `config.resize.step_h = "3"`; a pending move of an edited `lua/user_settings.lua`; the picker |
+| Settings | `user/settings.lua` loads; unknown keys (with a "did you mean"); **wrong value types**, such as `languages = "python"` instead of `{ "python" }`, `disable_plugins.lspsaga = "yes"` or `config.resize.step_h = "3"`; a pending move of an edited `lua/user_settings.lua`; the picker |
 | Language packs | The active packs, tools and parsers not installed yet, and tools skipped because a runtime is missing |
 | Runtimes for your language packs | Only the programs **your** packs need: Node.js and npm, Python, Go, cargo, Java (25 or newer for the current jdtls) and dotnet, and which packs use each one |
 | External tools | git, a C compiler, ripgrep, fd and the tree-sitter CLI (0.26.1 or newer) |
@@ -35,26 +35,26 @@ Install a language server with `:LspInstall <server>` (for example `:LspInstall 
 
 ## `:CodeArtUpdate` stopped or failed
 
-- **"CodeArt was not updated: you changed files that the update may replace":** you edited files that git tracks. Nothing was changed. Move your customizations to `codeart_settings.lua` and restore the files (`git -C ~/.config/nvim checkout -- <file>`), or run `:CodeArtUpdate stash` to keep them through the update. A changed `lazy-lock.json` usually comes from `:Lazy update`; restoring it is safe. See [Update](update.md#local-changes-to-tracked-files).
+- **"CodeArt was not updated: you changed files that the update may replace":** you edited files that git tracks. Nothing was changed. Move your customizations to `user/settings.lua` and restore the files (`git -C ~/.config/nvim checkout -- <file>`), or run `:CodeArtUpdate stash` to keep them through the update. A changed `lazy-lock.json` usually comes from `:Lazy update`; restoring it is safe. See [Update](update.md#local-changes-to-tracked-files).
 - **Could not reach the remote:** check your connection and try again. Nothing was changed.
 - **Local commits:** your config has commits that aren't on the remote. Run `git -C ~/.config/nvim pull --rebase` yourself.
 - **No upstream branch:** you are on another branch. Run `git -C ~/.config/nvim switch main`.
 - **(`:CodeArtUpdate stash`) Your local changes conflict with the update:** CodeArt is updated, and your edits to tracked files are kept in a git stash and in a patch under `stdpath("state")/codeart/backups/`. Restore them with the `git stash apply` or `git apply --3way` command from the message.
 - **A Mason tool or parser failed to update:** the summary lists it and the other steps still ran. Open `:Mason` or run `:TSUpdate` to see the error.
 
-Your settings belong in `codeart_settings.lua`, which git ignores and updates never touch. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua`.
+Your settings belong in `user/settings.lua`, which git ignores and updates never touch. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua`.
 
 ## "module 'utils' not found" (or `user_settings`, `plugins.…`) after updating to 2.5
 
-CodeArt 2.5 moved its Lua modules under `lua/codeart/`. Your `codeart_settings.lua` (or a pack in `languages/`) still uses an old name. The error says which new name to use, for example `require("codeart.utils")` instead of `require("utils")`. See the table in [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking).
+CodeArt 2.5 moved its Lua modules under `lua/codeart/`. Your `user/settings.lua` (or a pack in `user/languages/`) still uses an old name. The error says which new name to use, for example `require("codeart.utils")` instead of `require("utils")`. See the table in [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking).
 
 ## A setting has the wrong type
 
-`:checkhealth codeart` reports it, for example ``config.picker` should be a string (got number)``. Fix the value in `codeart_settings.lua`; the [Configuration](configuration.md#reference) reference lists the type of every CodeArt option.
+`:checkhealth codeart` reports it, for example ``config.picker` should be a string (got number)``. Fix the value in `user/settings.lua`; the [Configuration](configuration.md#reference) reference lists the type of every CodeArt option.
 
 ## A warning about unknown settings
 
-Your `codeart_settings.lua` has a key CodeArt doesn't read, so it has no effect. Usually it's a typo (the warning suggests the closest name) or a setting renamed in 2.0, such as `config.cmp` (now `config.blink`) or `disable_plugins.nvim_tree` (now `neo_tree`). Fix or remove the key and restart. Options inside a plugin's table (for example `config.telescope.defaults`) are passed to the plugin and never reported.
+Your `user/settings.lua` has a key CodeArt doesn't read, so it has no effect. Usually it's a typo (the warning suggests the closest name) or a setting renamed in 2.0, such as `config.cmp` (now `config.blink`) or `disable_plugins.nvim_tree` (now `neo_tree`). Fix or remove the key and restart. Options inside a plugin's table (for example `config.telescope.defaults`) are passed to the plugin and never reported.
 
 ## A one-time notice about a renamed setting
 
@@ -84,7 +84,7 @@ Install a clipboard provider: `xclip` or `xsel` on X11, `wl-clipboard` on Waylan
 
 ## The colorscheme resets when I restart
 
-Pick it permanently in `codeart_settings.lua`:
+Pick it permanently in `user/settings.lua`:
 
 ```lua
 M.config = {

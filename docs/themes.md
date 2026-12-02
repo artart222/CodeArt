@@ -27,7 +27,7 @@ Or run `:colorscheme <name>`. The pickers use Telescope or the snacks.nvim picke
 
 ## Make it the default
 
-A theme picked with `:colorscheme` lasts until you quit. To keep it, set it in `codeart_settings.lua` (`:CodeArtConfig` opens it):
+A theme picked with `:colorscheme` lasts until you quit. To keep it, set it in `user/settings.lua` (`:CodeArtConfig` opens it):
 
 ```lua
 M.config = {

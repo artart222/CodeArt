@@ -121,4 +121,4 @@ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 Remove-Item -Recurse -Force $HOME\AppData\Local\nvim, $HOME\AppData\Local\nvim-data
 ```
 
-For an `NVIM_APPNAME=codeart` install, replace `nvim` with `codeart` in those paths. Back up `codeart_settings.lua` first if you want to keep your settings. Tools the installer scripts added (Neovim, ripgrep, fd, fonts, ...) are left in place; remove them with your package manager if you no longer need them.
+For an `NVIM_APPNAME=codeart` install, replace `nvim` with `codeart` in those paths. Back up the `user/` folder first if you want to keep your settings, plugins and key maps. Tools the installer scripts added (Neovim, ripgrep, fd, fonts, ...) are left in place; remove them with your package manager if you no longer need them.

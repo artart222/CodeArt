@@ -15,7 +15,7 @@ Examples: `:LspInstall lua_ls`, `:LspInstall pyright`.
 
 Open `:Mason` for the UI. Commands work from a fresh Dashboard session (`LspInstall` / `LspUninstall` lazy-load mason-lspconfig).
 
-Configure servers in `codeart_settings.lua`:
+Configure servers in `user/settings.lua`:
 
 ```lua
 M.config.lsp = function()

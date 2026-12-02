@@ -3,7 +3,7 @@
 A language pack turns on everything a language needs in one line: language servers, a formatter, a linter, treesitter parsers, a debugger and a test adapter. CodeArt installs the tools with [Mason](https://github.com/mason-org/mason.nvim) in the background, so you can clone, pick your languages and start coding.
 
 ```lua
--- codeart_settings.lua (:CodeArtConfig opens it)
+-- user/settings.lua (:CodeArtConfig opens it)
 local M = {}
 
 M.languages = { "python", "web", "lua" }
@@ -129,10 +129,10 @@ M.config = {
 
 ## Your own packs
 
-Put a file in a `languages` folder next to `codeart_settings.lua` (for example `~/.config/nvim/languages/zig.lua`). The file name is the pack name. Like `codeart_settings.lua`, the folder is ignored by git, so `:CodeArtUpdate` never touches it.
+Put a file in `user/languages/` (for example `~/.config/nvim/user/languages/zig.lua`). The file name is the pack name. Like the rest of `user/`, the folder is ignored by git, so `:CodeArtUpdate` never touches it. (CodeArt 2.7 and older read packs from `languages/` next to `init.lua`; 2.8 moves them.)
 
 ```lua
--- ~/.config/nvim/languages/zig.lua
+-- ~/.config/nvim/user/languages/zig.lua
 return {
   description = "Zig",
   filetypes = { "zig" },
@@ -144,11 +144,11 @@ return {
 ```
 
 ```lua
--- codeart_settings.lua
+-- user/settings.lua
 M.languages = { "zig", "lua" }
 ```
 
-A file with the same name as a built-in pack (for example `languages/python.lua`) replaces that pack. Copy the built-in one from `lua/codeart/languages/` and change what you need.
+A file with the same name as a built-in pack (for example `user/languages/python.lua`) replaces that pack. Copy the built-in one from `lua/codeart/languages/` and change what you need.
 
 A pack that needs CodeArt's helpers requires them by their `codeart.` names, for example `require("codeart.languages.util")` or `require("codeart.utils")`. The old top-level names (`utils`, `plugins.…`) were removed in 2.5 (see [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking)). `:CodeArtSetup` lists your own packs next to the built-in ones.
 
@@ -174,5 +174,6 @@ Every pack is checked when CodeArt starts. A pack that fails to load or has a wr
 | `plugins` | list of lazy.nvim specs | Other plugins the pack needs (the `rust` pack's rustaceanvim); installed only while the pack is on |
 | `lsp_managed` | `{ server = "plugin" }` | Servers a plugin starts itself; CodeArt and mason-lspconfig leave them alone and `:CodeArtLanguages` shows who starts them |
 | `mason` | list | Mason packages: `"name"` or `{ "name", needs = "program" }` (`needs` may be a list; any one of them is enough) |
+| `run` | list of templates | Run and build tasks for `<leader>R` / `:CodeArtRun`, offered whether or not the pack is on; see [Running and building](running.md#templates-in-your-own-packs) |
 
 `require("codeart.languages.install").bin("name")` returns the full path of a program from Mason (or PATH), and `require("codeart.languages.util").set_configs(dap, filetypes, configs)` adds launch configurations without replacing existing ones. See [Debugging](debugging.md).
