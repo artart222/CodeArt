@@ -65,7 +65,7 @@ vim.schedule(function()
       return vim.uv.now() - start
     end
     -- Adapters that find tests through the language server (rustaceanvim)
-    -- need it ready first: wait until it answers this request with results.
+    -- need it ready first: wait until it answers this request with a test.
     local method = vim.env.CODEART_TEST_LSP_METHOD
     if method and method ~= "" then
       local function answered()
@@ -77,7 +77,17 @@ vim.schedule(function()
           textDocument = { uri = vim.uri_from_fname(path) },
         }, bufnr, { timeout = 10000 })
         last_answer = vim.inspect({ err = err, result = result })
-        return not err and type(result) == "table" and #result > 0
+        -- Right after start rust-analyzer answers with only "cargo check"
+        -- until the project is loaded: wait for a test runnable.
+        if err or type(result) ~= "table" then
+          return false
+        end
+        for _, runnable in ipairs(result) do
+          if tostring(runnable.label):find("test", 1, true) then
+            return true
+          end
+        end
+        return false
       end
       while elapsed() < timeout and not answered() do
         nio.sleep(1000)
