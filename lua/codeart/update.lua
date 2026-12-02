@@ -358,9 +358,12 @@ function M.snapshots(dir)
       end
     end
   end
+  -- Newest first; `usec` orders snapshots saved within the same second.
   table.sort(list, function(a, b)
-    if a.time ~= b.time then
-      return a.time > b.time
+    local ta = a.time * 1e6 + (tonumber(a.usec) or 0)
+    local tb = b.time * 1e6 + (tonumber(b.usec) or 0)
+    if ta ~= tb then
+      return ta > tb
     end
     return a.file > b.file
   end)
@@ -373,9 +376,12 @@ end
 function M.save_snapshot(snap)
   local dir = snap.dir or M.snapshot_dir
   vim.fn.mkdir(dir, "p")
-  local time = snap.time or os.time()
-  local data = { commit = snap.commit, version = snap.version, time = time, lock = snap.lock }
-  local path = vim.fs.joinpath(dir, string.format("%s-%s.json", os.date("%Y%m%d-%H%M%S", time), snap.commit:sub(1, 12)))
+  local sec, usec = vim.uv.gettimeofday()
+  local time = snap.time or sec
+  usec = snap.time and 0 or usec
+  local data = { commit = snap.commit, version = snap.version, time = time, usec = usec, lock = snap.lock }
+  local path =
+    vim.fs.joinpath(dir, string.format("%s-%06d-%s.json", os.date("%Y%m%d-%H%M%S", time), usec, snap.commit:sub(1, 12)))
   local ok, err = pcall(vim.fn.writefile, { vim.json.encode(data) }, path)
   if not ok then
     return false, tostring(err)
