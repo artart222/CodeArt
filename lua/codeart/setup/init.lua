@@ -7,7 +7,8 @@
 --      you cancel)
 --   3. picker: Telescope or snacks
 --   4. file tree: neo-tree or none
---   5. optional plugins (pick several, then "Done")
+--   5. optional plugins (pick several, then "Done"), with neotest and
+--      sessions (config.sessions.enabled)
 --   6. format on save
 -- Then it shows the resulting codeart_settings.lua and writes it only when
 -- you confirm. An existing file is copied to codeart_settings.lua.bak first,
@@ -25,6 +26,7 @@ local M = {}
 local edit = require("codeart.setup.lua_edit")
 
 -- Optional plugins offered in question 5: disable_plugins key and label.
+-- An entry with `setting` is a config switch instead (true when picked).
 M.optional_plugins = {
   { key = "lspsaga", label = "lspsaga.nvim: LSP UI (finder, hover, code action menu, rename window)" },
   { key = "outline", label = "outline.nvim: symbols outline sidebar" },
@@ -38,7 +40,25 @@ M.optional_plugins = {
   { key = "smooth_scroll", label = "smooth scrolling (snacks.nvim)" },
   { key = "better_escape", label = "better-escape.nvim: jk / jj to leave insert mode" },
   { key = "nvim_dap", label = "nvim-dap: debugging (with nvim-dap-ui)" },
+  { key = "neotest", label = "neotest: run and debug tests (<leader>T)" },
+  {
+    key = "sessions",
+    label = "sessions: save open files per folder on quit, load with <leader>sl",
+    setting = { "config", "sessions", "enabled" },
+  },
 }
+
+---Current on/off state of an optional plugin entry.
+function M.plugin_on(p, settings)
+  if p.setting then
+    local t = settings
+    for _, k in ipairs(p.setting) do
+      t = type(t) == "table" and t[k] or nil
+    end
+    return t == true
+  end
+  return not (settings.disable_plugins or {})[p.key]
+end
 
 -- Plugins switched together with another key (nvim_dap brings its UI).
 M.linked_plugins = {
@@ -362,7 +382,11 @@ function M.changes(answers, settings)
   if answers.plugins then
     for _, p in ipairs(M.optional_plugins) do
       local off = not answers.plugins[p.key]
-      if off ~= (disable[p.key] == true) then
+      if p.setting then
+        if (not off) ~= M.plugin_on(p, settings) then
+          add(vim.deepcopy(p.setting), not off, p.key .. (off and " off" or " on"))
+        end
+      elseif off ~= (disable[p.key] == true) then
         add({ "disable_plugins", p.key }, off, p.key .. (off and " off" or " on"))
         for _, linked in ipairs(M.linked_plugins[p.key] or {}) do
           if off ~= (disable[linked] == true) then
@@ -584,7 +608,7 @@ function M.run(opts)
   local function ask_plugins()
     local on = {}
     for _, p in ipairs(M.optional_plugins) do
-      on[p.key] = not settings.disable_plugins[p.key]
+      on[p.key] = M.plugin_on(p, settings)
     end
     multi_select(select, "Optional plugins", M.optional_plugins, on, function(result)
       if not result then
