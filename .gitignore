@@ -8,6 +8,6 @@ plugin
 /codeart_settings.lua.bak*
 /languages/
 
-# MkDocs build output
+# Docs build output (Zensical keeps its own cache in .cache/, which ignores itself)
 site/
 __pycache__/

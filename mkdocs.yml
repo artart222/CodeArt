@@ -1,3 +1,5 @@
+# Built with Zensical (https://zensical.org), which reads this file:
+#   zensical build --strict && zensical build --strict -f mkdocs-fa.yml
 site_name: CodeArt
 site_description: A fast, batteries-included Neovim configuration written in Lua.
 site_url: https://artart222.github.io/CodeArt/
@@ -16,6 +18,8 @@ exclude_docs: |
 
 theme:
   name: material
+  # Zensical's Material-compatible look (its default is "modern").
+  variant: classic
   palette:
     - media: "(prefers-color-scheme: dark)"
       scheme: slate

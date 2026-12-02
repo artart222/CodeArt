@@ -1,7 +1,7 @@
 name: Docs
 
-# Builds the MkDocs site from docs/ (English) and docs/fa/ (Persian) and
-# publishes it to GitHub Pages.
+# Builds the docs site with Zensical from docs/ (English) and docs/fa/
+# (Persian) and publishes it to GitHub Pages.
 # Needs Settings → Pages → Source: "GitHub Actions" in the repository.
 
 on:
@@ -40,15 +40,18 @@ jobs:
           cache: pip
           cache-dependency-path: docs/requirements.txt
 
-      - name: Install MkDocs
+      - name: Install Zensical
         run: pip install -r docs/requirements.txt
 
       - name: Build (strict)
         # English site into site/, then the Persian edition (docs/fa/) into
-        # site/fa/. The English build cleans site/, so it must run first.
+        # site/fa/. The English build cleans site/, so it must run first. --strict
+        # fails on broken links and anchors; pages missing from the nav are
+        # caught by the wiki build (scripts/wiki/build_wiki.py).
         run: |
-          mkdocs build --strict
-          mkdocs build --strict -f mkdocs-fa.yml
+          zensical build --strict
+          zensical build --strict -f mkdocs-fa.yml
+          test -f site/index.html && test -f site/fa/index.html
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'

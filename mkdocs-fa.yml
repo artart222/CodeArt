@@ -1,6 +1,6 @@
-# Persian (فارسی) edition of the docs, from docs/fa/. Built after the English
-# site into site/fa/ (see .github/workflows/docs.yml):
-#   mkdocs build --strict && mkdocs build --strict -f mkdocs-fa.yml
+# Persian (فارسی) edition of the docs, from docs/fa/. Built with Zensical after
+# the English site into site/fa/ (see .github/workflows/docs.yml):
+#   zensical build --strict && zensical build --strict -f mkdocs-fa.yml
 INHERIT: mkdocs.yml
 
 site_name: CodeArt (فارسی)
