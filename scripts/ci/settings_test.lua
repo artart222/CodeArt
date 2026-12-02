@@ -2533,6 +2533,8 @@ test("run templates: each kind of project gets its tasks", function()
     "gh/.github/workflows/ci.yml",
     "docs/mkdocs.yml",
     "docs/r.md",
+    "zdocs/zensical.toml",
+    "zdocs/z.md",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2579,6 +2581,7 @@ R.cases = {
   cargo = gen("cargo/main.rs", "rust"),
   gh = gen("gh/.github/workflows/ci.yml", "yaml"),
   docs = gen("docs/r.md", "markdown"),
+  zdocs = gen("zdocs/z.md", "markdown"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2634,7 +2637,12 @@ vim.fn.executable = executable
     sorted({ "docker build", "docker compose down", "docker compose up", "hadolint Dockerfile" }),
     "docker"
   )
-  eq(names("docs"), sorted({ "mkdocs build", "mkdocs serve", "pandoc r.md to HTML" }), "mkdocs")
+  eq(
+    names("docs"),
+    sorted({ "mkdocs build", "mkdocs serve", "pandoc r.md to HTML", "zensical build", "zensical serve" }),
+    "mkdocs.yml: MkDocs and Zensical"
+  )
+  eq(names("zdocs"), sorted({ "pandoc z.md to HTML", "zensical build", "zensical serve" }), "zensical.toml")
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)
 

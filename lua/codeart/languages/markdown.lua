@@ -17,6 +17,19 @@ return {
   run = {
     { name = "mkdocs build", root = { "mkdocs.yml", "mkdocs.yaml" }, cmd = { "mkdocs", "build" }, tags = { "BUILD" } },
     { name = "mkdocs serve", root = { "mkdocs.yml", "mkdocs.yaml" }, cmd = { "mkdocs", "serve" }, tags = { "RUN" } },
+    -- Zensical (the successor of Material for MkDocs) also reads mkdocs.yml.
+    {
+      name = "zensical build",
+      root = { "zensical.toml", "mkdocs.yml", "mkdocs.yaml" },
+      cmd = { "zensical", "build" },
+      tags = { "BUILD" },
+    },
+    {
+      name = "zensical serve",
+      root = { "zensical.toml", "mkdocs.yml", "mkdocs.yaml" },
+      cmd = { "zensical", "serve" },
+      tags = { "RUN" },
+    },
     {
       name = "pandoc $FILE to HTML",
       filetypes = { "markdown" },

@@ -52,7 +52,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `lua` | فایل `.lua`؛ `stylua.toml`، `.busted`، `*.rockspec` | `nvim -l <file>`، `lua <file>`؛ `stylua --check .`، `busted`، `luarocks make` |
 | `bash` | اسکریپت shell | `bash <file>`، `shellcheck <file>` |
 | `docker` | `Dockerfile`؛ `compose.yaml` / `docker-compose.yml` | `docker build`، `hadolint Dockerfile`؛ `docker compose up`، `docker compose down` |
-| `markdown` | `mkdocs.yml`؛ فایل `.md` | `mkdocs build`، `mkdocs serve`؛ `pandoc <file> to HTML` |
+| `markdown` | `mkdocs.yml` یا `zensical.toml`؛ فایل `.md` | `mkdocs build`، `mkdocs serve` (فقط با `mkdocs.yml`)؛ `zensical build`، `zensical serve`؛ `pandoc <file> to HTML` |
 | `toml` | فایل `.toml`؛ `taplo.toml` | `taplo check <file>`؛ `taplo fmt --check` |
 | `yaml` | فایل `.yaml`؛ `.github/workflows/` | `yamllint <file>`؛ `actionlint` |
 
@@ -78,7 +78,7 @@ return {
 
 ### کدام کار build است
 
-`:CodeArtBuild` کارهایی را برمی‌دارد که به‌عنوان build علامت خورده‌اند (`cargo build`، `cmake build`، `dotnet build`، `mvn compile`، `gradle build`، `go build`، `uv sync`، `pip install -r requirements.txt`، `mkdocs build`، کارهای گروه `build` در VS Code). اگر چنین کاری نباشد به‌ترتیب دنبال `make all`، `make build` و بعد هر کاری که `build` در نامش دارد می‌گردد. اگر چیزی پیدا نشود همین را می‌گوید؛ `<leader>Rp` همچنان همهٔ کارها را نشان می‌دهد.
+`:CodeArtBuild` کارهایی را برمی‌دارد که به‌عنوان build علامت خورده‌اند (`cargo build`، `cmake build`، `dotnet build`، `mvn compile`، `gradle build`، `go build`، `uv sync`، `pip install -r requirements.txt`، `mkdocs build`، `zensical build`، کارهای گروه `build` در VS Code). اگر چنین کاری نباشد به‌ترتیب دنبال `make all`، `make build` و بعد هر کاری که `build` در نامش دارد می‌گردد. اگر چیزی پیدا نشود همین را می‌گوید؛ `<leader>Rp` همچنان همهٔ کارها را نشان می‌دهد.
 
 ### پروژه‌ای که چیزی برای اجرا ندارد
 

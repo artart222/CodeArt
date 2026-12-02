@@ -54,7 +54,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `lua` | a `.lua` file; `stylua.toml`, `.busted`, `*.rockspec` | `nvim -l <file>`, `lua <file>`; `stylua --check .`, `busted`, `luarocks make` |
 | `bash` | a shell script | `bash <file>`, `shellcheck <file>` |
 | `docker` | `Dockerfile`; `compose.yaml` / `docker-compose.yml` | `docker build`, `hadolint Dockerfile`; `docker compose up`, `docker compose down` |
-| `markdown` | `mkdocs.yml`; a `.md` file | `mkdocs build`, `mkdocs serve`; `pandoc <file> to HTML` |
+| `markdown` | `mkdocs.yml` or `zensical.toml`; a `.md` file | `mkdocs build`, `mkdocs serve` (only with `mkdocs.yml`); `zensical build`, `zensical serve`; `pandoc <file> to HTML` |
 | `toml` | a `.toml` file; `taplo.toml` | `taplo check <file>`; `taplo fmt --check` |
 | `yaml` | a `.yaml` file; `.github/workflows/` | `yamllint <file>`; `actionlint` |
 
@@ -92,7 +92,7 @@ return {
 
 ### Which task is the build
 
-`:CodeArtBuild` uses the tasks tagged as builds (`cargo build`, `cmake build`, `dotnet build`, `mvn compile`, `gradle build`, `go build`, `uv sync`, `pip install -r requirements.txt`, `mkdocs build`, VS Code tasks in the `build` group). Without those it looks for `make all`, `make build`, then any task with `build` in its name. If nothing matches it says so; `<leader>Rp` still lists every task.
+`:CodeArtBuild` uses the tasks tagged as builds (`cargo build`, `cmake build`, `dotnet build`, `mvn compile`, `gradle build`, `go build`, `uv sync`, `pip install -r requirements.txt`, `mkdocs build`, `zensical build`, VS Code tasks in the `build` group). Without those it looks for `make all`, `make build`, then any task with `build` in its name. If nothing matches it says so; `<leader>Rp` still lists every task.
 
 ### A project with nothing to run
 
