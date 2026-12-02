@@ -124,8 +124,18 @@ local function mason_bin(name)
   end
 end
 
+-- rustup puts a rust-analyzer proxy on PATH even when the component is not
+-- installed; it only fails when run, so try it.
+local PROBE = { ["rust-analyzer"] = true }
+
 local function have(program)
-  return vim.fn.executable(program) == 1 or mason_bin(program) ~= nil
+  if mason_bin(program) then
+    return true
+  end
+  if vim.fn.executable(program) ~= 1 then
+    return false
+  end
+  return not PROBE[program] or vim.system({ program, "--version" }):wait().code == 0
 end
 
 local wanted = {}
