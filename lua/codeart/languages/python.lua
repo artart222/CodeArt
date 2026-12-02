@@ -76,6 +76,12 @@ return {
       }
     end
   end,
+  -- pytest (or unittest when pytest is missing), with the project's virtual
+  -- environment; debugging uses the debugpy adapter above.
+  test_plugins = { { "nvim-neotest/neotest-python" } },
+  test = function()
+    return require("codeart.languages.util").neotest_adapter("neotest-python", { python = python_path })
+  end,
   mason = {
     { "basedpyright", needs = { "python3", "python" } },
     "ruff",
