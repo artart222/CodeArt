@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Planned as 2.7.0.
+## [2.7.0] - 2026-12-02
 
 ### BREAKING
 
@@ -19,13 +19,12 @@ Planned as 2.7.0.
 - **Renaming or moving a file in neo-tree updates imports** with [nvim-lsp-file-operations](https://github.com/antosha417/nvim-lsp-file-operations) for servers that support it (`disable_plugins.lsp_file_operations` turns it off).
 - **`:CodeArtSetup`** offers neotest and sessions in the optional plugins list.
 - **`:checkhealth codeart`** has Testing, LSP inlay hints and code lens, and Sessions sections.
-- **CI:** a `neotest` job runs a sample project per adapter (`scripts/ci/fixtures/`, `scripts/ci/neotest_fixtures.lua`): lua, python, go, jest, vitest and rust must pass; cpp, java and csharp run but may fail for now. The settings tests cover the new options, packs and keys.
+- **CI:** a `neotest` job runs a sample project per adapter (`scripts/ci/fixtures/`, `scripts/ci/neotest_fixtures.lua`): lua, python, go, jest, vitest and rust must pass; cpp, java and csharp run too (they passed on release; that step may still fail without failing the job). The settings tests cover the new options, packs and keys.
 
 ### Fixed
 
 - **DAP F-keys before the first debug key:** `<F5>`, `<F9>`, `<F10>`, `<F11>` and `<S-F11>` are now nvim-dap load keys, so they work before nvim-dap or which-key has loaded.
-
-- **Java 25:** the current jdtls (what Mason installs) needs Java 25 and exits on 21. `:checkhealth codeart` warns below 25 and its install hints name the Java 25 packages (`openjdk@25`, `openjdk-25-jdk`, `jdk25-openjdk`, `java-25-openjdk-devel`, `openjdk25`, `EclipseAdoptium.Temurin.25.JDK`). Debian 12 and older Ubuntu releases before 22.04 have no Java 25 package; install Temurin 25 there.
+- **Java 25:** the current jdtls (what Mason installs) needs Java 25 and exits with code 13 on Java 21, so the `java` pack and Java tests need a Java 25 JDK. `:checkhealth codeart` warns below 25 and its install hints name the Java 25 packages (`openjdk@25`, `openjdk-25-jdk`, `jdk25-openjdk`, `java-25-openjdk-devel`, `openjdk25`, `EclipseAdoptium.Temurin.25.JDK`). Debian 12 and older Ubuntu releases before 22.04 have no Java 25 package; install Temurin 25 there.
 
 ### Documentation
 
