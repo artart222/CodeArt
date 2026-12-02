@@ -1,0 +1,1 @@
+print("codeart python ok")

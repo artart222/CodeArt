@@ -2371,7 +2371,7 @@ local function run_fixture(name, needs)
     if vim.env.CODEART_RUN_FIXTURES_STRICT == "1" then
       error(needs .. " is not installed")
     end
-    error("SKIP " .. needs .. " is not installed")
+    error("SKIP " .. needs .. " is not installed", 0)
   end
   local box = new_box()
   local work = vim.fs.joinpath(box.dir, name)
@@ -2467,6 +2467,271 @@ end
     )
   )
   check(has_note(r, "No tasks to run in", WARN), vim.inspect(r.notes))
+end)
+
+test("run templates: every built-in pack has run templates and they validate", function()
+  local r = boot(
+    new_box(),
+    [[
+local languages = require("codeart.languages")
+R.packs = {}
+for _, name in ipairs(languages.builtin) do
+  local pack = languages.get(name)
+  R.packs[name] = { count = pack.run and #pack.run or 0, problems = languages.validate(pack, name) }
+end
+]]
+  )
+  for name, p in pairs(r.packs) do
+    check(p.count > 0, name .. " has no run templates")
+    eq(p.problems, {}, name .. " problems")
+  end
+end)
+
+test("run templates: each kind of project gets its tasks", function()
+  local box = new_box()
+  local base = vim.fs.joinpath(box.dir, "projects")
+  local files = {
+    "cmake/CMakeLists.txt",
+    "cmake/src/CMakeLists.txt",
+    "cmake/src/a.cpp",
+    "make/Makefile",
+    "make/a.c",
+    "lone/a.c",
+    "lone/b.lua",
+    "lone/c.sh",
+    "lone/d.js",
+    "lone/e.rs",
+    "lone/F.java",
+    "lone/g.toml",
+    "lone/h.yaml",
+    "lone/main.go",
+    "uv/uv.lock",
+    "uv/pyproject.toml",
+    "uv/m.py",
+    "pip/pyproject.toml",
+    "pip/requirements.txt",
+    "pip/m.py",
+    "django/manage.py",
+    "dotnet/app.csproj",
+    "dotnet/Program.cs",
+    "sln/all.sln",
+    "maven/pom.xml",
+    "maven/mvnw",
+    "maven/A.java",
+    "gradle/settings.gradle",
+    "gradle/gradlew",
+    "gradle/app/build.gradle",
+    "gradle/app/App.java",
+    "docker/Dockerfile",
+    "docker/compose.yaml",
+    "gomod/go.mod",
+    "gomod/main.go",
+    "cargo/Cargo.toml",
+    "cargo/main.rs",
+    "gh/.github/workflows/ci.yml",
+    "docs/mkdocs.yml",
+    "docs/r.md",
+  }
+  for _, f in ipairs(files) do
+    write(vim.fs.joinpath(base, f), "")
+  end
+  local r = boot(
+    box,
+    string.format(
+      [[
+local base = %q
+local rt = require("codeart.run_templates")
+local executable = vim.fn.executable
+vim.fn.executable = function() return 1 end
+local function gen(file, ft)
+  local path = vim.fs.joinpath(base, file)
+  local dir = vim.fs.dirname(path)
+  local out = {}
+  for _, t in ipairs(rt.generate({ dir = dir, filetype = ft, codeart_file = path })) do
+    local def = t.builder()
+    out[t.name] = { cmd = def.cmd, cwd = def.cwd and vim.fs.relpath(base, def.cwd) or def.cwd, tags = t.tags }
+  end
+  return out
+end
+R.cases = {
+  cmake = gen("cmake/src/a.cpp", "cpp"),
+  make = gen("make/a.c", "c"),
+  c = gen("lone/a.c", "c"),
+  lua = gen("lone/b.lua", "lua"),
+  sh = gen("lone/c.sh", "sh"),
+  js = gen("lone/d.js", "javascript"),
+  rs = gen("lone/e.rs", "rust"),
+  java = gen("lone/F.java", "java"),
+  toml = gen("lone/g.toml", "toml"),
+  yaml = gen("lone/h.yaml", "yaml"),
+  go = gen("lone/main.go", "go"),
+  uv = gen("uv/m.py", "python"),
+  pip = gen("pip/m.py", "python"),
+  django = gen("django/manage.py", "python"),
+  dotnet = gen("dotnet/Program.cs", "cs"),
+  sln = gen("sln/all.sln", "xml"),
+  maven = gen("maven/A.java", "java"),
+  gradle = gen("gradle/app/App.java", "java"),
+  docker = gen("docker/Dockerfile", "dockerfile"),
+  gomod = gen("gomod/main.go", "go"),
+  cargo = gen("cargo/main.rs", "rust"),
+  gh = gen("gh/.github/workflows/ci.yml", "yaml"),
+  docs = gen("docs/r.md", "markdown"),
+}
+local cmake = {}
+for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
+  cmake[#cmake + 1] = t
+end
+R.cmake_build = vim.tbl_map(function(t) return t.name end, require("codeart.run").build_candidates(cmake))
+vim.fn.executable = function() return 0 end
+R.none = vim.tbl_count(gen("cmake/src/a.cpp", "cpp"))
+vim.fn.executable = executable
+]],
+      base
+    )
+  )
+  local function names(case)
+    local n = vim.tbl_keys(r.cases[case] or {})
+    table.sort(n)
+    return n
+  end
+  local function sorted(t)
+    table.sort(t)
+    return t
+  end
+  eq(names("cmake"), sorted({ "cmake build", "cmake clean", "cmake configure", "ctest" }), "cmake")
+  eq(r.cases.cmake["cmake build"].cwd, "cmake", "cmake uses the outermost CMakeLists.txt")
+  eq(r.cases.cmake["cmake build"].tags, { "BUILD" }, "cmake build tag")
+  eq(r.cmake_build, { "cmake build" }, ":CodeArtBuild picks cmake build")
+  eq(names("make"), {}, "Makefile project: overseer's make templates only")
+  eq(names("c"), { "build and run a.c" }, "single C file")
+  eq(names("lua"), { "lua b.lua", "nvim -l b.lua" }, "lua")
+  eq(names("sh"), { "bash c.sh", "shellcheck c.sh" }, "bash")
+  eq(names("js"), { "node d.js" }, "js")
+  eq(names("rs"), { "build and run e.rs" }, "single Rust file")
+  eq(names("cargo"), {}, "Cargo project: overseer's cargo templates only")
+  eq(names("java"), { "java F.java" }, "single Java file")
+  eq(names("toml"), { "taplo check g.toml" }, "toml")
+  eq(names("yaml"), { "yamllint h.yaml" }, "yaml")
+  eq(names("gh"), { "actionlint", "yamllint ci.yml" }, "workflow folder")
+  eq(names("go"), { "go run main.go" }, "single Go file")
+  eq(names("gomod"), sorted({ "go build ./...", "go run .", "go test ./...", "go vet ./..." }), "go.mod")
+  eq(names("uv"), { "python m.py", "uv sync" }, "uv project")
+  eq(r.cases.uv["python m.py"].cmd[1], "uv", "uv run")
+  eq(names("pip"), sorted({ "pip install -e .", "pip install -r requirements.txt", "python m.py" }), "pip project")
+  eq(r.cases.pip["python m.py"].cwd, "pip", "python runs in the project folder")
+  check(r.cases.django["manage.py runserver"], "django: " .. vim.inspect(names("django")))
+  eq(names("dotnet"), sorted({ "dotnet build", "dotnet clean", "dotnet run", "dotnet test" }), "csproj")
+  eq(names("sln"), sorted({ "dotnet build", "dotnet clean", "dotnet test" }), "sln without a project")
+  eq(names("maven"), sorted({ "mvn clean", "mvn compile", "mvn package", "mvn test" }), "maven")
+  check(r.cases.maven["mvn compile"].cmd[1]:find("mvnw$"), "maven wrapper: " .. vim.inspect(r.cases.maven))
+  eq(names("gradle"), sorted({ "gradle build", "gradle clean", "gradle run", "gradle test" }), "gradle")
+  eq(r.cases.gradle["gradle build"].cwd, "gradle", "gradle runs at the wrapper")
+  eq(
+    names("docker"),
+    sorted({ "docker build", "docker compose down", "docker compose up", "hadolint Dockerfile" }),
+    "docker"
+  )
+  eq(names("docs"), sorted({ "mkdocs build", "mkdocs serve", "pandoc r.md to HTML" }), "mkdocs")
+  eq(r.none, 0, "templates whose program is missing are hidden")
+end)
+
+-- Opens a copy of fixture `name`'s `file`, runs the template `task` and
+-- waits for it; then reruns it (:CodeArtRun) from another buffer.
+local function run_file_fixture(name, file, task, needs)
+  if vim.fn.executable(needs) == 0 then
+    if vim.env.CODEART_RUN_FIXTURES_STRICT == "1" then
+      error(needs .. " is not installed")
+    end
+    error("SKIP " .. needs .. " is not installed", 0)
+  end
+  local box = new_box()
+  local work = vim.fs.joinpath(box.dir, name)
+  local src = vim.fs.joinpath(ROOT, "scripts", "ci", "fixtures", name)
+  for f, kind in vim.fs.dir(src) do
+    if kind == "file" then
+      write(vim.fs.joinpath(work, f), read(vim.fs.joinpath(src, f)))
+    end
+  end
+  return boot(
+    box,
+    string.format(
+      [[
+vim.cmd.cd(%q)
+local file = %q
+local run = require("codeart.run")
+R.statuses = {}
+_G.__codeart_async = function(R, done)
+  vim.cmd.edit(file)
+  local finished = false
+  local function finish()
+    if not finished then
+      finished = true
+      done()
+    end
+  end
+  local function wait(task, then_)
+    local fired = false
+    task:subscribe("on_complete", function(t, status)
+      if fired then
+        return
+      end
+      fired = true
+      R.statuses[#R.statuses + 1] = status
+      R.output = (R.output or "") .. table.concat(vim.api.nvim_buf_get_lines(t:get_bufnr(), 0, -1, false), "\n")
+      vim.schedule(then_)
+      return false
+    end)
+  end
+  require("lazy").load({ plugins = { "overseer.nvim" } })
+  run.start({ name = %q }, run.search_dir(), function(task)
+    R.first = task.name
+    wait(task, function()
+      vim.cmd("enew")
+      -- Let overseer dispose of the task, so the rerun finds the template again.
+      task:dispose(true)
+      -- What :CodeArtRun calls, with a hook to wait for the task.
+      run.run(function(t)
+        R.second = t.name
+        wait(t, finish)
+      end)
+    end)
+  end)
+  vim.defer_fn(function()
+    R.timeout = not finished
+    finish()
+  end, 60000)
+end
+]],
+      work,
+      vim.fs.joinpath(work, file),
+      task
+    )
+  )
+end
+
+test("run: a Lua file runs with nvim -l and reruns from another buffer", function()
+  local r = run_file_fixture("run-file", "hello.lua", "nvim -l hello.lua", "nvim")
+  check(not r.timeout, "timed out: " .. vim.inspect(r))
+  eq(r.first, "nvim -l hello.lua", "task")
+  eq(r.second, "nvim -l hello.lua", "rerun task")
+  eq(r.statuses, { "SUCCESS", "SUCCESS" }, "statuses")
+  check(r.output and select(2, r.output:gsub("codeart run file ok", "")) == 2, "output: " .. tostring(r.output))
+end)
+
+test("run: a Python file runs with the project's Python", function()
+  local py = vim.fn.executable("python3") == 1 and "python3" or "python"
+  local r = run_file_fixture("run-file", "hello.py", "python hello.py", py)
+  check(not r.timeout, "timed out: " .. vim.inspect(r))
+  eq(r.statuses, { "SUCCESS", "SUCCESS" }, "statuses")
+  check(r.output and r.output:find("codeart python ok", 1, true), "output: " .. tostring(r.output))
+end)
+
+test("run: :CodeArtBuild configures and builds a CMake project", function()
+  local r = run_file_fixture("run-cmake", "main.c", "cmake build", "cmake")
+  check(not r.timeout, "timed out: " .. vim.inspect(r))
+  eq(r.first, "cmake build", "task")
+  eq(r.statuses, { "SUCCESS", "SUCCESS" }, "statuses (configure + build, then build again)")
 end)
 
 local EXTRAS_PROBE = [[
