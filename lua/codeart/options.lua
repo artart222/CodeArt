@@ -206,6 +206,11 @@ vim.api.nvim_create_user_command("CodeArtSetup", function()
   require("codeart.setup").run()
 end, { nargs = 0, desc = "Pick languages, theme, picker and plugins; writes user/settings.lua" })
 
+-- :CodeArtProjects (<leader>fp) picks a recent project (lua/codeart/projects.lua).
+vim.api.nvim_create_user_command("CodeArtProjects", function()
+  require("codeart.projects").pick()
+end, { nargs = 0, desc = "Pick a recent project: cd into it and load its session or find a file" })
+
 -- NOTE: Set your shell to powershell because of :CodeArtUpdate command and
 -- other problems with cmd in Windows.
 if require("codeart.utils").os == "Windows_NT" then

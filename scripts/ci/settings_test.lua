@@ -2310,6 +2310,52 @@ test("sessions: quitting with no file open saves nothing", function()
   eq(saved, false, "session saved without files")
 end)
 
+test("projects: git roots of recent files and session folders; picking one loads its session", function()
+  local box = session_box(true)
+  local root = vim.uv.fs_realpath(box.dir) or box.dir
+  for _, p in ipairs({ "p1", "p2" }) do
+    vim.fn.mkdir(vim.fs.joinpath(root, p, ".git"), "p")
+    write(vim.fs.joinpath(root, p, "src", "f.txt"), "x\n")
+  end
+  local file = session_file(box.work)
+  os.remove(file)
+  local ok, err = pcall(function()
+    boot(box, string.format('vim.cmd.cd(%q)\nvim.cmd.edit("a.txt")', box.work))
+    check(exists(file), "no session saved on quit")
+    local r = boot(
+      box,
+      string.format(
+        [[
+R.cmd = vim.fn.exists(":CodeArtProjects") == 2
+R.loaded = package.loaded["codeart.projects"] ~= nil
+local P = require("codeart.projects")
+local items = P.list({ oldfiles = { %q, %q, %q, "/no/such/file.txt", "term://x" } })
+R.names, R.session = {}, {}
+for _, p in ipairs(items) do
+  R.names[#R.names + 1] = p.name
+  R.session[#R.session + 1] = p.session
+end
+P.open(items[#items])
+vim.wait(200)
+R.cwd = vim.fn.getcwd()
+R.file = vim.fn.expand("%%:t")
+]],
+        vim.fs.joinpath(root, "p2", "src", "f.txt"),
+        vim.fs.joinpath(root, "p1", "src", "f.txt"),
+        vim.fs.joinpath(root, "p2", "src", "f.txt")
+      )
+    )
+    eq(r.cmd, true, ":CodeArtProjects")
+    eq(r.loaded, false, "codeart.projects loaded at startup")
+    eq(r.names, { "p2", "p1", "work" }, "projects, most recent first")
+    eq(r.session, { false, false, true }, "which have a session")
+    eq(r.cwd, box.work, "cd into the project")
+    eq(r.file, "a.txt", "its session is loaded")
+  end)
+  os.remove(file)
+  assert(ok, err)
+end)
+
 test("setup wizard: picking sessions writes config.sessions.enabled", function()
   local box = new_box()
   boot(box)

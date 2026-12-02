@@ -160,6 +160,10 @@ M.config = {
 
 تنظیمات resession.nvim در `config.resession` قرار می‌گیرد. `:CodeArtSetup` هم می‌تواند جلسه‌ها را روشن کند.
 
+### پروژه‌ها
+
+با `<leader>fp` یا `:CodeArtProjects` فهرست پروژه‌های اخیرتان باز می‌شود: ریشهٔ git فایل‌هایی که اخیراً باز کرده‌اید و پوشه‌هایی که جلسهٔ ذخیره‌شده دارند. با انتخاب یک پروژه، CodeArt به آن پوشه می‌رود و اگر جلسه‌ها روشن باشند و آن پوشه جلسه داشته باشد، جلسه‌اش را بار می‌کند؛ وگرنه جست‌وجوی فایل را در همان پوشه باز می‌کند. این فهرست با همان picker شما (`config.picker`) باز می‌شود و افزونهٔ دیگری لازم ندارد.
+
 ### اجرا و ساخت پروژه
 
 `<leader>R` و `:CodeArtRun` / `:CodeArtBuild` کارهای پروژهٔ شما (targetهای Makefile، اسکریپت‌های `package.json`، Cargo، Go، Just، mise و `.vscode/tasks.json`) را با [overseer.nvim](https://github.com/stevearc/overseer.nvim) اجرا می‌کنند. گزینه‌های overseer در `config.overseer` قرار می‌گیرند. صفحهٔ [اجرا و ساخت پروژه](running.md).
@@ -273,6 +277,7 @@ wk_add({
 | `:CodeArtRun` | اجرای یک کار پروژه (`last`، `pick`، `build`، `list`، `quickfix`، `stop`؛ بدون آرگومان: آخرین کار یا انتخاب یکی). صفحهٔ [اجرا و ساخت پروژه](running.md) |
 | `:CodeArtBuild` | اجرای کار build پروژه |
 | `:CodeArtTest` | اجرای تست‌ها با neotest (`nearest`، `file`، `project`، `last`، `debug`، `summary`، `output`، `panel`، `watch`، `stop`). صفحهٔ [اجرای تست‌ها](testing.md) |
+| `:CodeArtProjects` | انتخاب یک پروژهٔ اخیر: رفتن به پوشه‌اش و بار کردن جلسه یا جست‌وجوی فایل |
 | `:CodeArtSession` | جلسهٔ پوشهٔ فعلی (`load`، `save`، `pick`، `delete`)؛ فقط وقتی `config.sessions.enabled` روشن باشد |
 
 فهرست کامل گزینه‌ها و مقدارهای پیش‌فرضشان در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#reference) است.

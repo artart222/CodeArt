@@ -117,6 +117,7 @@ if has_picker then
     { "<leader>ff", picker.rhs("find_files"), desc = "Files" },
     { "<leader>fh", picker.rhs("help_tags"), desc = "Help tags" },
     { "<leader>fo", picker.rhs("oldfiles"), desc = "Recent files" },
+    { "<leader>fp", "<cmd>CodeArtProjects<CR>", desc = "Projects" },
     { "<leader>fw", picker.rhs("live_grep"), desc = "Live grep" },
   })
 end
