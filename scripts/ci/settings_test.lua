@@ -2310,6 +2310,24 @@ test("sessions: quitting with no file open saves nothing", function()
   eq(saved, false, "session saved without files")
 end)
 
+test("dap: loading nvim-dap hooks overseer for preLaunchTask, unless overseer is off", function()
+  local probe = [[
+R.before = package.loaded["overseer"] ~= nil
+local dap = require("dap")
+R.overseer = package.loaded["overseer"] ~= nil
+R.hook = dap.listeners.on_config.overseer ~= nil
+]]
+  local r = boot(new_box(), probe)
+  eq(r.before, false, "overseer loaded at startup")
+  eq(r.overseer, true, "overseer loaded with nvim-dap")
+  eq(r.hook, true, "overseer's preLaunchTask hook")
+  local box = new_box()
+  write(box.user_file, "return { disable_plugins = { overseer = true } }\n")
+  local r2 = boot(box, probe)
+  eq(r2.overseer, false, "overseer off")
+  eq(r2.hook, false, "no hook")
+end)
+
 test("projects: git roots of recent files and session folders; picking one loads its session", function()
   local box = session_box(true)
   local root = vim.uv.fs_realpath(box.dir) or box.dir

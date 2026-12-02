@@ -29,3 +29,11 @@ for _, pack in ipairs(require("codeart.languages").get_tools().dap) do
     )
   end
 end
+
+-- preLaunchTask and postDebugTask (in .vscode/launch.json or your own
+-- configurations) run through overseer: its setup() hooks nvim-dap, so load it
+-- now, before the first session starts, even if no task has run yet.
+-- "${defaultBuildTask}" is the project's build task (:CodeArtBuild).
+if require("codeart.run").enabled() then
+  pcall(require, "overseer")
+end

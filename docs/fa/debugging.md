@@ -37,6 +37,29 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 
 پیکربندی‌هایی که خودتان برای یک filetype تعریف کنید (در `config.other_configs` یا فایل `.vscode/launch.json` پروژه) حفظ می‌شوند و بسته‌ها هیچ‌وقت آن‌ها را عوض نمی‌کنند.
 
+## ساختن پیش از دیباگ
+
+اگر نام یک task را در `preLaunchTask` بگذارید، پیش از شروع دیباگ اجرا می‌شود و دیباگ فقط وقتی شروع می‌شود که آن task موفق باشد. `postDebugTask` بعد از پایان دیباگ اجرا می‌شود. `"${defaultBuildTask}"` همان task ساخت پروژه است که `:CodeArtBuild` اجرا می‌کند (CMake، Cargo، `go build`، `dotnet build`، `zig build` و ...)؛ هر نام دیگری یکی از taskهای `<leader>R` است، مثل `"zig build"` یا `"cmake build"`. این taskها با [overseer.nvim](https://github.com/stevearc/overseer.nvim) اجرا می‌شوند (صفحهٔ [اجرا و ساخت پروژه](running.md))، پس خروجی‌شان در فهرست taskها (`<leader>Rl`) است.
+
+در `.vscode/launch.json`:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "codelldb",
+      "request": "launch",
+      "name": "Build and debug",
+      "program": "${workspaceFolder}/zig-out/bin/app",
+      "preLaunchTask": "${defaultBuildTask}"
+    }
+  ]
+}
+```
+
+یا در `config.other_configs`، با `preLaunchTask = "${defaultBuildTask}"` در همان پیکربندی. با `disable_plugins.overseer = true` این فیلدها نادیده گرفته می‌شوند.
+
 ## رفع مشکل
 
 - **«Debug adapter didn't respond»**: دیباگر نصب نیست یا اجرا نشد. با `:CodeArtLanguages` ببینید چه چیزی کم است.

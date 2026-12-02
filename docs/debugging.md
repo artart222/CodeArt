@@ -57,6 +57,29 @@ M.config = {
 }
 ```
 
+## Build before debugging
+
+Name a task in `preLaunchTask` and it runs before the debug session starts; the session starts only if the task succeeds. `postDebugTask` runs after the session ends. `"${defaultBuildTask}"` is the project's build task, the one `:CodeArtBuild` runs (CMake, Cargo, `go build`, `dotnet build`, `zig build`, ...); any other name is a task from `<leader>R`, such as `"zig build"` or `"cmake build"`. The tasks run through [overseer.nvim](https://github.com/stevearc/overseer.nvim) (see [Running and building](running.md)), so their output is in the task list (`<leader>Rl`).
+
+In `.vscode/launch.json`:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "codelldb",
+      "request": "launch",
+      "name": "Build and debug",
+      "program": "${workspaceFolder}/zig-out/bin/app",
+      "preLaunchTask": "${defaultBuildTask}"
+    }
+  ]
+}
+```
+
+Or in `config.other_configs`, with `preLaunchTask = "${defaultBuildTask}"` in the configuration. With `disable_plugins.overseer = true`, these fields are ignored.
+
 ## Settings
 
 | Setting | Default | Effect |
