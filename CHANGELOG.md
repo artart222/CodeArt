@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The docs site is built with [Zensical](https://zensical.org/)** instead of MkDocs and Material for MkDocs, which reaches end of life on 5 May 2027. Zensical reads the same `mkdocs.yml` and `mkdocs-fa.yml`, and the `classic` theme variant keeps the look. The English and Persian sites, the GitHub Pages deploy and the wiki sync work as before; `docs/requirements.txt` pins `zensical`, and Dependabot bumps it. To preview: `zensical serve` (see [Contributing](docs/contributing.md#editing-these-docs)).
+- **The docs home is a landing page** in English and Persian: what CodeArt is, install commands in Linux/macOS and Windows tabs, what you get, screenshots and how it compares.
+
+### Added
+
+- **Zensical run templates** in the markdown pack: `zensical build` and `zensical serve` for a project with `zensical.toml` or `mkdocs.yml`, when `zensical` is installed.
+
 ## [2.8.0] - 2026-12-02
 
 ### BREAKING
