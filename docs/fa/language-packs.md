@@ -28,7 +28,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `go` | gopls | goimports و gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (با rustaceanvim ⁵) | rustfmt ³ | rust-analyzer | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
-| `java` | jdtls | jdtls | jdtls | java-debug (از طریق jdtls) | Java 21 به بالا و Python برای اجرای jdtls |
+| `java` | jdtls | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
 | `bash` | bashls | shfmt | shellcheck (از طریق bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm برای lint |
 | `yaml` | yamlls | yamlls | yamlls (schema) | – | Node.js / npm |

@@ -1,6 +1,6 @@
--- Java: jdtls (Eclipse JDT language server, needs Java 21+ and Python for
--- its launcher) with the java-debug plugin for debugging. Formatting comes
--- from jdtls.
+-- Java: jdtls (Eclipse JDT language server) with the java-debug plugin for
+-- debugging. Formatting comes from jdtls. The current jdtls release needs
+-- Java 25+ (older ones ran on 21) and Python for its launcher.
 
 local function debug_bundles()
   local root = require("codeart.languages.install").package_path("java-debug-adapter")

@@ -28,7 +28,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
-| `java` | jdtls | jdtls | jdtls | java-debug (through jdtls) | Java 21+, Python for the jdtls launcher |
+| `java` | jdtls | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
 | `yaml` | yamlls | yamlls | yamlls (schemas) | – | Node.js / npm |

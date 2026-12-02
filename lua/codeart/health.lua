@@ -310,9 +310,12 @@ local function check_runtimes()
       health.ok(string.format("%s found (used by: %s)", found, packs))
       if found == "java" then
         local major = java_major()
-        if major and major < 21 then
+        if major and major < 25 then
           health.warn(
-            string.format("Java %d is installed, but jdtls (java pack) needs Java 21 or newer", major),
+            string.format(
+              "Java %d is installed, but jdtls (java pack) needs Java 25 or newer (the current jdtls release)",
+              major
+            ),
             { hints.advice("java") }
           )
         end

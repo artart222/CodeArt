@@ -11,7 +11,7 @@
 | Neovim | نسخه (0.12 یا جدیدتر) و اینکه نسخهٔ توسعه (nightly) است یا نه |
 | Settings | بارگذاری `codeart_settings.lua`؛ کلیدهای ناشناخته (با پیشنهاد «منظورتان این بود؟»)؛ **نوع اشتباه مقدارها**، مثلاً `languages = "python"` به جای `{ "python" }` یا `disable_plugins.lspsaga = "yes"`؛ انتقال معوق `lua/user_settings.lua` ویرایش‌شده؛ picker فعال |
 | Language packs | بسته‌های فعال، ابزارها و parserهایی که هنوز نصب نشده‌اند و ابزارهایی که به‌خاطر نبودن runtime کنار گذاشته شده‌اند |
-| Runtimes for your language packs | فقط برنامه‌هایی که بسته‌های **شما** لازم دارند: Node.js و npm، Python، Go، cargo، Java (نسخهٔ 21 یا جدیدتر برای jdtls) و dotnet |
+| Runtimes for your language packs | فقط برنامه‌هایی که بسته‌های **شما** لازم دارند: Node.js و npm، Python، Go، cargo، Java (نسخهٔ 25 یا جدیدتر برای jdtls فعلی) و dotnet |
 | External tools | git، کامپایلر C، ripgrep، fd و `tree-sitter` CLI (نسخهٔ 0.26.1 یا جدیدتر) |
 | Clipboard | ابزار clipboardی که Neovim پیدا کرده (pbcopy، xclip، xsel، wl-copy، win32yank و ...)؛ روی SSH دربارهٔ OSC 52 توضیح می‌دهد |
 | Icons (Nerd Font) | نصب بودن یک Nerd Font (با `fc-list` در لینوکس و macOS) و یادآوری انتخاب آن در ترمینال |

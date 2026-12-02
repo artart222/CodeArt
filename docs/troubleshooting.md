@@ -11,7 +11,7 @@ Every problem comes with what to do, and for a missing program the install comma
 | Neovim | The version (0.12 or newer) and whether it is a development build |
 | Settings | `codeart_settings.lua` loads; unknown keys (with a "did you mean"); **wrong value types**, such as `languages = "python"` instead of `{ "python" }`, `disable_plugins.lspsaga = "yes"` or `config.resize.step_h = "3"`; a pending move of an edited `lua/user_settings.lua`; the picker |
 | Language packs | The active packs, tools and parsers not installed yet, and tools skipped because a runtime is missing |
-| Runtimes for your language packs | Only the programs **your** packs need: Node.js and npm, Python, Go, cargo, Java (21 or newer for jdtls) and dotnet, and which packs use each one |
+| Runtimes for your language packs | Only the programs **your** packs need: Node.js and npm, Python, Go, cargo, Java (25 or newer for the current jdtls) and dotnet, and which packs use each one |
 | External tools | git, a C compiler, ripgrep, fd and the tree-sitter CLI (0.26.1 or newer) |
 | Clipboard | The clipboard tool Neovim found (pbcopy, xclip, xsel, wl-copy, win32yank, ...). Over SSH it explains OSC 52 instead |
 | Icons (Nerd Font) | Whether a Nerd Font is installed (with `fc-list`, on Linux and macOS) and a reminder to select it in your terminal |
