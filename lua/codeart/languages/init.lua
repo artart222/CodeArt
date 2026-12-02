@@ -58,6 +58,7 @@ M.builtin = {
   "csharp",
   "dart",
   "docker",
+  "elixir",
   "go",
   "java",
   "kotlin",
@@ -134,6 +135,10 @@ M.aliases = {
   typst = "tex",
   bibtex = "tex",
   nixos = "nix",
+  ex = "elixir",
+  exs = "elixir",
+  phoenix = "elixir",
+  heex = "elixir",
 }
 
 -- Fields a pack may have and their type (see the top of this file).

@@ -109,6 +109,14 @@ local FIXTURE_LIST = {
     parsers = { "dart" },
     prepare = { { "dart", "pub", "get" } },
   },
+  {
+    name = "elixir",
+    pack = "elixir",
+    file = "test/math_test.exs",
+    needs = { "mix" },
+    parsers = { "elixir" },
+    prepare = { { "mix", "compile" } },
+  },
 }
 
 local function read(path)

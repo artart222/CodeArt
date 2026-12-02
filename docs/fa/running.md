@@ -66,6 +66,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `dart` | `pubspec.yaml`؛ فایل `.dart` بیرون از پروژه | `dart pub get`، `dart run`، `dart test`، `dart analyze` (اگر `pubspec.yaml` از Flutter استفاده کند نسخهٔ `flutter` آن‌ها)؛ `dart run <file>` |
 | `tex` | فایل `.tex`؛ فایل `.typ` | `latexmk -pdf <file>`، `latexmk -c` (بدون latexmk دستور `tectonic <file>`)؛ `typst compile <file>`، `typst watch <file>` (با typst CLI) |
 | `nix` | `flake.nix`؛ `default.nix`؛ فایل `.nix` | `nix build`، `nix run`، `nix flake check`، `nix flake update`؛ `nix-build` (بدون flake)؛ `nix eval <file>` |
+| `elixir` | فایل `.exs`، یا فایل `.ex` بیرون از پروژهٔ Mix | `elixir <file>`. پروژه‌های Mix همهٔ کارهای `mix` (`mix test`، `mix phx.server` و ...) را از overseer می‌گیرند |
 
 کاری که برای یک فایل است فایلش را به خاطر می‌سپارد: `<leader>Rr` حتی بعد از رفتن به بافر دیگر همان را دوباره اجرا می‌کند.
 

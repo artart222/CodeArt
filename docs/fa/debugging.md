@@ -33,6 +33,7 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 | `kotlin` | kotlin-debug-adapter | اجرای کلاس main (نامش را می‌پرسد، مثلاً `com.example.AppKt`)؛ اتصال (پورت 5005). اول با Gradle یا Maven بسازید |
 | `powershell` | PowerShell Editor Services | اجرای فایل؛ اجرای فایل با آرگومان |
 | `dart` | دیباگر خود SDK (`dart debug_adapter`، یا در پروژهٔ Flutter دستور `flutter debug_adapter`) | اجرای فایل (Dart)؛ اجرای برنامه (Flutter، `lib/main.dart`) |
+| `elixir` | دیباگر ElixirLS (`mix_task`) | mix test؛ mix run |
 
 پیکربندی‌هایی که خودتان برای یک filetype تعریف کنید (در `config.other_configs` یا فایل `.vscode/launch.json` پروژه) حفظ می‌شوند و بسته‌ها هیچ‌وقت آن‌ها را عوض نمی‌کنند.
 

@@ -575,6 +575,7 @@ M.test_runners = {
   php = { "php" },
   ruby = { "ruby" },
   dart = { "flutter", "dart" },
+  elixir = { "mix" },
 }
 
 local function check_testing()

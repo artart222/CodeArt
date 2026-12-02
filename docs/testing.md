@@ -40,6 +40,7 @@ Failed tests also show up as diagnostics in the file, so `<leader>lgj` / `<leade
 | `php` | [neotest-phpunit](https://github.com/olimorris/neotest-phpunit) | PHPUnit (`vendor/bin/phpunit`) | PHP and `composer install` in the project |
 | `ruby` | [neotest-rspec](https://github.com/olimorris/neotest-rspec) | RSpec (`*_spec.rb`), with `bundle exec` in a Bundler project. Minitest runs from the Rakefile's tasks (`:CodeArtRun`) | Ruby and `bundle install` in the project |
 | `dart` | [neotest-dart](https://github.com/sidlatau/neotest-dart) | `flutter test` when Flutter is installed, else `dart test` | The Dart or Flutter SDK |
+| `elixir` | [neotest-elixir](https://github.com/jfpedroza/neotest-elixir) | ExUnit (`mix test`) | Elixir |
 
 `:checkhealth codeart` has a "Testing (neotest)" section that shows each active pack's adapter and whether its test runner is on PATH.
 
