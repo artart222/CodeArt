@@ -884,10 +884,19 @@ test("languages: every built-in pack loads and passes validation", function()
     eq(pack.name, name, name .. ": name")
     check(type(pack.description) == "string" and pack.description ~= "", name .. ": description")
     check(#(pack.filetypes or {}) > 0, name .. ": filetypes")
-    check(#(pack.lsp or {}) > 0, name .. ": lsp")
+    check(#(pack.lsp or {}) > 0 or next(pack.lsp_managed or {}) ~= nil, name .. ": lsp or lsp_managed")
+    -- Every plugin a built-in pack brings is pinned in lazy-lock.json.
+    local lock = vim.json.decode(read(vim.fs.joinpath(ROOT, "lazy-lock.json")))
+    for _, field in ipairs({ "plugins", "test_plugins" }) do
+      for _, spec in ipairs(pack[field] or {}) do
+        local plugin = spec.name or spec[1]:match("[^/]+$")
+        check(lock[plugin] ~= nil, name .. ": " .. plugin .. " is not in lazy-lock.json")
+      end
+    end
+    check((pack.test_plugins == nil) or type(pack.test) == "function", name .. ": test_plugins without test")
     check(#(pack.mason or {}) > 0, name .. ": mason")
     if plugins then
-      for _, server in ipairs(pack.lsp) do
+      for _, server in ipairs(vim.list_extend(vim.deepcopy(pack.lsp), vim.tbl_keys(pack.lsp_managed or {}))) do
         check(has("nvim-lspconfig/lsp/" .. server .. ".lua"), name .. ": unknown server " .. server)
       end
       for _, list in pairs(pack.formatters_by_ft or {}) do
@@ -1967,6 +1976,297 @@ test("update from 2.1 with an edited lua/user_settings.lua keeps the settings", 
   eq(b2.answer, "yes", "answer")
   check(read(vim.fs.joinpath(clone, "codeart_settings.lua")):find("catppuccin = false"), "migration lost the edit")
   check(git(clone, "check-ignore", "codeart_settings.lua") ~= "", "codeart_settings.lua not ignored")
+end)
+
+------------------------------------------------------------------------------
+-- 2.7: tests (neotest), sessions, inlay hints and code lens, rustaceanvim
+------------------------------------------------------------------------------
+
+test("packs: test, test_plugins, plugins and lsp_managed are validated", function()
+  local L = require("codeart.languages")
+  eq(
+    L.validate({ name = "x", test = function() end, test_plugins = { { "a/b" } }, lsp_managed = { s = "p" } }),
+    {},
+    "valid"
+  )
+  local problems = L.validate({ test = "x", test_plugins = { "a/b" }, plugins = {}, lsp_managed = { s = 1 } })
+  eq(#problems, 3, "problems: " .. vim.inspect(problems))
+  local t = L.merge({
+    { name = "a", test = function() end, test_plugins = { { "o/t" } }, lsp_managed = { srv = "plug" } },
+    { name = "b", plugins = { { "o/p" } } },
+  })
+  eq(#t.test, 1, "merged test")
+  eq(t.test[1].name, "a", "test pack name")
+  eq(t.lsp_managed, { srv = "plug" }, "lsp_managed")
+  check(vim.tbl_contains(t.lsp_exclude, "srv"), "a managed server is excluded from mason-lspconfig")
+  eq(#t.plugins + #t.test_plugins, 2, "plugin specs")
+end)
+
+test("neotest: <leader>T and :CodeArtTest exist, neotest loads only when used", function()
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+R.cmd = vim.fn.exists(":CodeArtTest") == 2
+R.loaded_before = package.loaded["neotest"] ~= nil
+R.map = vim.fn.maparg(" Tn", "n") ~= "" or vim.fn.maparg("<leader>Tn", "n") ~= ""
+R.debug_map = vim.fn.maparg(" Td", "n") ~= ""
+local specs = require("lazy.core.config").plugins
+R.plenary_adapter = specs["neotest-plenary"] ~= nil
+R.python_adapter_enabled = specs["neotest-python"] ~= nil
+vim.cmd("CodeArtTest summary")
+vim.wait(500)
+R.loaded_after = package.loaded["neotest"] ~= nil
+R.adapters = vim.tbl_map(function(a) return a.name end, require("neotest.config").adapters)
+]]
+  )
+  check(r.cmd, ":CodeArtTest missing")
+  eq(r.loaded_before, false, "neotest loaded at startup")
+  check(r.map and r.debug_map, "<leader>Tn / <leader>Td missing")
+  check(r.plenary_adapter, "the lua pack's neotest-plenary spec is not active")
+  eq(r.python_adapter_enabled, false, "neotest-python is on without the python pack")
+  check(r.loaded_after, ":CodeArtTest did not load neotest")
+  eq(r.adapters, { "neotest-plenary" }, "adapters")
+  check(not has_note(r, ".", ERROR), "error notification")
+end)
+
+test("neotest: disable_plugins.neotest = true removes the keys, command and adapters", function()
+  local box = new_box()
+  write(box.user_file, 'return { disable_plugins = { neotest = true }, languages = { "lua", "python" } }\n')
+  local r = boot(
+    box,
+    [[
+R.cmd = vim.fn.exists(":CodeArtTest") == 2
+R.map = vim.fn.maparg(" Tn", "n") ~= ""
+local specs = require("lazy.core.config").plugins
+R.adapter = specs["neotest-python"] ~= nil
+]]
+  )
+  eq(r.cmd, false, ":CodeArtTest")
+  eq(r.map, false, "<leader>Tn")
+  eq(r.adapter, false, "neotest-python enabled")
+  eq(r.issues, {}, "issues")
+end)
+
+test("neotest: config.neotest.adapter_options reaches a pack's adapter", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    'return { languages = { "lua" }, config = { neotest = { adapter_options = { ["neotest-plenary"] = { min_init = "x.lua" } } } } }\n'
+  )
+  local r = boot(
+    box,
+    [[
+local seen
+package.loaded["neotest-plenary"] = setmetatable({ name = "fake" }, {
+  __call = function(_, opts) seen = opts; return { name = "fake-called" } end,
+})
+R.adapter = require("codeart.languages").get_tools().test[1].adapter().name
+R.seen = seen
+]]
+  )
+  eq(r.adapter, "fake-called", "adapter called with options")
+  eq(r.seen, { min_init = "x.lua" }, "options")
+  eq(r.issues, {}, "issues")
+end)
+
+test("rust: rustaceanvim owns rust-analyzer; mason-lspconfig and CodeArt leave it alone", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "rust" } }\n')
+  local r = boot(
+    box,
+    [[
+local tools = require("codeart.languages").get_tools()
+R.exclude = tools.lsp_exclude
+R.lsp = tools.lsp
+R.managed = tools.lsp_managed
+R.g_type = type(vim.g.rustaceanvim)
+local specs = require("lazy.core.config").plugins
+R.rustacean = specs["rustaceanvim"] ~= nil
+R.adapter_mod = tools.test[1] and tools.test[1].name
+local ok, opts = pcall(vim.g.rustaceanvim)
+R.opts_ok = ok
+R.cmd = ok and type(opts.server.cmd) == "function" and opts.server.cmd()[1] or nil
+R.lines = vim.tbl_map(function(l) return l[1] end, require("codeart.languages.install").status_lines())
+]]
+  )
+  check(vim.tbl_contains(r.exclude, "rust_analyzer"), "rust_analyzer not excluded")
+  eq(r.lsp, {}, "pack servers CodeArt starts")
+  eq(r.managed, { rust_analyzer = "rustaceanvim" }, "lsp_managed")
+  eq(r.g_type, "function", "vim.g.rustaceanvim")
+  check(r.rustacean, "rustaceanvim spec not active")
+  eq(r.adapter_mod, "rust", "test adapter pack")
+  check(r.opts_ok and type(r.cmd) == "string" and r.cmd:find("rust%-analyzer"), "server cmd: " .. tostring(r.cmd))
+  local found = false
+  for _, l in ipairs(r.lines) do
+    found = found or l:find("rust_analyzer (started by rustaceanvim)", 1, true) ~= nil
+  end
+  check(found, ":CodeArtLanguages does not show who starts rust_analyzer")
+  eq(r.issues, {}, "issues")
+end)
+
+test("rust: config.rustaceanvim is merged over CodeArt's options", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    'return { languages = { "rust" }, config = { rustaceanvim = { server = { default_settings = { ["rust-analyzer"] = { cargo = { allFeatures = true } } } } } } }\n'
+  )
+  local r = boot(
+    box,
+    [[
+local opts = vim.g.rustaceanvim()
+R.all = opts.server.default_settings["rust-analyzer"].cargo.allFeatures
+R.cmd = type(opts.server.cmd)
+]]
+  )
+  eq(r.all, true, "user option")
+  eq(r.cmd, "function", "CodeArt's cmd kept")
+  eq(r.issues, {}, "issues")
+end)
+
+-- A fake LSP client for the inlay hint / code lens attach code.
+local HINTS_PROBE = [[
+local hints = require("codeart.plugins.lsp.hints")
+local buf = vim.api.nvim_get_current_buf()
+local calls = {}
+local orig_ih, orig_cl = vim.lsp.inlay_hint.enable, hints.enable_codelens
+vim.lsp.inlay_hint.enable = function(on, f) calls.inlay = on end
+hints.enable_codelens = function(on, b) calls.lens = on end
+local client = { supports_method = function(_, m) return m == "textDocument/inlayHint" or m == "textDocument/codeLens" end }
+hints.attach(client, buf)
+R.calls = calls
+vim.lsp.inlay_hint.enable, hints.enable_codelens = orig_ih, orig_cl
+R.lH = vim.fn.maparg(" lH", "n") ~= ""
+]]
+
+test("lsp: inlay hints and code lens are on by default and turned on at attach", function()
+  local box = new_box()
+  local r = boot(box, HINTS_PROBE)
+  eq(r.calls, { inlay = true, lens = true }, "attach")
+  eq(r.issues, {}, "issues")
+end)
+
+test("lsp: config.inlay_hints / config.code_lens enabled = false turn them off", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { inlay_hints = { enabled = false }, code_lens = { enabled = false } } }\n")
+  local r = boot(box, HINTS_PROBE)
+  eq(r.calls, {}, "attach")
+  eq(r.issues, {}, "issues")
+end)
+
+test("lsp: a misspelled inlay_hints key is reported", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { inlay_hints = { enable = false } } }\n")
+  local r = boot(box)
+  check(#r.issues == 1 and r.issues[1]:find("inlay_hints.enable", 1, true), vim.inspect(r.issues))
+end)
+
+test("lsp: the client offers workspace file operations (nvim-lsp-file-operations)", function()
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+require("codeart.plugins.lsp.lsp")
+local caps = vim.lsp.config["*"].capabilities
+R.rename = caps.workspace and caps.workspace.fileOperations and caps.workspace.fileOperations.willRename
+]]
+  )
+  eq(r.rename, true, "willRename capability")
+end)
+
+-- Session probes run in their own working directory; the session file is in
+-- the shared data dir, so each test deletes it again.
+local function session_box(enabled)
+  local box = new_box()
+  write(
+    box.user_file,
+    string.format("return { config = { sessions = { enabled = %s } } }\n", enabled and "true" or "false")
+  )
+  box.work = vim.fs.joinpath(box.dir, "work")
+  write(vim.fs.joinpath(box.work, "a.txt"), "a\n")
+  return box
+end
+
+local function session_file(work)
+  return vim.fs.joinpath(vim.fn.stdpath("data"), "dirsession", (work:gsub("[/\\:]", "_")) .. ".json")
+end
+
+test("sessions: off by default; no :CodeArtSession and resession.nvim is not used", function()
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+R.cmd = vim.fn.exists(":CodeArtSession") == 2
+R.spec = require("lazy.core.config").plugins["resession.nvim"] ~= nil
+]]
+  )
+  eq(r.cmd, false, ":CodeArtSession")
+  eq(r.spec, false, "resession.nvim enabled")
+end)
+
+test("sessions: saved on quit, never loaded on start, :CodeArtSession load restores", function()
+  local box = session_box(true)
+  local file = session_file(box.work)
+  os.remove(file)
+  local ok, err = pcall(function()
+    local r1 = boot(
+      box,
+      string.format(
+        [[
+vim.cmd.cd(%q)
+vim.cmd.edit("a.txt")
+R.loaded = package.loaded["resession"] ~= nil
+R.cmd = vim.fn.exists(":CodeArtSession") == 2
+]],
+        box.work
+      )
+    )
+    check(r1.cmd, ":CodeArtSession missing")
+    eq(r1.loaded, false, "resession loaded at startup")
+    check(exists(file), "no session saved on quit: " .. file)
+    local r2 = boot(
+      box,
+      string.format(
+        [[
+vim.cmd.cd(%q)
+R.ft = vim.bo.filetype
+R.before = vim.fn.bufexists(vim.fs.joinpath(%q, "a.txt")) == 1
+vim.cmd("CodeArtSession load")
+vim.wait(200)
+R.after = vim.fn.expand("%%:t")
+]],
+        box.work,
+        box.work
+      )
+    )
+    eq(r2.before, false, "the session was loaded on start")
+    eq(r2.after, "a.txt", "file after :CodeArtSession load")
+    check(not has_note(r2, ".", ERROR), "error notification")
+  end)
+  os.remove(file)
+  assert(ok, err)
+end)
+
+test("sessions: quitting with no file open saves nothing", function()
+  local box = session_box(true)
+  local file = session_file(box.work)
+  os.remove(file)
+  boot(box, string.format("vim.cmd.cd(%q)", box.work))
+  local saved = exists(file)
+  os.remove(file)
+  eq(saved, false, "session saved without files")
+end)
+
+test("setup wizard: picking sessions writes config.sessions.enabled", function()
+  local box = new_box()
+  boot(box)
+  local answers =
+    { "^Done", "^enfocado$", "^Yes, use", "^Telescope", "^neo%-tree", "%[ %] sessions", "^Done", "^Yes", "^Write" }
+  local r = boot(box, wizard_probe(answers))
+  eq(r.result.status, "written", "status")
+  local s = load_settings(box.user_file)
+  eq(s.config.sessions.enabled, true, "sessions.enabled")
+  eq(boot(box).issues, {}, "issues after writing")
 end)
 
 ------------------------------------------------------------------------------
