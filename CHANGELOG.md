@@ -4,17 +4,32 @@
 
 Planned as 2.8.0.
 
+### BREAKING
+
+- **Your files move into a git-ignored `user/` folder.** `codeart_settings.lua` becomes `user/settings.lua` and your packs move from `languages/` to `user/languages/`; `lua/` is only CodeArt's own code. The first start of 2.8 moves them by itself and says so once: each file is copied and checked before the original goes to `user/backup/` (with the `codeart_settings.lua.bak` files), nothing in `user/` is overwritten, symlinks stay symlinks, and a second start finds nothing to do. If both settings files exist, the newer one is used and the other is backed up; if the move fails, the old files are still used. `:CodeArtMigrateSettings` runs the move by hand. Only scripts or dotfile managers that write `codeart_settings.lua` need a change. See [Migrating](docs/migration.md#28-your-files-move-to-user).
+
 ### Added
 
-- **Run and build project tasks** with [overseer.nvim](https://github.com/stevearc/overseer.nvim), loaded on the first use. Keys under `<leader>R`: rerun the last task (`Rr`), pick a task (`Rp`), build (`Rb`), the task list (`Rl`), the last task's output in the quickfix list (`Rq`) and stop (`RS`); the same actions as `:CodeArtRun [last|pick|build|list|quickfix|stop]`, plus `:CodeArtBuild`. Tasks come from Makefiles, `package.json` scripts, Cargo, Just, mise, Taskfile, `.vscode/tasks.json` and more, and CodeArt adds `go build ./...`, `go run .` and `go vet ./...` for Go modules. A folder with nothing to run says so. Options go in `config.overseer`, and `disable_plugins.overseer = true` turns it off. See [Running and building](docs/running.md).
+- **`user/plugins/*.lua`:** lazy.nvim specs, one or a list per file, loaded after CodeArt's own plugins, so a spec for a built-in plugin changes it (`enabled = false`, `opts`, `event`, `keys`, ...). A broken file is skipped with a message. `M.additional_plugins` still works.
+- **`user/keymaps.lua` and `user/autocmds.lua`** run at the end of startup, after CodeArt's key maps, plugins and theme; their errors are shown and do not stop startup.
+- **Run and build templates for every language pack** (the pack's new `run` field, also for your own packs): CMake (`cmake build` configures `build/` with `compile_commands.json`, `ctest`, `cmake clean`) and single C/C++ files, dotnet, Maven and Gradle (with `./mvnw` / `./gradlew`) and single Java files, Python files with the project's virtual environment or `uv run`, `uv sync`, `pip install`, Django's `runserver`, Go modules and files, single Rust files, Node.js and `tsc --noEmit`, `nvim -l` / `lua`, stylua, busted and luarocks, bash and shellcheck, Docker and Docker Compose, hadolint, MkDocs and pandoc, taplo, yamllint and actionlint. A template only shows when its program is installed. A file task remembers its file, so `<leader>Rr` reruns it from another buffer. See [Running and building](docs/running.md).
+- **`:checkhealth codeart`** has a "Your files (user/)" section: what the 2.8 move did, files still at the old paths, whether git ignores `user/settings.lua`, and the files in `user/plugins` and `user/languages`.
+- **Rolling back to a version before 2.8** copies `user/settings.lua` and `user/languages/*.lua` to the old paths (never overwriting a file), so that version finds them.
+
+- **Run and build project tasks** with [overseer.nvim](https://github.com/stevearc/overseer.nvim), loaded on the first use. Keys under `<leader>R`: rerun the last task (`Rr`), pick a task (`Rp`), build (`Rb`), the task list (`Rl`), the last task's output in the quickfix list (`Rq`) and stop (`RS`); the same actions as `:CodeArtRun [last|pick|build|list|quickfix|stop]`, plus `:CodeArtBuild`. Tasks come from Makefiles, `package.json` scripts, Cargo, Just, mise, Taskfile, `.vscode/tasks.json` and more, and every language pack adds its own (below). A folder with nothing to run says so. Options go in `config.overseer`, and `disable_plugins.overseer = true` turns it off. See [Running and building](docs/running.md).
 - **Extras:** opt-in plugin groups, all off by default (`config.extras`). `editing = true` adds [flash.nvim](https://github.com/folke/flash.nvim) on `s` / `S` only (`f`, `t` and `/` keep their Vim behavior), [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`af`/`if`, `ac`/`ic`, `aa`/`ia`, `]f`/`[f`, `]c`/`[c`) and [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) on `<leader>fr`. `git = true` adds [diffview-plus.nvim](https://github.com/dlyongemallo/diffview-plus.nvim), the maintained fork of diffview.nvim (`<leader>gD`, `<leader>gH`, `<leader>gX`). Each plugin also has a `disable_plugins` flag (`flash`, `treesitter_textobjects`, `grug_far`, `diffview`) and a `config.<name>` table. See [Extras](docs/extras.md).
 - **`:CodeArtUpdate rollback`** goes back to the version you had before an update. Each update that moves the config saves a snapshot (the commit and its `lazy-lock.json`); the last three are kept in `stdpath("state")/codeart/update-snapshots/`. Rollback asks before it changes anything, then resets the config, restores the plugin versions and syncs plugins, Mason tools and parsers. It refuses with local changes, local commits, a merge or rebase in progress or a detached HEAD. See [Updating](docs/update.md#codeartupdate-rollback).
 - **`:CodeArtSetup`** offers overseer and the editing and git extras.
 - **`:checkhealth codeart`** has "Running and building" and "Extras" sections, and the Updates section lists the newest rollback snapshot.
 - **CI:** the C/C++, Java and C# neotest step now fails the job, and the jdtls version Mason installs is pinned in `scripts/ci/mason-pins`. The settings tests cover the new options, keys, the wizard, health and rollback, and build and rerun a Makefile and an npm project (`scripts/ci/fixtures/run-make`, `run-npm`).
 
+### Fixed
+
+- Rollback snapshots saved in the same second are kept in order (they sorted by commit hash).
+
 ### Documentation
 
+- The configuration, language packs, update, setup and troubleshooting pages describe the `user/` folder, and [Migrating](docs/migration.md) has a 2.8 section; [Running and building](docs/running.md) lists the templates of each pack. In English and Persian.
 - New [Running and building](docs/running.md), [Extras](docs/extras.md) and [Coming from another config](docs/coming-from.md) pages (LunarVim, LazyVim, AstroNvim, NvChad and kickstart.nvim), in English and Persian. The update, configuration, key maps, plugins and setup wizard pages cover the new features.
 
 ## [2.7.0] - 2026-12-02
