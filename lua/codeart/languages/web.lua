@@ -79,6 +79,26 @@ return {
       end
     end
   end,
+  -- Jest and Vitest. Each adapter only claims files in projects that list
+  -- its runner in package.json, so both can be on.
+  test_plugins = { { "nvim-neotest/neotest-jest" }, { "marilari88/neotest-vitest" } },
+  test = function()
+    local util = require("codeart.languages.util")
+    return {
+      util.neotest_adapter("neotest-jest", {
+        -- neotest-jest's own lookup calls vim.fn.glob, which errors in the
+        -- async context it runs in (E5560); vim.fs.find works there.
+        jestConfigFile = function(file)
+          local found = vim.fs.find(
+            { "jest.config.ts", "jest.config.js", "jest.config.mjs", "jest.config.cjs", "jest.config.json" },
+            { upward = true, path = vim.fs.dirname(file) }
+          )[1]
+          return found or "jest.config.js"
+        end,
+      }),
+      util.neotest_adapter("neotest-vitest", {}),
+    }
+  end,
   mason = {
     { "vtsls", needs = "npm" },
     { "html-lsp", needs = "npm" },
