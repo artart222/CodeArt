@@ -1,9 +1,13 @@
 -- CodeArt user settings (example / template).
 --
--- On first start CodeArt copies this file to `codeart_settings.lua` next to
--- init.lua (:CodeArtConfig opens it). Edit THAT file, not this one:
--- codeart_settings.lua is ignored by git, so :CodeArtUpdate never touches
--- or conflicts with it.
+-- On first start CodeArt copies this file to `user/settings.lua` in the
+-- config folder (:CodeArtConfig opens it). Edit THAT file, not this one:
+-- the user/ folder is ignored by git, so :CodeArtUpdate never touches or
+-- conflicts with it. Next to it you can add:
+--   user/plugins/*.lua   lazy.nvim specs: new plugins, or changes to built-in ones
+--   user/languages/*.lua your own language packs (or a replacement for a built-in one)
+--   user/keymaps.lua     key maps, run after CodeArt's
+--   user/autocmds.lua    autocommands, run after user/keymaps.lua
 --
 -- Your file is deep-merged over the built-in defaults in
 -- lua/codeart/defaults.lua with vim.tbl_deep_extend("force", ...):
@@ -34,7 +38,7 @@ local M = {}
 -- linter, treesitter parsers and debugger), installed with Mason after
 -- startup. Built-in packs: bash, cpp (C/C++), csharp, docker, go, java, lua,
 -- markdown, python, rust, toml, web (JavaScript, TypeScript, HTML, CSS,
--- JSON), yaml. Your own packs go in languages/<name>.lua next to this file.
+-- JSON), yaml. Your own packs go in user/languages/<name>.lua.
 -- The default is { "lua" }; setting this replaces the list and {} turns
 -- every pack off. :CodeArtLanguages shows what is installed.
 -- M.languages = { "python", "web", "lua" }
@@ -111,7 +115,8 @@ M.disable_plugins = {
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list
--- (which adds Mofiqul/vscode.nvim). Use {} for no extra plugins.
+-- (which adds Mofiqul/vscode.nvim). Use {} for no extra plugins. You can
+-- also put specs in user/plugins/<name>.lua files (one file per plugin).
 -- M.additional_plugins = {
 --   {
 --     "Mofiqul/vscode.nvim",

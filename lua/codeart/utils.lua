@@ -103,10 +103,10 @@ function M.map(mode, lhs, rhs, opts)
   vim.keymap.set(mode, lhs, rhs, options)
 end
 
--- Append which-key v3 mapping specs for extra_which_keys (in codeart_settings.lua).
+-- Append which-key v3 mapping specs for extra_which_keys (in user/settings.lua).
 -- mappings: list of specs, e.g. { { "<leader>ff", ":Telescope find_files<CR>", desc = "Find File" } }
 -- options: optional parse opts (mode, etc.)
--- maps_list: usually M.extra_which_keys inside codeart_settings.lua
+-- maps_list: usually M.extra_which_keys inside user/settings.lua
 function M.wk_add(mappings, options, maps_list)
   table.insert(maps_list, { mappings, options })
 end

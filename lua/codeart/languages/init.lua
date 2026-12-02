@@ -1,12 +1,12 @@
 -- Language packs: one setting turns on everything a language needs.
 --
---   languages = { "python", "web", "lua" }   -- in codeart_settings.lua
+--   languages = { "python", "web", "lua" }   -- in user/settings.lua
 --
 -- Each pack is a plain table that lists
 -- the language servers, formatters, linters, treesitter parsers, debug
 -- adapter and Mason packages for that language. Built-in packs live in
--- lua/codeart/languages/<name>.lua; your own go in <config>/languages/<name>.lua
--- (next to codeart_settings.lua, git-ignored) and replace a built-in pack
+-- lua/codeart/languages/<name>.lua; your own go in <config>/user/languages/<name>.lua
+-- (next to user/settings.lua, git-ignored) and replace a built-in pack
 -- with the same name. This module validates the
 -- user's list, merges the active packs, and hands the result to the plugin
 -- configs (conform, nvim-lint, nvim-treesitter, mason-lspconfig, nvim-dap)
@@ -68,7 +68,7 @@ M.builtin = {
 -- scan_user()).
 M.available = vim.deepcopy(M.builtin)
 
--- Used when `languages` is missing from codeart_settings.lua (see defaults.lua).
+-- Used when `languages` is missing from user/settings.lua (see defaults.lua).
 M.default = { "lua" }
 
 -- Other names for a pack. `languages = { "c", "typescript" }` works.
@@ -129,7 +129,7 @@ M.packs = {} -- active pack tables
 M.unknown = {} -- { name = string, suggestion = string? }[]
 M.invalid = nil -- message when `languages` is not a list of strings
 M.tools = nil -- merged contributions of the active packs (M.merge)
-M.user_dir = vim.fs.joinpath(vim.fn.stdpath("config"), "languages")
+M.user_dir = vim.fs.joinpath(vim.fn.stdpath("config"), "user", "languages")
 M.user_files = {} -- user pack name -> file
 M.errors = {} -- pack name -> message, for user packs that failed to load
 local cache = {}
@@ -259,7 +259,7 @@ function M.validate(pack, name)
   return problems
 end
 
----Find user packs in <config>/languages/*.lua and update M.available.
+---Find user packs in <config>/user/languages/*.lua and update M.available.
 function M.scan_user()
   M.user_files = {}
   if vim.uv.fs_stat(M.user_dir) then
@@ -281,7 +281,7 @@ function M.scan_user()
   return M.user_files
 end
 
----Load a pack by name: a user pack (<config>/languages/<name>.lua) first,
+---Load a pack by name: a user pack (<config>/user/languages/<name>.lua) first,
 ---then a built-in one. Returns nil for unknown names and for user packs
 ---that fail to load or validate (with M.errors[name] set) when there is no
 ---built-in pack to fall back to.

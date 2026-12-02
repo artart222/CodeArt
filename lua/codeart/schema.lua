@@ -1,5 +1,5 @@
 -- Which settings keys CodeArt knows about, so typos and old names in
--- codeart_settings.lua can be reported (see user_config.lua and health.lua).
+-- user/settings.lua can be reported (see user_config.lua and health.lua).
 --
 -- Only CodeArt's own keys are checked. Tables that are passed straight to a
 -- plugin's setup() (config.telescope, config.blink, ...), Lazy specs in
@@ -173,7 +173,7 @@ local function sorted_keys(t)
 end
 
 ---Check a user settings table (before merging) against the defaults.
----@param user table the table returned by codeart_settings.lua
+---@param user table the table returned by user/settings.lua
 ---@param defaults? table lua/codeart/defaults.lua
 ---@return { path: string, message: string }[] issues sorted by path
 function M.check(user, defaults)
@@ -272,7 +272,7 @@ local function type_issue(path, value, allowed)
 end
 
 ---Check the value types of a user settings table (before merging).
----@param user table the table returned by codeart_settings.lua
+---@param user table the table returned by user/settings.lua
 ---@param defaults? table lua/codeart/defaults.lua
 ---@return { path: string, message: string }[] issues sorted by path
 function M.types(user, defaults)

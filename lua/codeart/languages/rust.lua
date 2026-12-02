@@ -4,7 +4,7 @@
 --
 -- rustaceanvim owns rust-analyzer, so neither CodeArt nor mason-lspconfig
 -- start it (lsp_managed). Its options are in lua/codeart/plugins/rustaceanvim.lua;
--- config.rustaceanvim in codeart_settings.lua is merged over them.
+-- config.rustaceanvim in user/settings.lua is merged over them.
 
 return {
   name = "rust",

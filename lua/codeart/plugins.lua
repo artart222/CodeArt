@@ -700,6 +700,10 @@ for _, plugin in pairs(additional_plugins) do
   table.insert(plugins, plugin)
 end
 
+-- user/plugins/*.lua: new plugins, or specs lazy.nvim merges into the
+-- built-in ones above (same plugin name).
+vim.list_extend(plugins, require("codeart.user_config").plugin_specs())
+
 require("lazy").setup(plugins, lazy_config)
 
 -- vim.ui.select (code actions, ...) uses config.picker when it can.

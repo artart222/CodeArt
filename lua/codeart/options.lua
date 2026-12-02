@@ -200,11 +200,11 @@ end, {
   desc = "Update CodeArt, plugins, Mason tools and parsers (check: only report; stash: keep local changes; rollback: back to an earlier version)",
 })
 
--- :CodeArtSetup asks a few questions and writes codeart_settings.lua. It
+-- :CodeArtSetup asks a few questions and writes user/settings.lua. It
 -- only runs when you call it.
 vim.api.nvim_create_user_command("CodeArtSetup", function()
   require("codeart.setup").run()
-end, { nargs = 0, desc = "Pick languages, theme, picker and plugins; writes codeart_settings.lua" })
+end, { nargs = 0, desc = "Pick languages, theme, picker and plugins; writes user/settings.lua" })
 
 -- NOTE: Set your shell to powershell because of :CodeArtUpdate command and
 -- other problems with cmd in Windows.
@@ -225,7 +225,7 @@ end, { nargs = 0 })
 
 -- Hide the global statusline and the cursorline in plugin windows. The
 -- filetype lists live in config.statusline_hide / config.cursorline_hide
--- (lua/codeart/defaults.lua) and can be replaced from codeart_settings.lua.
+-- (lua/codeart/defaults.lua) and can be replaced from user/settings.lua.
 local ui_config = require("codeart.settings").config
 local statusline_hide = ui_config.statusline_hide or {}
 local cursorline_hide = ui_config.cursorline_hide or {}

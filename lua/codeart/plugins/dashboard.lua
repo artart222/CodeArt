@@ -67,7 +67,7 @@ local dashboard_config = {
   },
 }
 
--- First start: point at the setup wizard while codeart_settings.lua is
+-- First start: point at the setup wizard while user/settings.lua is
 -- missing or still the unedited example (:CodeArtSetup never runs on its own).
 if require("codeart.setup").needs_setup() then
   table.insert(dashboard_config.config.footer, "Run :CodeArtSetup to pick your languages, theme and plugins")

@@ -76,7 +76,7 @@ local function check_settings()
 
   if not exists(uc.example_file) then
     health.warn(
-      short(uc.example_file) .. " is missing; codeart_settings.lua cannot be created from it",
+      short(uc.example_file) .. " is missing; user/settings.lua cannot be created from it",
       { "Restore it with `git checkout -- user_settings.example.lua` in the config folder" }
     )
   end
@@ -96,7 +96,7 @@ local function check_settings()
       })
     end
   elseif uc.source == uc.legacy_file then
-    health.info("codeart_settings.lua does not exist yet; the edited lua/user_settings.lua is used for now")
+    health.info("user/settings.lua does not exist yet; the edited lua/user_settings.lua is used for now")
   else
     health.warn(short(uc.user_file) .. " does not exist; CodeArt uses its defaults", {
       "Run :CodeArtConfig to create it from user_settings.example.lua",
@@ -107,8 +107,8 @@ local function check_settings()
   local declined = exists(uc.declined_marker)
   if legacy == "modified" then
     if not exists(uc.user_file) and not declined then
-      health.warn("lua/user_settings.lua has edits and the move to codeart_settings.lua is pending", {
-        "Run :CodeArtMigrateSettings (or :CodeArtConfig) to copy your edits into codeart_settings.lua",
+      health.warn("lua/user_settings.lua has edits and the move to user/settings.lua is pending", {
+        "Run :CodeArtMigrateSettings (or :CodeArtConfig) to copy your edits into user/settings.lua",
         "Then restore the tracked file: git -C " .. short(uc.root) .. " checkout -- lua/user_settings.lua",
       })
       local loaded = try_load(uc.legacy_file)
@@ -422,7 +422,7 @@ local function check_update()
   local files = require("codeart.update").changed_files(root)
   if #files > 0 then
     health.warn("Local changes to tracked files: " .. table.concat(files, ", "), {
-      ":CodeArtUpdate stops before changing them. Move your customizations to codeart_settings.lua and "
+      ":CodeArtUpdate stops before changing them. Move your customizations to user/settings.lua and "
         .. "restore the files (git -C "
         .. short(root)
         .. " checkout -- <file>)",

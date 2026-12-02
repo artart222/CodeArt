@@ -1,4 +1,4 @@
--- :CodeArtSetup: a few questions that write codeart_settings.lua.
+-- :CodeArtSetup: a few questions that write user/settings.lua.
 --
 -- Questions (all through vim.ui.select, so they open in the picker CodeArt
 -- uses for it: Telescope or snacks):
@@ -11,15 +11,15 @@
 --      sessions (config.sessions.enabled), overseer and the opt-in extras
 --      (config.extras.editing, config.extras.git)
 --   6. format on save
--- Then it shows the resulting codeart_settings.lua and writes it only when
--- you confirm. An existing file is copied to codeart_settings.lua.bak first,
+-- Then it shows the resulting user/settings.lua and writes it only when
+-- you confirm. An existing file is copied to user/settings.lua.bak first,
 -- and only the keys whose value changed are edited in place
 -- (lua/codeart/setup/lua_edit.lua); the rest of the file stays as it is.
 -- When a key cannot be edited in place, the changes go into a marked
 -- CodeArtSetup block at the top of the file instead.
 --
 -- Cancelling any question changes nothing. It never runs on its own; the
--- dashboard only shows a hint while codeart_settings.lua is missing or still
+-- dashboard only shows a hint while user/settings.lua is missing or still
 -- the unedited example.
 
 local M = {}
@@ -110,7 +110,7 @@ function M.merge(user, block)
   return vim.tbl_deep_extend("force", type(user) == "table" and user or {}, block or {})
 end
 
----True while codeart_settings.lua is missing or still the unedited example
+---True while user/settings.lua is missing or still the unedited example
 ---(the dashboard shows the :CodeArtSetup hint then).
 function M.needs_setup()
   local uc = require("codeart.user_config")
@@ -435,7 +435,7 @@ end
 
 ---Run a settings source and check that every change took effect.
 local function verify(src, changes)
-  local chunk, err = loadstring(src, "=codeart_settings.lua")
+  local chunk, err = loadstring(src, "=user/settings.lua")
   if not chunk then
     return false, err
   end
@@ -565,13 +565,14 @@ function M.run(opts)
     local summary = vim.tbl_map(function(c)
       return c.label
     end, changes)
-    select({ "Write " .. vim.fn.fnamemodify(uc.user_file, ":t"), "Cancel" }, {
+    select({ "Write user/settings.lua", "Cancel" }, {
       prompt = "Write these changes? " .. table.concat(summary, "; "),
     }, function(_, idx)
       close_preview()
       if idx ~= 1 then
         return cancel()
       end
+      vim.fn.mkdir(uc.user_dir, "p")
       local backup
       if exists then
         backup = uc.user_file .. ".bak"

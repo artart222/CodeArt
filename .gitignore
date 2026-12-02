@@ -1,9 +1,11 @@
 plugin
 .ci-xdg/
 .audit/
+# Your settings, plugins, language packs, key maps and autocmds (CodeArt 2.8+)
+/user/
+# Where CodeArt 2.2 - 2.7 kept them (moved into user/ on the first start)
 /codeart_settings.lua
-/codeart_settings.lua.bak-*
-# Your own language packs (<config>/languages/<name>.lua)
+/codeart_settings.lua.bak*
 /languages/
 
 # MkDocs build output

@@ -736,7 +736,7 @@ function M.run(opts)
     }
     list(lines, changed)
     lines[#lines + 1] = "Nothing was changed. Choose one, then run :CodeArtUpdate again:"
-    lines[#lines + 1] = "  - put your customizations in codeart_settings.lua (updates never touch it) and drop the edits: git -C "
+    lines[#lines + 1] = "  - put your customizations in user/settings.lua (updates never touch it) and drop the edits: git -C "
       .. short(root)
       .. " checkout -- <file>"
     if vim.tbl_contains(changed, "lazy-lock.json") then
@@ -931,7 +931,7 @@ function M._fast_forward(root, old_head, backup_dir, dirty, say, fail)
       .. short(root)
       .. " stash apply "
       .. stash:sub(1, 12)
-      .. "\nYour settings belong in codeart_settings.lua (never touched by updates)."
+      .. "\nYour settings belong in user/settings.lua (never touched by updates)."
   elseif patch then
     result.lines[1] = "CodeArt config updated. Your local changes to tracked files were put back.\n"
       .. "A backup copy is in "
