@@ -64,8 +64,8 @@ body:
   - type: textarea
     id: settings
     attributes:
-      label: Your codeart_settings.lua (if changed)
-      description: Paste the parts of `codeart_settings.lua` (next to `init.lua`) that you changed. Remove anything private.
+      label: Your user/settings.lua (if changed)
+      description: Paste the parts of `user/settings.lua` (and any `user/plugins/*.lua` that matter) that you changed. Remove anything private. CodeArt 2.7 and older kept the settings in `codeart_settings.lua`.
       render: lua
   - type: checkboxes
     id: checks

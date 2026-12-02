@@ -289,3 +289,4 @@ if [[ -e "$LOCAL_BIN/nvim" || -e "$LOCAL_BIN/tree-sitter" || -e "$LOCAL_BIN/fd" 
   say "  echo 'export PATH=\"$LOCAL_BIN:\$PATH\"' >> ~/.bashrc   # or ~/.zshrc"
 fi
 say "Next: open nvim, wait for the plugins to install, run :CodeArtSetup, then :checkhealth codeart."
+say "Your settings, plugins and key maps go in the user/ folder of the config (:CodeArtConfig opens user/settings.lua)."

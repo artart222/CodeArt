@@ -21,7 +21,7 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
-      description: Other plugins, settings, or workarounds you tried (for example via `additional_plugins` in `codeart_settings.lua`).
+      description: Other plugins, settings, or workarounds you tried (for example a spec in `user/plugins/`).
   - type: dropdown
     id: contribute
     attributes:

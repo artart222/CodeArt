@@ -63,5 +63,7 @@ if (Get-Command npm -ErrorAction SilentlyContinue) {
 
 Write-Host "Dependencies installed"
 Write-Host "Installation process finished"
+Write-Host "Next: open nvim, wait for the plugins to install, run :CodeArtSetup, then :checkhealth codeart."
+Write-Host "Your settings, plugins and key maps go in the user\ folder of the config (:CodeArtConfig opens user\settings.lua)."
 
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
