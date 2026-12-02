@@ -15,6 +15,11 @@ return {
   -- vim.g.neotest_vstest.
   test_plugins = { { "Nsidorenco/neotest-vstest" } },
   test = function()
+    -- mason-nvim-dap registers netcoredbg as the "coreclr" adapter;
+    -- neotest-vstest looks for "netcoredbg" unless told otherwise.
+    vim.g.neotest_vstest = vim.tbl_deep_extend("keep", vim.g.neotest_vstest or {}, {
+      dap_settings = { type = "coreclr" },
+    })
     return require("codeart.languages.util").neotest_adapter("neotest-vstest")
   end,
   mason = {
