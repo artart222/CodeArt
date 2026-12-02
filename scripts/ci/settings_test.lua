@@ -2184,6 +2184,9 @@ local function session_box(enabled)
   )
   box.work = vim.fs.joinpath(box.dir, "work")
   write(vim.fs.joinpath(box.work, "a.txt"), "a\n")
+  -- The session is named after getcwd(), which resolves symlinks (on macOS
+  -- the temp folder /var/folders is /private/var/folders).
+  box.work = vim.uv.fs_realpath(box.work) or box.work
   return box
 end
 
