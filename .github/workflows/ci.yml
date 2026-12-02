@@ -198,6 +198,10 @@ jobs:
         run: nvim -l scripts/ci/startup_budget.lua
         timeout-minutes: 10
 
+      - name: First use within budget
+        run: nvim -l scripts/ci/first_use_budget.lua
+        timeout-minutes: 10
+
   remote:
     # The remote recipe in docs/remote.md: a CodeArt server behind SSH
     # (a throwaway sshd on 127.0.0.1), its socket forwarded with ssh -L, and

@@ -62,6 +62,8 @@ The `startup budget` job in `.github/workflows/ci.yml` runs `scripts/ci/startup_
 
 The time budgets leave room for slow and noisy CI runners; the plugin counts catch a plugin that stops lazy-loading even on a fast runner. Run it yourself from the config folder with `nvim -l scripts/ci/startup_budget.lua` (`STARTUP_RUNS`, `STARTUP_BUDGET_DASHBOARD_MS`, `STARTUP_BUDGET_FILE_MS`, `STARTUP_MAX_PLUGINS_DASHBOARD` and `STARTUP_MAX_PLUGINS_FILE` change it). Raise a budget in `ci.yml` only for a deliberate change, and say why in the pull request.
 
+The same job then runs `scripts/ci/first_use_budget.lua`, which times the first use of lazily loaded features in a fresh Neovim (the median of 7 runs, timed inside Neovim): the run templates of every pack as the first `:CodeArtRun` builds them (250 ms), `:CodeArtLanguages` (50 ms), the `:CodeArtProjects` list (50 ms) and `:checkhealth codeart` (1000 ms). On an Apple M-series Mac these take 45, 0.5, 1.4 and 96 ms. `FIRST_USE_RUNS` and `FIRST_USE_BUDGET_<ID>` (`RUN`, `LANGUAGES`, `PROJECTS`, `HEALTH`) change it.
+
 ### Releases
 
 Releases are made by hand; the steps are in the [Release checklist](release-checklist.md).
