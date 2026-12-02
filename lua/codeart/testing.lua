@@ -16,7 +16,7 @@ local function file()
 end
 
 -- :CodeArtTest <action>, in the order shown by completion.
-M.order = { "nearest", "file", "project", "last", "summary", "output", "panel", "watch", "stop" }
+M.order = { "nearest", "file", "project", "last", "debug", "summary", "output", "panel", "watch", "stop" }
 
 M.actions = {
   nearest = function()
@@ -30,6 +30,21 @@ M.actions = {
   end,
   last = function()
     neotest().run.run_last()
+  end,
+  debug = function()
+    local disable = require("codeart.settings").disable_plugins
+    if disable.nvim_dap or not require("codeart.utils").is_plugin_installed("nvim-dap") then
+      vim.notify(
+        "Debugging a test needs nvim-dap (disable_plugins.nvim_dap = false).",
+        vim.log.levels.WARN,
+        { title = "CodeArt" }
+      )
+      return
+    end
+    -- The pack's debug adapter (debugpy, delve, codelldb, ...) must be set
+    -- up, which happens when nvim-dap loads.
+    require("dap")
+    neotest().run.run({ strategy = "dap" })
   end,
   summary = function()
     neotest().summary.toggle()
@@ -54,6 +69,7 @@ M.maps = {
   { "<leader>Tf", "file", "Run the tests in this file" },
   { "<leader>Ta", "project", "Run all tests in the project" },
   { "<leader>Tl", "last", "Run the last test again" },
+  { "<leader>Td", "debug", "Debug the nearest test" },
   { "<leader>Ts", "summary", "Toggle the test summary" },
   { "<leader>To", "output", "Show the test output" },
   { "<leader>TO", "panel", "Toggle the test output panel" },
