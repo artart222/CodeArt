@@ -878,7 +878,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 18, "number of built-in packs")
+  eq(#L.builtin, 19, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -935,7 +935,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 18, "active packs")
+  eq(#r.lang_names, 19, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2559,6 +2559,7 @@ test("run templates: each kind of project gets its tasks", function()
     "lone/i.kt",
     "ktgradle/settings.gradle.kts",
     "ktgradle/app/src/main/kotlin/App.kt",
+    "tf/main.tf",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2613,6 +2614,7 @@ R.cases = {
   ruby = gen("rbproj/lib/a.rb", "ruby"),
   kotlin = gen("lone/i.kt", "kotlin"),
   ktgradle = gen("ktgradle/app/src/main/kotlin/App.kt", "kotlin"),
+  terraform = gen("tf/main.tf", "terraform"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2694,6 +2696,11 @@ vim.fn.executable = executable
     names("ktgradle"),
     sorted({ "gradle build", "gradle clean", "gradle run", "gradle test" }),
     "Kotlin Gradle project: the java pack's tasks"
+  )
+  eq(
+    names("terraform"),
+    sorted({ "terraform fmt -check -recursive", "terraform init", "terraform plan", "terraform validate" }),
+    "terraform folder"
   )
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)

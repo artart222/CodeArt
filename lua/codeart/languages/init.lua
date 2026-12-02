@@ -67,6 +67,7 @@ M.builtin = {
   "ruby",
   "rust",
   "sql",
+  "terraform",
   "toml",
   "web",
   "yaml",
@@ -116,6 +117,10 @@ M.aliases = {
   rb = "ruby",
   rails = "ruby",
   kt = "kotlin",
+  tf = "terraform",
+  opentofu = "terraform",
+  tofu = "terraform",
+  hcl = "terraform",
 }
 
 -- Fields a pack may have and their type (see the top of this file).
