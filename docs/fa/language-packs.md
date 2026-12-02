@@ -36,6 +36,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet) |
 | `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
+| `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -43,8 +44,9 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 4. فقط در پروژه‌هایی که فایل `.clang-format` دارند؛ جاهای دیگر clangd قالب‌بندی می‌کند.
 5. از نسخهٔ 2.7 افزونهٔ [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) خودش rust-analyzer را اجرا می‌کند (نسخهٔ Mason اگر نصب باشد) و دستور `:RustLsp` را اضافه می‌کند. تنظیمات rust-analyzer از این به بعد در `config.rustaceanvim` قرار می‌گیرد، نه در `config.lsp`.
 6. فقط در پروژه‌هایی که فایل `.sqruff` دارند (dialect و قواعد را تعیین می‌کند). sqls به پایگاه‌دادهٔ تعریف‌شده در `config.yml` خودش وصل می‌شود؛ `:DBUI` (افزونهٔ vim-dadbod-ui) پایگاه‌داده را نشان می‌دهد و query اجرا می‌کند.
+7. در پروژه‌هایی که `pint.json` یا `vendor/bin/pint` دارند Laravel Pint، و در پروژه‌هایی که `.php-cs-fixer.php` یا `.php-cs-fixer.dist.php` دارند php-cs-fixer؛ جاهای دیگر phpactor قالب‌بندی می‌کند.
 
-این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
+این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
 هر بسته پارسرهای treesitter زبان خودش را هم نصب می‌کند. پارسرهای `lua`، `markdown`، `vim`، `vimdoc`، `query` و `c` همراه خود Neovim هستند و دانلود نمی‌شوند.
 

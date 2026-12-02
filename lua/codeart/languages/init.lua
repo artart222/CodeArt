@@ -61,6 +61,7 @@ M.builtin = {
   "java",
   "lua",
   "markdown",
+  "php",
   "python",
   "rust",
   "sql",

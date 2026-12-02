@@ -82,6 +82,14 @@ local FIXTURE_LIST = {
     parsers = { "c_sharp" },
     prepare = { { "dotnet", "build", "--nologo", "-v", "q" } },
   },
+  {
+    name = "php",
+    pack = "php",
+    file = "tests/MathTest.php",
+    needs = { "php", "composer" },
+    parsers = { "php" },
+    prepare = { { "composer", "install", "--no-interaction", "--no-progress", "--quiet" } },
+  },
 }
 
 local function read(path)

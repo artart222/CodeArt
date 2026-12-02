@@ -58,6 +58,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `toml` | a `.toml` file; `taplo.toml` | `taplo check <file>`; `taplo fmt --check` |
 | `yaml` | a `.yaml` file; `.github/workflows/` | `yamllint <file>`; `actionlint` |
 | `sql` | a `.sql` file | `sqruff lint <file>`, `sqlite3 :memory: < <file>`; `psql -f <file>` when `$DATABASE_URL` or `$PGDATABASE` is set |
+| `php` | a `.php` file; `composer.json`, `phpunit.xml`, `phpstan.neon`, `artisan` | `php <file>`; `composer install`, `phpunit` and `phpstan analyse` (from `vendor/bin`), `php artisan serve` |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.
 

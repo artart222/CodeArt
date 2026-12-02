@@ -29,6 +29,7 @@ Before 2.7 the function keys only worked after the key map plugin had loaded; no
 | `java` | java-debug through jdtls | Launch main class (jdtls finds the main class and class path). Open a `.java` file first so jdtls is running |
 | `bash` | bash-debug-adapter | Launch file (set up by mason-nvim-dap) |
 | `csharp` | netcoredbg | Launch: asks for the `.dll` (set up by mason-nvim-dap). Run `dotnet build` first |
+| `php` | php-debug-adapter (Xdebug) | Listen for Xdebug (port 9003); Launch file (Xdebug). Needs the Xdebug extension in your PHP |
 
 [mason-nvim-dap](https://github.com/jay-babu/mason-nvim-dap.nvim) sets up adapters it knows about first (debugpy, delve, codelldb, bash, netcoredbg); a pack then only adds what is still missing.
 

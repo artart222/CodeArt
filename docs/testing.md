@@ -37,6 +37,7 @@ Failed tests also show up as diagnostics in the file, so `<leader>lgj` / `<leade
 | `cpp` | [neotest-ctest](https://github.com/orjangj/neotest-ctest) | CTest: GoogleTest, Catch2, doctest and CppUTest tests that CMake registers | CMake. See [C and C++](#c-and-c) |
 | `java` | [neotest-java](https://github.com/rcasia/neotest-java) | JUnit 5 (JUnit Platform console launcher) | Java, jdtls running for the project (the class path comes from it) and `:NeotestJava setup` once to download the launcher |
 | `csharp` | [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | The .NET SDK's test platform (xUnit, NUnit, MSTest, ...; C# and F#) | .NET SDK (`dotnet`) |
+| `php` | [neotest-phpunit](https://github.com/olimorris/neotest-phpunit) | PHPUnit (`vendor/bin/phpunit`) | PHP and `composer install` in the project |
 
 `:checkhealth codeart` has a "Testing (neotest)" section that shows each active pack's adapter and whether its test runner is on PATH.
 
