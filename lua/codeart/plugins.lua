@@ -592,6 +592,17 @@ local plugins = {
     enabled = require("codeart.extras").enabled("grug_far"),
   },
 
+  -- Git extra (config.extras.git, off by default).
+  {
+    "dlyongemallo/diffview-plus.nvim",
+    cmd = require("codeart.extras").diffview_cmds,
+    keys = require("codeart.extras").diffview_keys(),
+    config = function()
+      require("codeart.plugins.diffview")
+    end,
+    enabled = require("codeart.extras").enabled("diffview"),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",

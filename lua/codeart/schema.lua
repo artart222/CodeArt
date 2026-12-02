@@ -30,6 +30,7 @@ M.config = {
   conform = "free",
   dapui = "free",
   dashboard = "free",
+  diffview = "free",
   flash = "free",
   gitsigns = "free",
   grug_far = "free",

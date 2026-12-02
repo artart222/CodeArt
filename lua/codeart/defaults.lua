@@ -93,6 +93,7 @@ M.disable_plugins = {
   flash = false, -- editing extra: s / S jumps
   treesitter_textobjects = false, -- editing extra: af/if, ac/ic, aa/ia, ]f/[f, ]c/[c
   grug_far = false, -- editing extra: <leader>fr search and replace
+  diffview = false, -- git extra: diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -182,10 +183,13 @@ M.config = {
   -- Opt-in extras, all off by default (docs/extras.md):
   --   editing: flash.nvim on s / S (f, t and / are left alone),
   --            treesitter text objects and moves, grug-far on <leader>fr.
-  -- Plugin options go in config.flash, config.treesitter_textobjects and
-  -- config.grug_far.
+  --   git:     diffview-plus.nvim: repo diff (<leader>gD), file history
+  --            (<leader>gH) and a 3-way merge view; <leader>gX closes it.
+  -- Plugin options go in config.flash, config.treesitter_textobjects,
+  -- config.grug_far and config.diffview.
   extras = {
     editing = false,
+    git = false,
   },
 
   -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the

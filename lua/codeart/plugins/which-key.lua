@@ -121,7 +121,8 @@ if has_picker then
   })
 end
 
-if has_picker or is_plugin_installed("gitsigns.nvim") then
+local has_diffview = require("codeart.extras").enabled("diffview") and is_plugin_installed("diffview-plus.nvim")
+if has_picker or is_plugin_installed("gitsigns.nvim") or has_diffview then
   local git_maps = { { "<leader>g", group = "Git" } }
   if has_picker then
     table.insert(git_maps, { "<leader>gC", picker.rhs("git_bcommits"), desc = "Commits of this buffer" })

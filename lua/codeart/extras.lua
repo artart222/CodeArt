@@ -3,7 +3,7 @@
 -- from a group that is on.
 --
 --   editing: flash.nvim (s / S), nvim-treesitter-textobjects, grug-far.nvim
---   git:     diffview-plus.nvim
+--   git:     diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
 --
 -- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
 -- nothing to startup until it is used.
@@ -13,14 +13,16 @@ local M = {}
 -- Group -> disable_plugins flags of the plugins in it (in this order).
 M.groups = {
   editing = { "flash", "treesitter_textobjects", "grug_far" },
+  git = { "diffview" },
 }
-M.order = { "editing" }
+M.order = { "editing", "git" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
   flash = "flash.nvim",
   treesitter_textobjects = "nvim-treesitter-textobjects",
   grug_far = "grug-far.nvim",
+  diffview = "diffview-plus.nvim",
 }
 
 local function settings()
@@ -127,6 +129,30 @@ function M.grug_far_keys()
     },
   }
 end
+
+-- diffview-plus.nvim (the maintained fork of diffview.nvim, same commands
+-- and `diffview` module). <leader>gd stays gitsigns' diff of this file.
+function M.diffview_keys()
+  return {
+    { "<leader>gD", "<Cmd>DiffviewOpen<CR>", desc = "Diffview: changes in the repo" },
+    { "<leader>gH", "<Cmd>DiffviewFileHistory %<CR>", desc = "Diffview: history of this file" },
+    { "<leader>gX", "<Cmd>DiffviewClose<CR>", desc = "Diffview: close" },
+  }
+end
+
+M.diffview_cmds = {
+  "DiffviewOpen",
+  "DiffviewClose",
+  "DiffviewToggle",
+  "DiffviewFileHistory",
+  "DiffviewDiffFiles",
+  "DiffviewMergeFiles",
+  "DiffviewDiffDirs",
+  "DiffviewFocusFiles",
+  "DiffviewToggleFiles",
+  "DiffviewRefresh",
+  "DiffviewLog",
+}
 
 ---Merge config.<key> (a table) over `opts`.
 function M.opts(key, opts)
