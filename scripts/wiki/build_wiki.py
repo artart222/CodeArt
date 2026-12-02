@@ -6,8 +6,8 @@ Usage:
 
 Every page in the mkdocs.yml nav (and the Persian pages in the mkdocs-fa.yml
 nav) becomes a wiki page. Links between docs pages become wiki links, images
-point at the files in the repository, MkDocs admonitions become blockquotes,
-and _Sidebar.md and _Footer.md are generated from the nav. Existing *.md files
+point at the files in the repository, admonitions become blockquotes, content tabs
+become bold headings, button classes are dropped, and _Sidebar.md and _Footer.md are generated from the nav. Existing *.md files
 in DIR are removed first, so pages deleted from docs/ disappear from the wiki.
 
 Fails if a docs page is missing from the nav, or a link points at a page or
@@ -108,6 +108,29 @@ def convert_admonitions(text: str) -> str:
     return "\n".join(out)
 
 
+def convert_tabs(text: str) -> str:
+    """`=== "Title"` + indented body (pymdownx.tabbed) -> a bold title + the body."""
+    out, lines, i = [], text.split("\n"), 0
+    while i < len(lines):
+        m = re.match(r'^=== "(.*)"\s*$', lines[i])
+        if not m:
+            out.append(lines[i])
+            i += 1
+            continue
+        out.append(f"**{m.group(1)}**")
+        i += 1
+        while i < len(lines) and (lines[i].startswith("    ") or lines[i] == ""):
+            if lines[i] == "" and (i + 1 >= len(lines) or not lines[i + 1].startswith("    ")):
+                break
+            out.append(lines[i][4:])
+            i += 1
+    return "\n".join(out)
+
+
+# `[Label](target){ .md-button }` (attr_list): GitHub would show the braces.
+ATTR_CLASSES = re.compile(r"\)\{\s*\.[^}\n]*\}")
+
+
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 
 
@@ -139,6 +162,8 @@ def rewrite_links(text: str, src: str, names: dict[str, str]) -> str:
 def page(src: str, names: dict[str, str], rtl: bool) -> str:
     text = (DOCS / src).read_text(encoding="utf-8")
     text = convert_admonitions(text)
+    text = convert_tabs(text)
+    text = ATTR_CLASSES.sub(")", text)
     text = rewrite_links(text, src, names)
     header = (
         f"<!-- Generated from docs/{src} in {REPO} by scripts/wiki/build_wiki.py. "
