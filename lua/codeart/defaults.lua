@@ -87,6 +87,7 @@ M.disable_plugins = {
   vim_matchup = false,
   resize = false, -- edge-aware split resizing
   neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
+  overseer = false, -- run and build project tasks (<leader>R, :CodeArtRun, :CodeArtBuild)
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -172,6 +173,10 @@ M.config = {
   sessions = {
     enabled = false,
   },
+
+  -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the
+  -- <leader>R keys. Merged into require("overseer").setup().
+  -- overseer = {},
 
   -- Edge-aware split resize. keys: "ctrl_arrows" (default) or "shift_hjkl".
   resize = {

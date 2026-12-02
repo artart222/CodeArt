@@ -44,6 +44,7 @@ M.config = {
   nvim_web_devicons = "free",
   onedark = "free",
   outline = "free",
+  overseer = "free",
   resession = "free",
   rustaceanvim = "free",
   scrollview = "free",

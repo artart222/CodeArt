@@ -356,6 +356,12 @@ if is_plugin_installed("neotest") and not disable_plugins.neotest then
   which_key.add({ { "<leader>T", group = "Test" } })
 end
 
+-- Run and build tasks (overseer.nvim); the maps are the overseer spec's
+-- lazy.nvim keys (lua/codeart/run.lua).
+if require("codeart.run").enabled() and is_plugin_installed("overseer.nvim") then
+  which_key.add({ { "<leader>R", group = "Run" } })
+end
+
 if require("codeart.settings").extra_which_keys then
   for _, v in ipairs(require("codeart.settings").extra_which_keys) do
     which_key.add(v[1], v[2])

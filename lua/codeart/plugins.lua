@@ -549,6 +549,20 @@ local plugins = {
     enabled = not disable_plugins.neotest,
   },
 
+  -- Run and build project tasks: :CodeArtRun, :CodeArtBuild, <leader>R.
+  {
+    "stevearc/overseer.nvim",
+    cmd = { "OverseerRun", "OverseerToggle", "OverseerOpen", "OverseerShell", "OverseerTaskAction" },
+    keys = require("codeart.run").keys(),
+    init = function()
+      require("codeart.run").create_commands()
+    end,
+    config = function()
+      require("codeart.plugins.overseer")
+    end,
+    enabled = require("codeart.run").enabled(),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",
