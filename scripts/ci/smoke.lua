@@ -6,6 +6,11 @@
 -- Run from the config directory, before init.lua is sourced:
 --   nvim --headless --cmd "luafile scripts/ci/smoke.lua"
 -- Exits 0 when clean, 1 otherwise.
+--
+-- Deprecations (vim.deprecate) are listed with the code that called the
+-- deprecated API. With CODEART_DEPRECATIONS_STRICT=1 (the nightly run) a
+-- deprecation called from CodeArt's own code (lua/codeart/, init.lua) fails
+-- the run; ones from plugins are only printed.
 
 local notes = {}
 vim.notify = function(msg, level)
@@ -14,6 +19,31 @@ end
 
 local function out(line)
   io.stdout:write(line .. "\n")
+end
+
+-- name -> { caller = "file:line", ours = boolean }
+local deprecations = {}
+local deprecate = vim.deprecate
+vim.deprecate = function(name, ...)
+  -- The first caller outside Neovim's own runtime is the code to blame.
+  local caller
+  for level = 2, 30 do
+    local info = debug.getinfo(level, "Sl")
+    if not info then
+      break
+    end
+    local src = info.source or ""
+    if src:sub(1, 1) == "@" and not src:find("/runtime/lua/vim/", 1, true) and not src:find("smoke.lua", 1, true) then
+      caller = src:sub(2) .. ":" .. (info.currentline or 0)
+      break
+    end
+  end
+  if caller and not deprecations[name] then
+    local ours = (caller:find("/lua/codeart/", 1, true) or caller:find("/init.lua:", 1, true)) ~= nil
+      and not caller:find("/lazy/", 1, true)
+    deprecations[name] = { caller = caller, ours = ours }
+  end
+  return deprecate(name, ...)
 end
 
 local problems = {}
@@ -76,6 +106,15 @@ vim.api.nvim_create_autocmd("VimEnter", {
           problems[#problems + 1] = "error notification: " .. n.msg
         elseif n.level == vim.log.levels.WARN then
           out("warning (not a failure): " .. n.msg)
+        end
+      end
+
+      local strict = vim.env.CODEART_DEPRECATIONS_STRICT == "1"
+      for name, d in vim.spairs(deprecations) do
+        if d.ours and strict then
+          problems[#problems + 1] = "deprecated API from CodeArt: " .. name .. " (" .. d.caller .. ")"
+        else
+          out(string.format("deprecated%s: %s (%s)", d.ours and " (CodeArt)" or "", name, d.caller))
         end
       end
 

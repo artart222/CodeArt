@@ -106,7 +106,11 @@ jobs:
 
       - name: Startup smoke with every language pack
         # scripts/ci/smoke.lua fails on any Lua error, E-message or error
-        # notification (the ci.yml `smoke` job runs it on every OS).
+        # notification (the ci.yml `smoke` job runs it on every OS). On
+        # nightly it also fails when CodeArt's own code calls an API that
+        # Neovim deprecated, so the next release does not surprise us.
+        env:
+          CODEART_DEPRECATIONS_STRICT: ${{ inputs.neovim == 'nightly' && '1' || '' }}
         run: |
           mkdir -p user
           printf 'return { languages = { %s } }\n' "$(nvim --clean -l scripts/ci/list_packs.lua)" > user/settings.lua
