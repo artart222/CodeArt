@@ -45,6 +45,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `vue` | vue_ls و vtsls (با افزونهٔ TypeScript ویو) | prettier | eslint (همراه بستهٔ `web`) | js-debug (همراه بستهٔ `web`) | Node.js / npm |
 | `dart` | dartls (همراه SDK) | dart format | dartls | دیباگر خود SDK | SDK دارت یا فلاتر (چیزی از Mason نصب نمی‌شود) |
 | `tex` | texlab و tinymist (Typst) | latexindent (از طریق texlab) و typstyle (از طریق tinymist) | chktex (از طریق texlab) و tinymist | – | برای LaTeX: latexmk (TeX Live، MacTeX، MiKTeX) یا Tectonic؛ برای Typst چیز دیگری لازم نیست |
+| `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -53,6 +54,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 5. از نسخهٔ 2.7 افزونهٔ [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) خودش rust-analyzer را اجرا می‌کند (نسخهٔ Mason اگر نصب باشد) و دستور `:RustLsp` را اضافه می‌کند. تنظیمات rust-analyzer از این به بعد در `config.rustaceanvim` قرار می‌گیرد، نه در `config.lsp`.
 6. فقط در پروژه‌هایی که فایل `.sqruff` دارند (dialect و قواعد را تعیین می‌کند). sqls به پایگاه‌دادهٔ تعریف‌شده در `config.yml` خودش وصل می‌شود؛ `:DBUI` (افزونهٔ vim-dadbod-ui) پایگاه‌داده را نشان می‌دهد و query اجرا می‌کند.
 7. در پروژه‌هایی که `pint.json` یا `vendor/bin/pint` دارند Laravel Pint، و در پروژه‌هایی که `.php-cs-fixer.php` یا `.php-cs-fixer.dist.php` دارند php-cs-fixer؛ جاهای دیگر phpactor قالب‌بندی می‌کند.
+8. nil و nixfmt از Nix نصب می‌شوند، نه از Mason (Mason برای ساختن nil به cargo و خود Nix نیاز دارد و nixfmt را فقط برای Linux x64 دارد): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. هر دو از PATH استفاده می‌شوند و `:CodeArtLanguages install` برای این بسته چیزی نصب نمی‌کند.
 
 این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`، `dart`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
@@ -83,6 +85,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `vuejs` | `vue` |
 | `flutter` | `dart` |
 | `latex`، `typst`، `bibtex` | `tex` |
+| `nixos` | `nix` |
 
 ## دستور :CodeArtLanguages
 

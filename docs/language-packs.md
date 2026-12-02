@@ -45,6 +45,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `vue` | vue_ls, vtsls (with the Vue TypeScript plugin) | prettier | eslint (with the `web` pack) | js-debug (with the `web` pack) | Node.js / npm |
 | `dart` | dartls (from the SDK) | dart format | dartls | the SDK's debug adapter | The Dart or Flutter SDK (nothing comes from Mason) |
 | `tex` | texlab, tinymist (Typst) | latexindent (through texlab), typstyle (through tinymist) | chktex (through texlab), tinymist | – | latexmk (TeX Live, MacTeX, MiKTeX) or Tectonic for LaTeX; nothing extra for Typst |
+| `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -53,6 +54,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 5. [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) starts rust-analyzer (Mason's when it is installed) and adds `:RustLsp` (runnables, debuggables, testables, expand macro, explain error, ...). Its options go in `config.rustaceanvim`; settings for rust_analyzer in `config.lsp` do not apply to it (see [rustaceanvim](#rust-and-rustaceanvim)).
 6. Only in projects with a `.sqruff` file (it sets the dialect and rules). sqls connects to the databases in its `config.yml` (see [sqls](https://github.com/sqls-server/sqls#configuration)); `:DBUI` (vim-dadbod-ui) browses a database and runs queries.
 7. Laravel Pint in projects with `pint.json` or `vendor/bin/pint`, php-cs-fixer in projects with `.php-cs-fixer.php` or `.php-cs-fixer.dist.php`. Elsewhere phpactor formats.
+8. nil and nixfmt come from Nix, not Mason (Mason builds nil with cargo, which needs Nix too, and has nixfmt for Linux x64 only): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. They are used from PATH; `:CodeArtLanguages install` installs nothing for this pack.
 
 These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart). See [Testing](testing.md#per-language).
 
@@ -85,6 +87,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `vuejs` | `vue` |
 | `flutter` | `dart` |
 | `latex`, `typst`, `bibtex` | `tex` |
+| `nixos` | `nix` |
 
 ## :CodeArtLanguages
 

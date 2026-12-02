@@ -63,6 +63,7 @@ M.builtin = {
   "kotlin",
   "lua",
   "markdown",
+  "nix",
   "php",
   "powershell",
   "python",
@@ -132,6 +133,7 @@ M.aliases = {
   latex = "tex",
   typst = "tex",
   bibtex = "tex",
+  nixos = "nix",
 }
 
 -- Fields a pack may have and their type (see the top of this file).
