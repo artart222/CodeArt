@@ -59,6 +59,7 @@ M.builtin = {
   "docker",
   "go",
   "java",
+  "kotlin",
   "lua",
   "markdown",
   "php",
@@ -114,6 +115,7 @@ M.aliases = {
   sqlite = "sql",
   rb = "ruby",
   rails = "ruby",
+  kt = "kotlin",
 }
 
 -- Fields a pack may have and their type (see the top of this file).

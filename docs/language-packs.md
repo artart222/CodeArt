@@ -39,6 +39,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (zls must match its version) |
 | `ruby` | ruby_lsp | ruby_lsp (the project's RuboCop or Standard) | ruby_lsp (RuboCop) | rdbg (debug gem) | Ruby (with its headers) |
+| `kotlin` | kotlin_lsp (JetBrains) | kotlin_lsp | kotlin_lsp | kotlin-debug-adapter | Java 17+ (a JDK) |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -73,6 +74,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `yml` | `yaml` |
 | `postgresql`, `postgres`, `mysql`, `sqlite` | `sql` |
 | `rb`, `rails` | `ruby` |
+| `kt` | `kotlin` |
 
 ## :CodeArtLanguages
 

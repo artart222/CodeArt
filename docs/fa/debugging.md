@@ -30,6 +30,7 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 | `php` | php-debug-adapter (Xdebug) | گوش دادن به Xdebug (پورت 9003)؛ اجرای فایل با Xdebug. افزونهٔ Xdebug باید روی PHP نصب باشد |
 | `zig` | codelldb | مسیر برنامه را می‌پرسد (`zig-out/bin/...`)؛ اول `zig build` بزنید |
 | `ruby` | rdbg (gem debug) | اجرای فایل؛ اجرای فایل با bundle exec؛ RSpec فایل فعلی؛ اتصال به rdbg (پورت 12345) |
+| `kotlin` | kotlin-debug-adapter | اجرای کلاس main (نامش را می‌پرسد، مثلاً `com.example.AppKt`)؛ اتصال (پورت 5005). اول با Gradle یا Maven بسازید |
 
 پیکربندی‌هایی که خودتان برای یک filetype تعریف کنید (در `config.other_configs` یا فایل `.vscode/launch.json` پروژه) حفظ می‌شوند و بسته‌ها هیچ‌وقت آن‌ها را عوض نمی‌کنند.
 

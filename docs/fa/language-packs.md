@@ -39,6 +39,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (نسخهٔ zls باید با آن جور باشد) |
 | `ruby` | ruby_lsp | ruby_lsp (با RuboCop یا Standard پروژه) | ruby_lsp (RuboCop) | rdbg (gem debug) | Ruby (همراه header‌ها) |
+| `kotlin` | kotlin_lsp (JetBrains) | kotlin_lsp | kotlin_lsp | kotlin-debug-adapter | Java 17 به بالا (JDK) |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -71,6 +72,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `yml` | `yaml` |
 | `postgresql`، `postgres`، `mysql`، `sqlite` | `sql` |
 | `rb`، `rails` | `ruby` |
+| `kt` | `kotlin` |
 
 ## دستور :CodeArtLanguages
 

@@ -878,7 +878,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 17, "number of built-in packs")
+  eq(#L.builtin, 18, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -935,7 +935,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 17, "active packs")
+  eq(#r.lang_names, 18, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2556,6 +2556,9 @@ test("run templates: each kind of project gets its tasks", function()
     "rbproj/.rspec",
     "rbproj/bin/rails",
     "rbproj/lib/a.rb",
+    "lone/i.kt",
+    "ktgradle/settings.gradle.kts",
+    "ktgradle/app/src/main/kotlin/App.kt",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2608,6 +2611,8 @@ R.cases = {
   zigb = gen("zigb/src/main.zig", "zig"),
   zig = gen("lone/j.zig", "zig"),
   ruby = gen("rbproj/lib/a.rb", "ruby"),
+  kotlin = gen("lone/i.kt", "kotlin"),
+  ktgradle = gen("ktgradle/app/src/main/kotlin/App.kt", "kotlin"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2684,6 +2689,12 @@ vim.fn.executable = executable
   eq(names("zig"), sorted({ "zig run j.zig", "zig test j.zig" }), "single Zig file")
   eq(names("ruby"), sorted({ "bundle install", "rails server", "rspec", "ruby a.rb" }), "ruby project")
   eq(r.cases.ruby["rspec"].cmd[1], "bundle", "rspec through bundle exec")
+  eq(names("kotlin"), { "kotlinc i.kt" }, "single Kotlin file")
+  eq(
+    names("ktgradle"),
+    sorted({ "gradle build", "gradle clean", "gradle run", "gradle test" }),
+    "Kotlin Gradle project: the java pack's tasks"
+  )
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)
 
