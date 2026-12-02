@@ -10,17 +10,19 @@ Bug reports, ideas, docs fixes and pull requests are welcome.
 
 ### Editing these docs
 
-The docs are Markdown files in `docs/` and are built with [MkDocs](https://www.mkdocs.org/) and [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/). To preview locally:
+The docs are Markdown files in `docs/` and are built with [Zensical](https://zensical.org/), which reads `mkdocs.yml` (English) and `mkdocs-fa.yml` (Persian). To preview locally:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r docs/requirements.txt
-.venv/bin/mkdocs serve        # http://127.0.0.1:8000
-.venv/bin/mkdocs build --strict
-.venv/bin/mkdocs build --strict -f mkdocs-fa.yml   # Persian pages (docs/fa/)
+.venv/bin/zensical serve        # http://localhost:8000
+.venv/bin/zensical build --strict
+.venv/bin/zensical build --strict -f mkdocs-fa.yml   # Persian pages (docs/fa/), into site/fa/
 ```
 
 Pushing to `main` publishes the site to GitHub Pages (`.github/workflows/docs.yml`) and rebuilds the whole [GitHub wiki](https://github.com/artart222/CodeArt/wiki) from the same files (`scripts/sync-wiki.sh`, `.github/workflows/sync-wiki.yml`): every page in the `nav` of `mkdocs.yml` and `mkdocs-fa.yml` becomes a wiki page, with a generated sidebar and footer. A new page needs a wiki name in `PAGE_NAMES` in `scripts/wiki/build_wiki.py`. Preview the wiki pages with `./scripts/sync-wiki.sh --build-only /tmp/wiki`. Don't edit the wiki directly; the next sync overwrites it.
+
+Zensical checks links and anchors with `--strict`. It does not warn about a page that is missing from the `nav`; the wiki build does, so run it too when you add a page.
 
 ### Install tests
 

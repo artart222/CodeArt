@@ -37,7 +37,8 @@ Run everything on the oldest supported Neovim (`minimum_version_needed` in `lua/
 
 - [ ] `stylua --check .`
 - [ ] `actionlint`
-- [ ] `mkdocs build --strict` (with `docs/requirements.txt` installed), then delete `site/`
+- [ ] `zensical build --strict` and `zensical build --strict -f mkdocs-fa.yml` (with `docs/requirements.txt` installed), then delete `site/`
+- [ ] `./scripts/sync-wiki.sh --build-only /tmp/wiki` (every page is in the nav and has a wiki name)
 - [ ] `nvim -l scripts/ci/settings_test.lua` in an XDG sandbox (the same steps as `.github/workflows/neovim-checks.yml`)
 - [ ] `nvim -l scripts/gen_keymaps.lua --check` (the key map page matches the real maps)
 - [ ] Start CodeArt in a sandbox, open a file, and try the pickers in both `config.picker` modes

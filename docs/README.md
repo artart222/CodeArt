@@ -2,7 +2,7 @@
 
 Guides for **CodeArt 2.3** (Neovim 0.12+). This `docs/` folder is the single source for two places:
 
-- the website at <https://artart222.github.io/CodeArt/> (MkDocs, see `mkdocs.yml`; the Persian pages in `fa/` are built with `mkdocs-fa.yml`), and
+- the website at <https://artart222.github.io/CodeArt/> (built with Zensical from `mkdocs.yml`; the Persian pages in `fa/` are built with `mkdocs-fa.yml`), and
 - the [GitHub wiki](https://github.com/artart222/CodeArt/wiki), which `scripts/sync-wiki.sh` rebuilds from these files on every push to `main` that touches `docs/`.
 
 Edit the files here; changes made directly in the wiki are overwritten.
