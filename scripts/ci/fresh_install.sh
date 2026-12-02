@@ -60,11 +60,12 @@ for tool in git gcc cc rg fd tree-sitter node npm python3 python; do
   fi
 done
 
-step "codeart_settings.lua: languages = { $languages }"
+step "user/settings.lua: languages = { $languages }"
 list=""
 for l in $languages; do list="$list\"$l\", "; done
-printf 'return { languages = { %s} }\n' "$list" >"$config/codeart_settings.lua"
-cat "$config/codeart_settings.lua"
+mkdir -p "$config/user"
+printf 'return { languages = { %s} }\n' "$list" >"$config/user/settings.lua"
+cat "$config/user/settings.lua"
 
 step "install plugins (:Lazy restore)"
 # lazy.nvim records whatever it ended up with in lazy-lock.json, so a network

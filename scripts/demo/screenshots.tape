@@ -20,7 +20,7 @@ Set Theme "Builtin Dark"
 
 # Default settings, a clean project.
 Hide
-Type "source /tmp/codeart-demo/env.sh && cd /tmp/codeart-demo/project && git checkout -q -- . && rm -f $XDG_CONFIG_HOME/nvim/codeart_settings.lua && clear" Enter
+Type "source /tmp/codeart-demo/env.sh && cd /tmp/codeart-demo/project && git checkout -q -- . && rm -rf $XDG_CONFIG_HOME/nvim/user && clear" Enter
 Sleep 500ms
 Show
 
@@ -64,7 +64,7 @@ Sleep 500ms
 
 # 4. The snacks.nvim picker (config.picker = "snacks", Onedark)
 Hide
-Type `printf 'return { config = { picker = "snacks" } }\n' > $XDG_CONFIG_HOME/nvim/codeart_settings.lua && clear` Enter
+Type `mkdir -p $XDG_CONFIG_HOME/nvim/user && printf 'return { config = { picker = "snacks" } }\n' > $XDG_CONFIG_HOME/nvim/user/settings.lua && clear` Enter
 Sleep 300ms
 Show
 Type "nvim main.lua" Enter
@@ -79,7 +79,7 @@ Escape Escape Sleep 500ms
 Type ":qa!" Enter
 Sleep 500ms
 Hide
-Type "rm -f $XDG_CONFIG_HOME/nvim/codeart_settings.lua && clear" Enter
+Type "rm -rf $XDG_CONFIG_HOME/nvim/user && clear" Enter
 Sleep 300ms
 Show
 

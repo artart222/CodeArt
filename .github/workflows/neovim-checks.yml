@@ -66,7 +66,8 @@ jobs:
         # With the opt-in extras on, so their plugins are installed for the
         # extras tests (the next step removes this settings file again).
         run: |
-          printf 'return { config = { extras = { editing = true, git = true } } }\n' > codeart_settings.lua
+          mkdir -p user
+          printf 'return { config = { extras = { editing = true, git = true } } }\n' > user/settings.lua
           nvim --headless \
             -c "lua assert(vim.fn.has('nvim-0.12') == 1, 'Neovim 0.12+ required')" \
             -c "lua assert(vim.fn.resolve(vim.fn.stdpath('config')) == vim.fn.resolve(vim.env.CODEART_ROOT), 'XDG config is not this checkout')" \
@@ -74,17 +75,18 @@ jobs:
             -c qa
         timeout-minutes: 15
 
-      - name: User settings (codeart_settings.lua)
+      - name: User settings (user/settings.lua)
         run: |
-          rm -f codeart_settings.lua
+          rm -rf user
           nvim --headless \
             -c "lua local uc = require('codeart.user_config'); assert(uc.legacy_status() == 'unchanged', 'lua/user_settings.lua must stay unchanged until v3.0 (or update LEGACY_SHA256)')" \
-            -c "lua assert(vim.uv.fs_stat(vim.fn.stdpath('config') .. '/codeart_settings.lua'), 'codeart_settings.lua was not created')" \
+            -c "lua assert(vim.uv.fs_stat(vim.fn.stdpath('config') .. '/user/settings.lua'), 'user/settings.lua was not created')" \
+            -c "lua assert(not vim.uv.fs_stat(vim.fn.stdpath('config') .. '/codeart_settings.lua'), 'codeart_settings.lua was created')" \
             -c "lua for k in pairs(require('codeart.defaults').disable_plugins) do assert(require('codeart.settings').disable_plugins[k] ~= nil, 'merged settings missing default: ' .. k) end" \
             -c "lua assert(vim.fn.exists(':CodeArtSetup') == 2 and vim.fn.exists(':CodeArtUpdate') == 2, 'CodeArt commands missing')" \
             -c qa
-          git check-ignore -q codeart_settings.lua || { echo "codeart_settings.lua is not git-ignored"; exit 1; }
-          if git status --porcelain | grep -q codeart_settings; then git status --porcelain; exit 1; fi
+          git check-ignore -q user/settings.lua || { echo "user/settings.lua is not git-ignored"; exit 1; }
+          if git status --porcelain | grep -Eq 'user/|codeart_settings'; then git status --porcelain; exit 1; fi
         timeout-minutes: 5
 
       - name: Settings, migration, setup wizard, health, update, run and extras tests
@@ -106,9 +108,10 @@ jobs:
         # scripts/ci/smoke.lua fails on any Lua error, E-message or error
         # notification (the ci.yml `smoke` job runs it on every OS).
         run: |
-          printf 'return { languages = { %s } }\n' "$(nvim --clean -l scripts/ci/list_packs.lua)" > codeart_settings.lua
+          mkdir -p user
+          printf 'return { languages = { %s } }\n' "$(nvim --clean -l scripts/ci/list_packs.lua)" > user/settings.lua
           nvim --headless --cmd "luafile scripts/ci/smoke.lua"
-          rm -f codeart_settings.lua
+          rm -rf user
         timeout-minutes: 5
 
       - name: Smoke open a file

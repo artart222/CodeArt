@@ -171,7 +171,7 @@ for _, fx in ipairs(FIXTURE_LIST) do
         end
       end
       write(
-        vim.fs.joinpath(config, "codeart_settings.lua"),
+        vim.fs.joinpath(config, "user", "settings.lua"),
         string.format(
           "return { languages = { %q }, config = { language_packs = { auto_install = false } } }\n",
           fx.pack

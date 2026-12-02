@@ -61,9 +61,10 @@ jobs:
           # telescope-fzf-native builds with make, which Windows runners lack.
           fzf_off=false
           if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
+          mkdir -p "$base/config/nvim/user"
           printf 'return { languages = { %s }, disable_plugins = { telescope_fzf_native = %s } }\n' \
-            "$packs" "$fzf_off" > "$base/config/nvim/codeart_settings.lua"
-          cat "$base/config/nvim/codeart_settings.lua"
+            "$packs" "$fzf_off" > "$base/config/nvim/user/settings.lua"
+          cat "$base/config/nvim/user/settings.lua"
           {
             echo "XDG_CONFIG_HOME=$base/config"
             echo "XDG_DATA_HOME=$base/data"
@@ -109,7 +110,7 @@ jobs:
           base="$PWD/.ci-xdg"
           mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
           ln -s "$PWD" "$base/config/nvim"
-          cp user_settings.example.lua codeart_settings.lua
+          mkdir -p user && cp user_settings.example.lua user/settings.lua
           {
             echo "XDG_CONFIG_HOME=$base/config"
             echo "XDG_DATA_HOME=$base/data"
@@ -184,8 +185,9 @@ jobs:
           mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
           ln -sfn "$CODEART_ROOT" "$XDG_CONFIG_HOME/nvim"
           packs=$(nvim --clean -l scripts/ci/list_packs.lua)
+          mkdir -p user
           printf 'return { languages = { %s }, config = { language_packs = { auto_install = false } } }\n' \
-            "$packs" > codeart_settings.lua
+            "$packs" > user/settings.lua
 
       - name: Install plugins
         run: nvim --headless -c "Lazy! restore" -c qa

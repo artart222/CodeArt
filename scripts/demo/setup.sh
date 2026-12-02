@@ -22,7 +22,7 @@ mkdir -p "$DEMO_DIR"/{config/nvim,data,state,cache}
 
 # A copy of this checkout, without git metadata or a personal settings file,
 # so the recording shows the defaults.
-rsync -a --delete --exclude .git --exclude codeart_settings.lua "$ROOT/" "$DEMO_DIR/config/nvim/"
+rsync -a --delete --exclude .git --exclude codeart_settings.lua --exclude /user/ "$ROOT/" "$DEMO_DIR/config/nvim/"
 
 cat >"$DEMO_DIR/env.sh" <<ENV
 export XDG_CONFIG_HOME="$DEMO_DIR/config"
