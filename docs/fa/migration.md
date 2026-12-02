@@ -1,0 +1,148 @@
+# مهاجرت به 2.2 تا 2.8
+
+CodeArt 2.2 تنظیمات شما را به فایل تازه‌ای می‌برد، 2.3 چند افزونه را با جایگزین‌های کوچک‌تر یا داخلی عوض می‌کند، 2.5 ماژول‌های Lua خود CodeArt را زیر `lua/codeart/` می‌برد، 2.7 گزینه‌های rust-analyzer را به `config.rustaceanvim` منتقل می‌کند، و 2.8 تنظیمات و بسته‌های شما را به پوشهٔ `user/` می‌برد. تنظیمات قدیمی شما کار می‌کنند: CodeArt آن‌ها را به نام‌های تازه نگاشت می‌کند (`lua/codeart/compat.lua`) و هر جا چیزی تغییر کرده یک بار پیام می‌دهد. فقط کدی که ماژول‌های CodeArt را با نام قدیمی صدا می‌زند در 2.5 به تغییر نیاز دارد. همهٔ جزئیات در [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) است.
+
+## آماده شدن برای 3.0 {#getting-ready-for-30}
+
+2.9 هیچ چیزی را تغییر نمی‌دهد که لازم باشد برایش کاری کنید، و اعلام می‌کند 3.0 چه چیزهایی را حذف می‌کند: فایل `lua/user_settings.lua` نسخهٔ 2.1، `:CodeArtMigrateSettings`، تنظیمات تغییرنام‌یافتهٔ پایین، و `disable_plugins.<name> = false` برای افزونه‌هایی که به‌طور پیش‌فرض خاموش‌اند. اگر تنظیمات شما از یکی از این‌ها استفاده کند، بعد از به‌روزرسانی یک بار پیام می‌بینید و `:checkhealth codeart` آن‌ها را فهرست می‌کند. [سیاست پایداری](stability.md) را ببینید.
+
+## 2.8: فایل‌های شما به `user/` می‌روند {#28-your-files-move-to-user}
+
+فایل‌های شما حالا در یک پوشهٔ نادیده‌گرفته‌شده توسط git به نام `user/` کنار `init.lua` قرار دارند؛ `lua/` فقط کد خود CodeArt است. **برای بیشتر افراد کاری لازم نیست:** در اولین اجرای 2.8، CodeArt آن‌ها را برای شما منتقل می‌کند و یک بار می‌گوید چه کرده است.
+
+| 2.7 و قدیمی‌تر | 2.8 |
+|----------------|-----|
+| `codeart_settings.lua` | `user/settings.lua` |
+| `codeart_settings.lua.bak`، `.bak-<date>` | `user/backup/` |
+| `languages/<name>.lua` | `user/languages/<name>.lua` |
+| `additional_plugins` در فایل تنظیمات | هنوز کار می‌کند؛ یا یک مشخصه در هر فایل در `user/plugins/` |
+| کلیدها و autocmdها در `config.other_configs` | هنوز کار می‌کند؛ یا `user/keymaps.lua` و `user/autocmds.lua` |
+
+انتقال این‌طور کار می‌کند:
+
+- هر فایل کپی می‌شود، کپی بررسی می‌شود، و فقط بعد از آن اصل فایل به **`user/backup/`** می‌رود. هیچ چیزی در `user/` بازنویسی نمی‌شود، و اجرای دوباره چیزی برای انتقال پیدا نمی‌کند.
+- اگر `codeart_settings.lua` یا `languages/` یک symlink باشد (dotfiles)، به لینکی به همان مقصد تبدیل می‌شود، پس dotfiles شما کار می‌کنند.
+- اگر هم `codeart_settings.lua` و هم `user/settings.lua` وجود داشته باشند، جدیدتر استفاده می‌شود و دیگری به `user/backup/` می‌رود. بسته‌ای در `languages/` که با نسخهٔ `user/languages/` فرق دارد به `user/backup/languages/` می‌رود. در هر حالت پیامی می‌گیرید.
+- اگر انتقال شکست بخورد (مثلاً فایلی به نام `user` سر راه باشد)، CodeArt دلیلش را می‌گوید و همچنان از فایل‌های قدیمی استفاده می‌کند؛ علت را برطرف کنید و `:CodeArtMigrateSettings` را اجرا کنید.
+- `:checkhealth codeart` نشان می‌دهد چه چیزی منتقل شده و چه فایل قدیمی‌ای باقی مانده است.
+
+بعد:
+
+- اگر تنظیمات شما در کد به مسیرهای قدیمی اشاره می‌کند، مثلاً `dofile(vim.fn.stdpath("config") .. "/languages/x.lua")`، آن را تغییر دهید (پیام CodeArt به آن اشاره می‌کند).
+- Dotfiles: به‌جای `codeart_settings.lua` و `languages/`، پوشهٔ `user/` را دنبال کنید.
+- برگشتن با `:CodeArtUpdate rollback` به نسخه‌ای پیش از 2.8، `user/settings.lua` و `user/languages/` را برای آن به جاهای قدیمی کپی می‌کند؛ 2.8 دوباره آن‌ها را برمی‌گرداند.
+
+## 2.7: گزینه‌های Rust به `config.rustaceanvim` می‌روند (ناسازگار) {#27-rust-options-move-to-configrustaceanvim-breaking}
+
+فقط کاربران بستهٔ `rust` که گزینه‌های rust_analyzer را در `config.lsp` تنظیم کرده‌اند تحت تأثیرند. بسته حالا از [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) استفاده می‌کند که خودش rust-analyzer را اجرا می‌کند، پس `vim.lsp.config("rust_analyzer", ...)` دیگر اعمال نمی‌شود. تنظیمات را منتقل کنید:
+
+```lua
+-- before (2.6)
+M.config.lsp = function()
+  vim.lsp.config("rust_analyzer", {
+    settings = { ["rust-analyzer"] = { cargo = { allFeatures = true } } },
+  })
+end
+
+-- after (2.7)
+M.config.rustaceanvim = {
+  server = {
+    default_settings = { ["rust-analyzer"] = { cargo = { allFeatures = true } } },
+  },
+}
+```
+
+[بسته‌های زبان](language-packs.md) را ببینید.
+
+## 2.5: ماژول‌ها زیر `lua/codeart/` رفتند (ناسازگار) {#25-modules-moved-under-luacodeart-breaking}
+
+همهٔ کد Lua خود CodeArt حالا زیر `lua/codeart/` است، پس نام‌های عمومی ماژول‌هایش (`utils`، `settings`، `plugins` و ...) دیگر با افزونه‌های دیگر تداخل ندارند. **نام‌های قدیمی حذف شده‌اند**؛ ماژول واسطی وجود ندارد.
+
+| نام قدیمی | نام تازه | فایل |
+|-----------|----------|------|
+| `require("user_settings")` | `require("codeart.settings")` | تنظیمات ادغام‌شده روی پیش‌فرض‌ها (`lua/codeart/settings.lua`، که `lua/codeart/user_config.lua` پرش می‌کند) |
+| `require("utils")` | `require("codeart.utils")` | `lua/utils.lua` ← `lua/codeart/utils.lua` |
+| `require("settings")` | `require("codeart.options")` | `lua/settings.lua` ← `lua/codeart/options.lua` (گزینه‌ها و دستورهای ویرایشگر) |
+| `require("maps")` | `require("codeart.maps")` | `lua/maps.lua` ← `lua/codeart/maps.lua` |
+| `require("theme")` | `require("codeart.theme")` | `lua/theme.lua` ← `lua/codeart/theme.lua` |
+| `require("plugins")` | `require("codeart.plugins")` | `lua/plugins.lua` ← `lua/codeart/plugins.lua` (مشخصه‌های lazy.nvim) |
+| `require("plugins.<name>")` | `require("codeart.plugins.<name>")` | `lua/plugins/` ← `lua/codeart/plugins/` (مثلاً `codeart.plugins.lsp.utils`) |
+
+چه باید کرد:
+
+- **بیشتر افراد: هیچ.** تنظیمات در `codeart_settings.lua` تغییری نکرده‌اند.
+- اگر `codeart_settings.lua` یا یکی از بسته‌های شما در `languages/` یک نام قدیمی را صدا می‌زند، مثلاً `local wk_add = require("utils").wk_add`، آن را به نام تازه تغییر دهید (`require("codeart.utils").wk_add`). تا وقتی این کار را نکنید، CodeArt خطای بارگذاری را با نام تازه‌ای که باید استفاده شود گزارش می‌کند و به پیش‌فرض‌هایش برمی‌گردد.
+- `:CodeArtMigrateSettings` (کپی یک `lua/user_settings.lua` ویرایش‌شدهٔ 2.1) نام‌های قدیمی را در کپی برای شما بازنویسی می‌کند.
+- خود `lua/user_settings.lua` هنوز بدون تغییر در مخزن هست، به‌عنوان ورودی همان مهاجرت. دیگر ماژول نیست و در v3.0 حذف می‌شود.
+
+## 2.2: فایل تنظیمات تازه {#22-the-new-settings-file}
+
+- تنظیمات حالا در **`codeart_settings.lua`** کنار `init.lua` قرار دارند. git آن را نادیده می‌گیرد و روی `lua/codeart/defaults.lua` ادغام می‌شود، پس فقط مقدارهایی را که تغییر می‌دهید لازم دارد.
+- اگر **`lua/user_settings.lua`** را ویرایش کرده بودید، CodeArt همچنان از آن استفاده می‌کند و یک بار می‌پرسد که آیا تغییرات را به `codeart_settings.lua` کپی کند. بعداً هم می‌توانید `:CodeArtMigrateSettings` را اجرا کنید (اول از فایل موجود نسخهٔ پشتیبان گرفته می‌شود).
+- بعد از مهاجرت، فایل ردیابی‌شده را برگردانید تا به‌روزرسانی‌ها بی‌دردسر fast-forward شوند:
+
+  ```bash
+  git -C ~/.config/nvim checkout -- lua/user_settings.lua
+  ```
+
+- `lua/user_settings.lua` تا v3.0 بدون تغییر در مخزن می‌ماند و بعد حذف می‌شود.
+
+## 2.3: افزونه‌های جایگزین‌شده {#23-replaced-plugins}
+
+| افزونهٔ حذف‌شده | جایگزین | چه باید کرد |
+|-----------------|---------|-------------|
+| Comment.nvim + nvim-ts-context-commentstring | `gc`/`gcc` داخلی Neovim، [ts-comments.nvim](https://github.com/folke/ts-comments.nvim) و کلیدهای خود CodeArt: `gco`/`gcO`/`gcA`، `gb`/`gbc` و `<leader>/` | هیچ؛ کلیدها مثل قبل کار می‌کنند |
+| mkdir.nvim | autocmd داخلی که پوشه‌های والد ناموجود را هنگام `:w` می‌سازد | هیچ؛ همان پرچم (`mkdir`) |
+| nord.nvim | [nordic.nvim](https://github.com/AlexvZyl/nordic.nvim) | `colorscheme nord` هنوز `nordic` را بارگذاری می‌کند (پیام یک‌باره) |
+| true-zen.nvim | zen و zoom در [snacks.nvim](https://github.com/folke/snacks.nvim) | `<leader>bm` بزرگ‌نمایی می‌کند، `<leader>bz` حالت zen را روشن/خاموش می‌کند؛ `:TZFocus`، `:TZAtaraxis`، `:TZNarrow`، `:TZMinimalist` هنوز کار می‌کنند اما منسوخ‌اند |
+| neoscroll.nvim | scroll در snacks.nvim | همچنان به‌طور پیش‌فرض **خاموش**؛ برای روشن کردن `disable_plugins.smooth_scroll = false` را بگذارید |
+| lsp_signature.nvim | راهنمای امضای blink.cmp + راهنمای داخلی پارامتر در انتهای خط | هیچ؛ `<C-k>` در حالت insert پنجرهٔ امضا را روشن/خاموش می‌کند |
+| vim-resize | ماژول داخلی تغییر اندازه با در نظر گرفتن لبه‌ها | کلیدهای پیش‌فرض حالا `<C-Left/Right/Up/Down>` هستند؛ پایین را ببینید |
+
+## تنظیمات تغییرنام‌یافته {#renamed-settings}
+
+| تنظیم قدیمی | تنظیم تازه | توضیح |
+|-------------|------------|-------|
+| `disable_plugins.nord` | `disable_plugins.nordic` | اگر `true` بود پیام |
+| `disable_plugins.truezen` | `disable_plugins.snacks` | اگر `true` بود پیام |
+| `config.true_zen` | `config.snacks` | گزینه‌های قدیمی نادیده گرفته می‌شوند (پیام) |
+| `disable_plugins.neoscroll` | `disable_plugins.smooth_scroll` | اگر `false` بود پیام (پیمایش نرم روشن بود) |
+| `config.neoscroll` | `config.snacks.scroll` | گزینه‌های قدیمی نادیده گرفته می‌شوند (پیام) |
+| `disable_plugins.lsp_signature` | `disable_plugins.signature_hint` | اگر `true` بود، پنجرهٔ امضای blink هم خاموش می‌شود (مگر اینکه `config.blink.signature.enabled` را تنظیم کرده باشید) |
+| `config.lsp_signature` | `config.blink.signature` (پنجره) و `config.signature_hint` (راهنما) | گزینه‌های قدیمی نادیده گرفته می‌شوند (پیام) |
+| `disable_plugins.vim_resize` | `disable_plugins.resize` | اگر `true` بود پیام |
+| `disable_plugins.ts_context_commentstring` | `disable_plugins.ts_comments` | `true` افزونهٔ ts-comments.nvim را خاموش می‌کند (پیام) |
+| `config.ts_context_commentstring` | `config.ts_comments` | گزینه‌های قدیمی نادیده گرفته می‌شوند (پیام) |
+| `config.comment` | (هیچ) | گزینه‌های Comment.nvim دیگر استفاده نمی‌شوند (پیام) |
+| `disable_plugins.comment = true` | (همان پرچم، معنای تازه) | کلیدهای اضافی کامنت CodeArt و ts-comments.nvim را خاموش می‌کند؛ `gc`/`gcc` داخلی می‌مانند (پیام) |
+
+اگر هم نام قدیمی و هم نام تازه را تنظیم کنید، نام تازه برنده است. هر پیام یک بار نشان داده می‌شود؛ نشانگرها در `stdpath("state")/codeart/notices/` هستند.
+
+## تغییرات کلیدها {#key-changes-to-know-about}
+
+- **کلیدهای تغییر اندازه.** `H`، `J`، `K` و `L` دوباره حرکت‌های معمول Vim هستند. پنجره‌ها با `<C-Left>`، `<C-Right>`، `<C-Up>` و `<C-Down>` در حالت normal و terminal تغییر اندازه می‌دهند. برای برگرداندن کلیدهای قدیمی Shift+h/j/k/l:
+
+  ```lua
+  M.config = {
+    resize = { keys = "shift_hjkl" },
+  }
+  ```
+
+- **macOS:** Ctrl+Left و Ctrl+Right به‌طور پیش‌فرض بین Spaceها جابه‌جا می‌شوند، پس ترمینال هرگز آن‌ها را نمی‌بیند. این میان‌برها را در System Settings → Keyboard → Keyboard Shortcuts → Mission Control خاموش کنید، یا از `keys = "shift_hjkl"` استفاده کنید.
+- **`<C-k>` در حالت insert** پنجرهٔ امضای blink.cmp را روشن/خاموش می‌کند، که تا وقتی blink.cmp روشن است جای digraphهای `i_CTRL-K` خود Neovim را می‌گیرد.
+- **پیمایش نرم** مکان‌نما را هنگام انیمیشن پنهان می‌کند (`config.snacks.scroll.hide_cursor`، به `termguicolors` نیاز دارد).
+- **lspsaga به‌طور پیش‌فرض خاموش است.** `<leader>la`، `<leader>lh`، `<leader>lr`، `<leader>ld` و `<leader>lgj` / `<leader>lgk` از توابع داخلی LSP در Neovim استفاده می‌کنند، و `K`، `grn`، `gra`، `grr`، `gri`، `grt`، `gO`، `]d` / `[d` و `<C-w>d` خود Neovim هم کار می‌کنند ([کلیدهای میانبر](keymaps.md) را ببینید). برای روشن کردن دوبارهٔ lspsaga، `disable_plugins.lspsaga = false` را بگذارید. یک `codeart_settings.lua` که از `lua/user_settings.lua` نسخهٔ 2.1 مهاجرت داده شده، `lspsaga = false` دارد و آن را روشن نگه می‌دارد.
+
+## نسخه‌های قدیمی‌تر {#older-versions}
+
+از 1.x یا نسخه‌های اولیهٔ 2.x می‌آیید؟ این تغییرنام‌ها اعمال می‌شوند:
+
+- `config.null_ls` ← `config.conform` / `config.lint`
+- `config.cmp` ← `config.blink`
+- `config.nvim_tree` ← `config.neo_tree`
+- `disable_plugins.nvim_tree` ← `neo_tree`
+- `disable_plugins.null_ls` ← `conform` / `lint`
+- `disable_plugins.nvim_cmp` / `cmp_*` ← `blink_cmp`
+- `disable_plugins.symbols_outline` ← `outline`
+
+CodeArt 2.1 هم به شاخهٔ `main` در nvim-treesitter رفت و به Neovim 0.12 به بالا و `tree-sitter-cli` نیاز دارد؛ [به‌روزرسانی](update.md) را ببینید.

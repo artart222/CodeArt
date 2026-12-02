@@ -23,6 +23,7 @@ nav:
   - نصب: installation.md
   - راه‌اندازی سریع: setup.md
   - به‌روزرسانی: update.md
+  - مهاجرت به 2.2 تا 2.8: migration.md
   - پیکربندی: configuration.md
   - کلیدهای میانبر: keymaps.md
   - بسته‌های زبان: language-packs.md
@@ -32,6 +33,9 @@ nav:
   - افزونه‌های اختیاری: extras.md
   - هوش مصنوعی: ai.md
   - راه دور و کانتینرها: remote.md
+  - LSP، قالب‌بندی و Treesitter: lsp-treesitter.md
+  - تم‌ها: themes.md
+  - افزونه‌ها: plugins.md
   - آمدن از پیکربندی دیگر: coming-from.md
   - عیب‌یابی: troubleshooting.md
   - سیاست پایداری: stability.md

@@ -9,7 +9,7 @@
 | `user/languages/*.lua` | بسته‌های زبان خودتان، یا جایگزین یک بستهٔ همراه ([بسته‌های زبان](language-packs.md)) |
 | `user/keymaps.lua`، `user/autocmds.lua` | کلیدها و autocmdهای شما، بعد از مال CodeArt ([پایین‌تر](#user-keymaps)) |
 
-CodeArt 2.2 تا 2.7 تنظیمات را در `codeart_settings.lua` و بسته‌ها را در `languages/` کنار `init.lua` نگه می‌داشت. نسخهٔ 2.8 در اولین اجرا آن‌ها را به `user/` منتقل می‌کند، اصل فایل‌ها را در `user/backup/` نگه می‌دارد و یک بار خبر می‌دهد؛ بخش [«2.8: فایل‌های شما به `user/` می‌روند»](https://artart222.github.io/CodeArt/migration/#28-your-files-move-to-user) (انگلیسی) را ببینید.
+CodeArt 2.2 تا 2.7 تنظیمات را در `codeart_settings.lua` و بسته‌ها را در `languages/` کنار `init.lua` نگه می‌داشت. نسخهٔ 2.8 در اولین اجرا آن‌ها را به `user/` منتقل می‌کند، اصل فایل‌ها را در `user/backup/` نگه می‌دارد و یک بار خبر می‌دهد؛ بخش [«2.8: فایل‌های شما به `user/` می‌روند»](migration.md#28-your-files-move-to-user) را ببینید.
 
 تنظیمات شما در فایل **`user/settings.lua`** است (مثلاً `~/.config/nvim/user/settings.lua`). دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد. دستور **`:CodeArtSetup`** انتخاب‌های رایج (زبان‌ها، تم، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره) را برایتان می‌نویسد؛ صفحهٔ [راه‌اندازی سریع](setup.md) را ببینید.
 
@@ -199,7 +199,7 @@ M.config.other_configs = function()
 end
 ```
 
-تم‌های همراه: `enfocado` (پیش‌فرض)، `tokyonight`، `nightfly`، `moonfly`، `nordic`، `onedark` و `catppuccin` (خاموش). جزئیات بیشتر در [صفحهٔ تم‌ها (انگلیسی)](https://artart222.github.io/CodeArt/themes/).
+تم‌های همراه: `enfocado` (پیش‌فرض)، `tokyonight`، `nightfly`، `moonfly`، `nordic`، `onedark` و `catppuccin` (خاموش). جزئیات بیشتر در [صفحهٔ تم‌ها](themes.md).
 
 <a id="user-plugins"></a>
 

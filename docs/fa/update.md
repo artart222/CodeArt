@@ -78,7 +78,7 @@ git -C ~/.config/nvim apply --3way <path to patch>  # همان تغییرات، 
 
 ## مهاجرت از نسخه‌های قدیمی‌تر
 
-تغییرات ناسازگار در [CHANGELOG.md](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) و راهنمای [مهاجرت به 2.2 تا 2.8](https://artart222.github.io/CodeArt/migration/) (به انگلیسی) آمده است. در نسخهٔ 2.5 ماژول‌های Lua به `lua/codeart/` منتقل شده‌اند؛ اگر در فایل تنظیمات نامی مثل `require("utils")` به کار برده‌اید (که حالا `require("codeart.utils")` است)، صفحهٔ [عیب‌یابی](troubleshooting.md) جدول نام‌های جدید را دارد.
+تغییرات ناسازگار در [CHANGELOG.md](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) و راهنمای [مهاجرت به 2.2 تا 2.8](migration.md) آمده است. در نسخهٔ 2.5 ماژول‌های Lua به `lua/codeart/` منتقل شده‌اند؛ اگر در فایل تنظیمات نامی مثل `require("utils")` به کار برده‌اید (که حالا `require("codeart.utils")` است)، صفحهٔ [عیب‌یابی](troubleshooting.md) جدول نام‌های جدید را دارد.
 
 ### 2.8: پوشهٔ `user/`
 

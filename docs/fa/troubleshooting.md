@@ -39,7 +39,7 @@
 | `require("theme")` | `require("codeart.theme")` |
 | `require("plugins")` و `require("plugins.<name>")` | `require("codeart.plugins")` و `require("codeart.plugins.<name>")` |
 
-جزئیات بیشتر در [راهنمای مهاجرت (انگلیسی)](https://artart222.github.io/CodeArt/migration/) است.
+جزئیات بیشتر در [راهنمای مهاجرت](migration.md) است.
 
 ## یک تنظیم نوع اشتباه دارد
 
