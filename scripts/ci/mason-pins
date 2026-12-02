@@ -6,4 +6,6 @@
 # (it needs Java 25). Mason's registry builds the download URL from a snapshot
 # date that changes with each jdtls release, so when the registry moves past
 # this version an old pin can stop downloading: bump it then.
+# .github/workflows/mason-drift.yml runs the Java fixture with the newest
+# jdtls every Monday and shows that version in its summary.
 jdtls@v1.63.0
