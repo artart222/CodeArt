@@ -102,6 +102,12 @@ M.disable_plugins = {
   -- resize = false, -- edge-aware split resizing
   -- neotest = false, -- run tests from the editor (<leader>T, :CodeArtTest)
   -- lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
+  -- overseer = false, -- run and build project tasks (<leader>R, :CodeArtRun, :CodeArtBuild)
+  -- Plugins of the opt-in extras (config.extras below); true drops one:
+  -- flash = false, -- editing extra: s / S jumps
+  -- treesitter_textobjects = false, -- editing extra: af/if, ac/ic, aa/ia, ]f/[f, ]c/[c
+  -- grug_far = false, -- editing extra: <leader>fr search and replace
+  -- diffview = false, -- git extra: diffview-plus.nvim
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list
@@ -202,6 +208,19 @@ M.config = {
   -- sessions = {
   --   enabled = false,
   -- },
+
+  -- Opt-in extras, all off by default (docs/extras.md):
+  --   editing: flash.nvim on s / S (f, t and / are left alone), treesitter
+  --            text objects and moves, grug-far search and replace (<leader>fr)
+  --   git:     diffview-plus.nvim (<leader>gD diff, <leader>gH file history)
+  -- extras = {
+  --   editing = false,
+  --   git = false,
+  -- },
+
+  -- Run and build tasks (overseer.nvim, <leader>R): options merged into
+  -- require("overseer").setup().
+  -- overseer = {},
 
   -- Edge-aware split resize. Default keys are <C-Left/Right/Up/Down>.
   -- On macOS, Ctrl+Left/Right switch Spaces by default; use "shift_hjkl"
