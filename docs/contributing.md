@@ -37,7 +37,7 @@ podman run --rm -e CI=1 -v "$PWD:/src" archlinux:latest \
 
 ### Tests on macOS and Windows
 
-The `settings tests` jobs in `.github/workflows/ci.yml` run `scripts/ci/settings_test.lua` on macOS and Windows as well as Ubuntu. Run fixtures whose program is missing (make, npm, cmake) are skipped there. The Windows job may fail without failing the workflow until it has had a green run; after that, remove its `continue-on-error`. When a test cannot work on one OS, skip it in the test with a reason instead of leaving the job red.
+The `settings tests` jobs in `.github/workflows/ci.yml` run `scripts/ci/settings_test.lua` on macOS and Windows as well as Ubuntu. Run fixtures whose program is missing (make, npm, cmake) are skipped there. Both jobs must pass. On Windows, Neovim keeps its state in `<app name>-data`, git may rewrite line endings (the test sets `core.autocrlf=false`), and a terminal task's output can be lost, so the tests allow for those. When a test cannot work on one OS, skip it in the test with a reason instead of leaving the job red.
 
 ### Language pack tests
 
