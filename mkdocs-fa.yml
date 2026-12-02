@@ -28,4 +28,7 @@ nav:
   - بسته‌های زبان: language-packs.md
   - دیباگ: debugging.md
   - اجرای تست‌ها: testing.md
+  - اجرا و ساخت پروژه: running.md
+  - افزونه‌های اختیاری: extras.md
+  - آمدن از پیکربندی دیگر: coming-from.md
   - عیب‌یابی: troubleshooting.md

@@ -9,6 +9,8 @@ CodeArt یک پیکربندی همه‌منظوره برای Neovim است که 
 - **اجرای سریع:** افزونه‌ها با [lazy.nvim](https://github.com/folke/lazy.nvim) مدیریت می‌شوند و فقط وقتی لازم باشند بارگذاری می‌شوند. نسخهٔ افزونه‌ها در `lazy-lock.json` ثابت شده است. روی یک Apple M5 Pro با Neovim 0.12.6، اجرای `nvim` حدود ۲۲ میلی‌ثانیه (با ۴ افزونهٔ بارگذاری‌شده) و باز کردن یک فایل Lua حدود ۸۲ میلی‌ثانیه طول می‌کشد.
 - **LSP آماده:** [mason.nvim](https://github.com/mason-org/mason.nvim) سرورهای زبان را نصب می‌کند (`:LspInstall <server>`)، [blink.cmp](https://github.com/saghen/blink.cmp) تکمیل خودکار و راهنمای امضای تابع را نشان می‌دهد و یک راهنمای کوچک در انتهای خط، پارامتری را که در حال نوشتنش هستید مشخص می‌کند.
 - **اجرای تست‌ها:** [neotest](https://github.com/nvim-neotest/neotest) با یک adapter برای هر بستهٔ زبان؛ اجرای نزدیک‌ترین تست، فایل یا کل پروژه و دیباگ یک تست (`<leader>T`). صفحهٔ [اجرای تست‌ها](testing.md).
+- **اجرا و ساخت پروژه:** [overseer.nvim](https://github.com/stevearc/overseer.nvim) کارهای Makefile، npm، Cargo، Go و VS Code را اجرا می‌کند (`<leader>R`، `:CodeArtBuild`). صفحهٔ [اجرا و ساخت پروژه](running.md).
+- **افزونه‌های اختیاری:** گروه‌های editing (flash، text objectها، grug-far) و git (diffview-plus)، به‌طور پیش‌فرض خاموش. صفحهٔ [افزونه‌های اختیاری](extras.md).
 - **قالب‌بندی و lint:** [conform.nvim](https://github.com/stevearc/conform.nvim) (قالب‌بندی هنگام ذخیره، با LSP به‌عنوان جایگزین) و [nvim-lint](https://github.com/mfussenegger/nvim-lint).
 - **جست‌وجو:** [Telescope](https://github.com/nvim-telescope/telescope.nvim) یا picker افزونهٔ [snacks.nvim](https://github.com/folke/snacks.nvim)، به انتخاب خودتان (`config.picker`).
 - **مرور فایل‌ها:** [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim)، [bufferline](https://github.com/akinsho/bufferline.nvim)، [which-key](https://github.com/folke/which-key.nvim) و یک داشبورد.
@@ -33,7 +35,9 @@ NVIM_APPNAME=codeart nvim
 - [به‌روزرسانی](update.md)
 - [پیکربندی](configuration.md): فایل تنظیمات و گزینه‌های مهم
 - [کلیدهای میانبر](keymaps.md)
-- [اجرای تست‌ها](testing.md)
+- [اجرای تست‌ها](testing.md) و [اجرا و ساخت پروژه](running.md)
+- [افزونه‌های اختیاری](extras.md)
+- [آمدن از پیکربندی دیگر](coming-from.md): LunarVim، LazyVim، AstroNvim، NvChad و kickstart.nvim
 - [عیب‌یابی](troubleshooting.md): `:checkhealth codeart` و خطاهای رایج
 - مستندات کامل به انگلیسی: [artart222.github.io/CodeArt](https://artart222.github.io/CodeArt/)
 

@@ -8,12 +8,13 @@
 |------|------|
 | `<leader>b` | بافرها: بافر جدید، بستن، جابه‌جایی، بزرگ‌نمایی (`<leader>bm`) و حالت تمرکز (`<leader>bz`) |
 | `<leader>f` | جست‌وجو: فایل‌ها (`ff`)، پوشه‌ها (`fd`)، فایل‌های اخیر (`fo`)، جست‌وجوی متن (`fw`)، بافرها (`fb`)، راهنما (`fh`) و نشانه‌ها (`fB`) |
-| `<leader>g` | git: تاریخچه، شاخه‌ها، وضعیت، و کار با hunkها (gitsigns) |
+| `<leader>g` | git: تاریخچه، شاخه‌ها، وضعیت، و کار با hunkها (gitsigns)؛ با extra گیت: diff کل مخزن (`gD`)، تاریخچهٔ فایل (`gH`) و بستن (`gX`) |
 | `<leader>l` | LSP: code action، مستندات، تغییر نام، diagnostics، رفتن به تعریف، روشن/خاموش کردن inlay hint (`lH`) و code lens (`lC`)، اجرای code lens (`lc`) و ... |
 | `<leader>n` | درخت فایل (neo-tree) |
 | `<leader>t` | ترمینال (ToggleTerm) |
 | `<leader>d` | دیباگ (DAP) |
 | `<leader>T` | تست‌ها (neotest): نزدیک‌ترین تست (`Tn`)، فایل (`Tf`)، کل پروژه (`Ta`)، دیباگ تست (`Td`)، خلاصه (`Ts`) و ... ([اجرای تست‌ها](testing.md)) |
+| `<leader>R` | اجرا و ساخت (overseer): اجرای دوبارهٔ آخرین کار (`Rr`)، انتخاب کار (`Rp`)، build (`Rb`)، فهرست کارها (`Rl`)، quickfix (`Rq`) و توقف (`RS`) ([اجرا و ساخت پروژه](running.md)) |
 | `<leader>s` | جلسه‌ها (فقط وقتی `config.sessions.enabled` روشن باشد): بارگذاری (`sl`)، ذخیره (`ss`)، انتخاب (`sp`) و حذف (`sd`) |
 | `<leader>c` | تم‌ها: انتخاب تم (`cf`) و انتخاب با پیش‌نمایش زنده (`cp`) |
 | `<leader>p` | مدیر افزونه‌ها (lazy.nvim) |
@@ -30,6 +31,17 @@
 | `<C-t>` | Normal، Insert | باز و بسته کردن ترمینال |
 | `gcc` / `gc` | Normal / Visual | توضیح کردن خط یا انتخاب (قابلیت داخلی Neovim) |
 | `gbc` / `gb` | Normal / Visual | توضیح بلوکی (مثل `/* */`) |
+
+## کلیدهای افزونه‌های اختیاری
+
+فقط وقتی extra مربوط روشن باشد ([افزونه‌های اختیاری](extras.md)):
+
+| کلید | حالت | کارکرد |
+|------|------|--------|
+| `s` / `S` | Normal، Visual، Operator | پرش flash / انتخاب یک گرهٔ Treesitter (`f`، `t` و `/` دست نمی‌خورند) |
+| `af` / `if`، `ac` / `ic`، `aa` / `ia` | Visual، Operator | text objectهای تابع، کلاس و پارامتر |
+| `]f` / `[f`، `]c` / `[c` | Normal، Visual، Operator | تابع / کلاس بعدی و قبلی (در حالت diff، `]c` / `[c` همان کار خود Vim را می‌کنند) |
+| `<leader>fr` | Normal، Visual | جست‌وجو و جایگزینی در پروژه (grug-far) |
 
 ## کلیدهای LSP خود Neovim
 

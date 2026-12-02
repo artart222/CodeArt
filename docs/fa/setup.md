@@ -19,7 +19,7 @@ nvim     # سپس :CodeArtSetup را اجرا کنید
 | **تم**: با حرکت در فهرست، هر تم همان لحظه نمایش داده می‌شود؛ با `Enter` انتخاب کنید | `config.colorscheme`؛ اگر لغو کنید تم قبلی برمی‌گردد |
 | **Picker**: Telescope یا picker افزونهٔ snacks | `config.picker` |
 | **درخت فایل**: neo-tree یا هیچ | `disable_plugins.neo_tree` |
-| **افزونه‌های اختیاری**: هر کدام را انتخاب کنید تا روشن یا خاموش شود، سپس **Done** | `disable_plugins.<name>` برای lspsaga، outline، trouble، toggleterm، gitsigns، fugitive، todo-comments، colorizer، scrollview، اسکرول نرم، better-escape، nvim-dap (همراه nvim-dap-ui) و neotest؛ گزینهٔ sessions مقدار `config.sessions.enabled` را می‌نویسد |
+| **افزونه‌های اختیاری**: هر کدام را انتخاب کنید تا روشن یا خاموش شود، سپس **Done** | `disable_plugins.<name>` برای lspsaga، outline، trouble، toggleterm، gitsigns، fugitive، todo-comments، colorizer، scrollview، اسکرول نرم، better-escape، nvim-dap (همراه nvim-dap-ui)، neotest و overseer؛ گزینهٔ sessions مقدار `config.sessions.enabled` را می‌نویسد و گزینه‌های editing و git، `config.extras.editing` / `config.extras.git` را ([افزونه‌های اختیاری](extras.md)) |
 | **قالب‌بندی هنگام ذخیره** | `config.conform.format_on_save` (`{ timeout_ms = 500, lsp_fallback = true }` یا `false`) |
 
 در پایان، فایل `codeart_settings.lua` حاصل در پنجره‌ای کنار سؤال **Write codeart_settings.lua / Cancel** نمایش داده می‌شود، همراه با فهرست کوتاه تغییرات. تا **Write** را انتخاب نکنید چیزی نوشته نمی‌شود. برای اعمال تنظیمات تازه Neovim را دوباره باز کنید؛ تم همان لحظه اعمال می‌شود.

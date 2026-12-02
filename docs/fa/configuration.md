@@ -47,6 +47,8 @@ M.disable_plugins = {
 - **snacks** حالت تمرکز (`<leader>bz`)، بزرگ‌نمایی بافر (`<leader>bm`) و اسکرول نرم را فراهم می‌کند. `snacks = true` همهٔ این‌ها را خاموش می‌کند.
 
 - **neotest** (اجرای تست‌ها، `<leader>T`) به‌طور پیش‌فرض روشن است؛ `neotest = true` خاموشش می‌کند. صفحهٔ [اجرای تست‌ها](testing.md).
+- **overseer** (اجرا و ساخت پروژه، `<leader>R`) به‌طور پیش‌فرض روشن است و با اولین استفاده بارگذاری می‌شود؛ `overseer = true` خاموشش می‌کند. صفحهٔ [اجرا و ساخت پروژه](running.md).
+- **flash**، **treesitter_textobjects**، **grug_far** و **diffview** فقط وقتی extra مربوطشان روشن باشد نصب می‌شوند؛ `true` فقط همان یکی را حذف می‌کند. صفحهٔ [افزونه‌های اختیاری](extras.md).
 - **lsp_file_operations**: تغییر نام یا جابه‌جایی فایل در neo-tree به سرور زبان خبر داده می‌شود تا importها به‌روز شوند. `lsp_file_operations = true` خاموشش می‌کند.
 
 فهرست کامل پرچم‌ها در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#mdisable_plugins) آمده است.
@@ -147,6 +149,25 @@ M.config = {
 
 تنظیمات resession.nvim در `config.resession` قرار می‌گیرد. `:CodeArtSetup` هم می‌تواند جلسه‌ها را روشن کند.
 
+### اجرا و ساخت پروژه
+
+`<leader>R` و `:CodeArtRun` / `:CodeArtBuild` کارهای پروژهٔ شما (targetهای Makefile، اسکریپت‌های `package.json`، Cargo، Go، Just، mise و `.vscode/tasks.json`) را با [overseer.nvim](https://github.com/stevearc/overseer.nvim) اجرا می‌کنند. گزینه‌های overseer در `config.overseer` قرار می‌گیرند. صفحهٔ [اجرا و ساخت پروژه](running.md).
+
+### افزونه‌های اختیاری (extras)
+
+گروه‌هایی از افزونه‌ها که همه به‌طور پیش‌فرض خاموش‌اند:
+
+```lua
+M.config = {
+  extras = {
+    editing = true, -- flash روی s / S، text objectهای treesitter، grug-far روی <leader>fr
+    git = true,     -- diffview-plus: <leader>gD، <leader>gH، <leader>gX
+  },
+}
+```
+
+کلیدها و روش حذف یک افزونه از گروه در صفحهٔ [افزونه‌های اختیاری](extras.md) آمده است.
+
 ### تم
 
 تمی که با `:colorscheme` انتخاب می‌کنید فقط تا بستن Neovim می‌ماند. برای ثابت کردنش (این کار را `:CodeArtSetup` هم انجام می‌دهد):
@@ -193,10 +214,13 @@ wk_add({
 | `:CodeArtUpdate` | `git fetch` و fast-forward پوشهٔ پیکربندی، سپس نصب نسخه‌های `lazy-lock.json`، به‌روزرسانی ابزارهای Mason و `:TSUpdate`، و نمایش خلاصه. اگر فایل‌های ردیابی‌شده تغییر محلی داشته باشند متوقف می‌شود. صفحهٔ [به‌روزرسانی](update.md) |
 | `:CodeArtUpdate check` | نمایش آنچه به‌روزرسانی می‌آورد (نسخه، commitها، خطوط BREAKING) بدون هیچ تغییری |
 | `:CodeArtUpdate stash` | به‌روزرسانی با وجود تغییرات محلی: تغییرات ذخیره و بعد برگردانده می‌شوند |
+| `:CodeArtUpdate rollback` | برگشت به نسخه‌ای که پیش از یکی از سه به‌روزرسانی آخر داشتید (با تأیید شما) |
 | `:checkhealth codeart` | بررسی نسخهٔ Neovim، فایل تنظیمات (کلیدهای ناشناخته و نوع اشتباه مقدارها)، runtimeهای لازم برای بسته‌های زبان، ابزارهای خارجی، clipboard و Nerd Font، با دستور نصب مخصوص سیستم شما. صفحهٔ [عیب‌یابی](troubleshooting.md) |
 | `:CodeArtConfig` | باز کردن `codeart_settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
 | `:CodeArtMigrateSettings` | کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `codeart_settings.lua` |
 | `:CodeArtTransparent` | شفاف کردن پس‌زمینه تا پس‌زمینهٔ ترمینال دیده شود |
+| `:CodeArtRun` | اجرای یک کار پروژه (`last`، `pick`، `build`، `list`، `quickfix`، `stop`؛ بدون آرگومان: آخرین کار یا انتخاب یکی). صفحهٔ [اجرا و ساخت پروژه](running.md) |
+| `:CodeArtBuild` | اجرای کار build پروژه |
 | `:CodeArtTest` | اجرای تست‌ها با neotest (`nearest`، `file`، `project`، `last`، `debug`، `summary`، `output`، `panel`، `watch`، `stop`). صفحهٔ [اجرای تست‌ها](testing.md) |
 | `:CodeArtSession` | جلسهٔ پوشهٔ فعلی (`load`، `save`، `pick`، `delete`)؛ فقط وقتی `config.sessions.enabled` روشن باشد |
 
