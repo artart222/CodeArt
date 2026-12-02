@@ -189,6 +189,12 @@ M.config = {
   --   enabled = true,
   -- },
 
+  -- Code lens from the language server; <leader>lc runs one, <leader>lC
+  -- toggles them.
+  -- code_lens = {
+  --   enabled = true,
+  -- },
+
   -- Sessions (resession.nvim). With enabled = true the open files, windows
   -- and tabs are saved per working directory when you quit; load them with
   -- :CodeArtSession load or <leader>sl (never on their own).

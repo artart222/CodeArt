@@ -156,6 +156,13 @@ M.config = {
     enabled = true,
   },
 
+  -- Code lens (run/debug a test or main, reference counts, ...) above the
+  -- lines it is for, for servers that send it. <leader>lc runs the one on
+  -- the cursor line, <leader>lC toggles code lens in a buffer.
+  code_lens = {
+    enabled = true,
+  },
+
   -- Sessions (resession.nvim), off by default. With enabled = true the open
   -- files, windows and tabs are saved for the working directory when you
   -- quit, and :CodeArtSession load (<leader>sl) brings them back. A session

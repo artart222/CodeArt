@@ -258,6 +258,16 @@ table.insert(lsp_maps, {
   '<Cmd>lua require("codeart.plugins.lsp.hints").toggle_inlay_hints()<CR>',
   desc = "Toggle inlay hints",
 })
+table.insert(lsp_maps, {
+  "<leader>lc",
+  '<Cmd>lua require("codeart.plugins.lsp.hints").run_codelens()<CR>',
+  desc = "Run the code lens on this line",
+})
+table.insert(lsp_maps, {
+  "<leader>lC",
+  '<Cmd>lua require("codeart.plugins.lsp.hints").toggle_codelens()<CR>',
+  desc = "Toggle code lens",
+})
 
 if is_plugin_installed("trouble.nvim") and not disable_plugins.trouble then
   table.insert(lsp_maps, { "<leader>llD", ":Trouble diagnostics<CR>", desc = "Diagnostics (Trouble)" })

@@ -71,6 +71,7 @@ M.config = {
   resize = "own",
   sessions = "own",
   inlay_hints = "own",
+  code_lens = "own",
   language_packs = "own",
 }
 
