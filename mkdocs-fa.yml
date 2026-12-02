@@ -27,4 +27,5 @@ nav:
   - کلیدهای میانبر: keymaps.md
   - بسته‌های زبان: language-packs.md
   - دیباگ: debugging.md
+  - اجرای تست‌ها: testing.md
   - عیب‌یابی: troubleshooting.md

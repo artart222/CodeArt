@@ -46,6 +46,9 @@ M.disable_plugins = {
 - **catppuccin** به‌طور پیش‌فرض خاموش است؛ با `catppuccin = false` روشنش کنید.
 - **snacks** حالت تمرکز (`<leader>bz`)، بزرگ‌نمایی بافر (`<leader>bm`) و اسکرول نرم را فراهم می‌کند. `snacks = true` همهٔ این‌ها را خاموش می‌کند.
 
+- **neotest** (اجرای تست‌ها، `<leader>T`) به‌طور پیش‌فرض روشن است؛ `neotest = true` خاموشش می‌کند. صفحهٔ [اجرای تست‌ها](testing.md).
+- **lsp_file_operations**: تغییر نام یا جابه‌جایی فایل در neo-tree به سرور زبان خبر داده می‌شود تا importها به‌روز شوند. `lsp_file_operations = true` خاموشش می‌کند.
+
 فهرست کامل پرچم‌ها در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#mdisable_plugins) آمده است.
 
 ## گزینه‌های افزونه‌ها (`M.config`)
@@ -114,6 +117,36 @@ M.config.lsp = function()
 end
 ```
 
+### Inlay hint و code lens
+
+هر دو به‌طور پیش‌فرض برای سرورهایی که پشتیبانی می‌کنند روشن‌اند. `<leader>lH` نمایش inlay hintها (نوع‌ها و نام پارامترها داخل کد) و `<leader>lC` نمایش code lens را در بافر فعلی روشن یا خاموش می‌کند؛ `<leader>lc` code lens خط فعلی را اجرا می‌کند. برای خاموش کردن همیشگی:
+
+```lua
+M.config = {
+  inlay_hints = { enabled = false },
+  code_lens = { enabled = false },
+}
+```
+
+### جلسه‌ها (sessions)
+
+جلسه‌ها به‌طور پیش‌فرض خاموش‌اند. با روشن کردنشان، CodeArt هنگام خروج فایل‌ها، پنجره‌ها و تب‌های باز را برای پوشهٔ کاری ذخیره می‌کند (فقط وقتی فایلی باز باشد) و از [resession.nvim](https://github.com/stevearc/resession.nvim) استفاده می‌کند. جلسه هیچ‌وقت خودبه‌خود بارگذاری نمی‌شود: `nvim` همچنان داشبورد را باز می‌کند و هر وقت خواستید جلسه را بارگذاری می‌کنید.
+
+```lua
+M.config = {
+  sessions = { enabled = true },
+}
+```
+
+| کلید | دستور | کارکرد |
+|------|-------|--------|
+| `<leader>sl` | `:CodeArtSession load` | بارگذاری جلسهٔ این پوشه |
+| `<leader>ss` | `:CodeArtSession save` | ذخیرهٔ همین حالا |
+| `<leader>sp` | `:CodeArtSession pick` | انتخاب از بین همهٔ جلسه‌های ذخیره‌شده |
+| `<leader>sd` | `:CodeArtSession delete` | حذف جلسهٔ این پوشه |
+
+تنظیمات resession.nvim در `config.resession` قرار می‌گیرد. `:CodeArtSetup` هم می‌تواند جلسه‌ها را روشن کند.
+
 ### تم
 
 تمی که با `:colorscheme` انتخاب می‌کنید فقط تا بستن Neovim می‌ماند. برای ثابت کردنش (این کار را `:CodeArtSetup` هم انجام می‌دهد):
@@ -164,5 +197,7 @@ wk_add({
 | `:CodeArtConfig` | باز کردن `codeart_settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
 | `:CodeArtMigrateSettings` | کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `codeart_settings.lua` |
 | `:CodeArtTransparent` | شفاف کردن پس‌زمینه تا پس‌زمینهٔ ترمینال دیده شود |
+| `:CodeArtTest` | اجرای تست‌ها با neotest (`nearest`، `file`، `project`، `last`، `debug`، `summary`، `output`، `panel`، `watch`، `stop`). صفحهٔ [اجرای تست‌ها](testing.md) |
+| `:CodeArtSession` | جلسهٔ پوشهٔ فعلی (`load`، `save`، `pick`، `delete`)؛ فقط وقتی `config.sessions.enabled` روشن باشد |
 
 فهرست کامل گزینه‌ها و مقدارهای پیش‌فرضشان در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#reference) است.

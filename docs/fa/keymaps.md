@@ -9,10 +9,12 @@
 | `<leader>b` | بافرها: بافر جدید، بستن، جابه‌جایی، بزرگ‌نمایی (`<leader>bm`) و حالت تمرکز (`<leader>bz`) |
 | `<leader>f` | جست‌وجو: فایل‌ها (`ff`)، پوشه‌ها (`fd`)، فایل‌های اخیر (`fo`)، جست‌وجوی متن (`fw`)، بافرها (`fb`)، راهنما (`fh`) و نشانه‌ها (`fB`) |
 | `<leader>g` | git: تاریخچه، شاخه‌ها، وضعیت، و کار با hunkها (gitsigns) |
-| `<leader>l` | LSP: code action، مستندات، تغییر نام، diagnostics، رفتن به تعریف و ... |
+| `<leader>l` | LSP: code action، مستندات، تغییر نام، diagnostics، رفتن به تعریف، روشن/خاموش کردن inlay hint (`lH`) و code lens (`lC`)، اجرای code lens (`lc`) و ... |
 | `<leader>n` | درخت فایل (neo-tree) |
 | `<leader>t` | ترمینال (ToggleTerm) |
 | `<leader>d` | دیباگ (DAP) |
+| `<leader>T` | تست‌ها (neotest): نزدیک‌ترین تست (`Tn`)، فایل (`Tf`)، کل پروژه (`Ta`)، دیباگ تست (`Td`)، خلاصه (`Ts`) و ... ([اجرای تست‌ها](testing.md)) |
+| `<leader>s` | جلسه‌ها (فقط وقتی `config.sessions.enabled` روشن باشد): بارگذاری (`sl`)، ذخیره (`ss`)، انتخاب (`sp`) و حذف (`sd`) |
 | `<leader>c` | تم‌ها: انتخاب تم (`cf`) و انتخاب با پیش‌نمایش زنده (`cp`) |
 | `<leader>p` | مدیر افزونه‌ها (lazy.nvim) |
 | `<leader>r` | قالب‌بندی بافر |
