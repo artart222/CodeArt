@@ -112,6 +112,12 @@ return {
       },
     })
   end,
+  -- JUnit 5 through jdtls (the project's class path comes from it). Run
+  -- :NeotestJava setup once to download the JUnit console launcher.
+  test_plugins = { { "rcasia/neotest-java" } },
+  test = function()
+    return require("codeart.languages.util").neotest_adapter("neotest-java", {})
+  end,
   mason = {
     { "jdtls", needs = "java" },
     { "java-debug-adapter", needs = "java" },
