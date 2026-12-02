@@ -878,7 +878,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 13, "number of built-in packs")
+  eq(#L.builtin, 14, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -935,7 +935,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 13, "active packs")
+  eq(#r.lang_names, 14, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2543,6 +2543,7 @@ test("run templates: each kind of project gets its tasks", function()
     "docs/r.md",
     "zdocs/zensical.toml",
     "zdocs/z.md",
+    "sqlp/q.sql",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2590,6 +2591,7 @@ R.cases = {
   gh = gen("gh/.github/workflows/ci.yml", "yaml"),
   docs = gen("docs/r.md", "markdown"),
   zdocs = gen("zdocs/z.md", "markdown"),
+  sql = gen("sqlp/q.sql", "sql"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2651,6 +2653,11 @@ vim.fn.executable = executable
     "mkdocs.yml: MkDocs and Zensical"
   )
   eq(names("zdocs"), sorted({ "pandoc z.md to HTML", "zensical build", "zensical serve" }), "zensical.toml")
+  eq(
+    names("sql"),
+    sorted({ "sqlite3 :memory: < q.sql", "sqruff lint q.sql" }),
+    "sql file (psql only with $DATABASE_URL or $PGDATABASE)"
+  )
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)
 

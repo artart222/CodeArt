@@ -35,14 +35,16 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet) |
+| `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
 3. rustfmt همراه rustup نصب می‌شود، نه با Mason.
 4. فقط در پروژه‌هایی که فایل `.clang-format` دارند؛ جاهای دیگر clangd قالب‌بندی می‌کند.
 5. از نسخهٔ 2.7 افزونهٔ [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) خودش rust-analyzer را اجرا می‌کند (نسخهٔ Mason اگر نصب باشد) و دستور `:RustLsp` را اضافه می‌کند. تنظیمات rust-analyzer از این به بعد در `config.rustaceanvim` قرار می‌گیرد، نه در `config.lsp`.
+6. فقط در پروژه‌هایی که فایل `.sqruff` دارند (dialect و قواعد را تعیین می‌کند). sqls به پایگاه‌دادهٔ تعریف‌شده در `config.yml` خودش وصل می‌شود؛ `:DBUI` (افزونهٔ vim-dadbod-ui) پایگاه‌داده را نشان می‌دهد و query اجرا می‌کند.
 
-همهٔ بسته‌ها به‌جز `bash`، `markdown`، `yaml`، `toml` و `docker` یک adapter برای اجرای تست با neotest هم دارند. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
+این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
 هر بسته پارسرهای treesitter زبان خودش را هم نصب می‌کند. پارسرهای `lua`، `markdown`، `vim`، `vimdoc`، `query` و `c` همراه خود Neovim هستند و دانلود نمی‌شوند.
 
@@ -63,6 +65,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `sh`، `shell`، `zsh` | `bash` |
 | `javascript`، `js`، `typescript`، `ts`، `html`، `css`، `json`، `node` | `web` |
 | `yml` | `yaml` |
+| `postgresql`، `postgres`، `mysql`، `sqlite` | `sql` |
 
 ## دستور :CodeArtLanguages
 

@@ -35,14 +35,16 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet) |
+| `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
 3. rustfmt comes with rustup, not Mason.
 4. Only in projects with a `.clang-format` file. Elsewhere clangd formats.
 5. [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) starts rust-analyzer (Mason's when it is installed) and adds `:RustLsp` (runnables, debuggables, testables, expand macro, explain error, ...). Its options go in `config.rustaceanvim`; settings for rust_analyzer in `config.lsp` do not apply to it (see [rustaceanvim](#rust-and-rustaceanvim)).
+6. Only in projects with a `.sqruff` file (it sets the dialect and rules). sqls connects to the databases in its `config.yml` (see [sqls](https://github.com/sqls-server/sqls#configuration)); `:DBUI` (vim-dadbod-ui) browses a database and runs queries.
 
-Every pack except `bash`, `markdown`, `yaml`, `toml` and `docker` also brings a test adapter for [neotest](testing.md): neotest-plenary (Lua), neotest-python, neotest-golang, neotest-jest and neotest-vitest (web), rustaceanvim (Rust), neotest-ctest (C/C++), neotest-java and neotest-vstest (C#). See [Testing](testing.md#per-language).
+These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest). See [Testing](testing.md#per-language).
 
 Every pack also installs the treesitter parsers for its languages (for example `python` and `toml` for the Python pack). Neovim already ships the `lua`, `markdown`, `vim`, `vimdoc`, `query` and `c` parsers, so those are never downloaded.
 
@@ -65,6 +67,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `sh`, `shell`, `zsh` | `bash` |
 | `javascript`, `js`, `typescript`, `ts`, `html`, `css`, `json`, `node` | `web` |
 | `yml` | `yaml` |
+| `postgresql`, `postgres`, `mysql`, `sqlite` | `sql` |
 
 ## :CodeArtLanguages
 

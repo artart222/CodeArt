@@ -57,6 +57,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `markdown` | `mkdocs.yml` or `zensical.toml`; a `.md` file | `mkdocs build`, `mkdocs serve` (only with `mkdocs.yml`); `zensical build`, `zensical serve`; `pandoc <file> to HTML` |
 | `toml` | a `.toml` file; `taplo.toml` | `taplo check <file>`; `taplo fmt --check` |
 | `yaml` | a `.yaml` file; `.github/workflows/` | `yamllint <file>`; `actionlint` |
+| `sql` | a `.sql` file | `sqruff lint <file>`, `sqlite3 :memory: < <file>`; `psql -f <file>` when `$DATABASE_URL` or `$PGDATABASE` is set |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.
 
