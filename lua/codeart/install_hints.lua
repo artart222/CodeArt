@@ -177,6 +177,13 @@ M.packages = {
     winget = "MiKTeX.MiKTeX",
     any = "?Install TeX Live (https://tug.org/texlive/) or Tectonic (https://tectonic-typesetting.github.io/)",
   },
+  typst = {
+    brew = "typst",
+    pacman = "typst",
+    apk = "typst",
+    winget = "Typst.Typst",
+    any = "?Install Typst from https://github.com/typst/typst#installation (tinymist already compiles Typst files in the editor)",
+  },
   nix = {
     winget = "?Nix runs on Windows through WSL: install it there from https://nixos.org/download/",
     any = "?Install Nix from https://nixos.org/download/",
@@ -229,6 +236,7 @@ M.runtime_tool = {
   flutter = "dart",
   latexmk = "latex",
   tectonic = "latex",
+  typst = "typst",
   nix = "nix",
   elixir = "elixir",
   mix = "elixir",

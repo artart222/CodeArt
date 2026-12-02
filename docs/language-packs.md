@@ -44,6 +44,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `powershell` | powershell_es (PowerShell Editor Services) | powershell_es | PSScriptAnalyzer (through powershell_es) | PowerShell Editor Services | PowerShell 7 (`pwsh`); Windows PowerShell 5.1 works too |
 | `vue` | vue_ls, vtsls (with the Vue TypeScript plugin) | prettier | eslint (with the `web` pack) | js-debug (with the `web` pack) | Node.js / npm |
 | `dart` | dartls (from the SDK) | dart format | dartls | the SDK's debug adapter | The Dart or Flutter SDK (nothing comes from Mason) |
+| `tex` | texlab, tinymist (Typst) | latexindent (through texlab), typstyle (through tinymist) | chktex (through texlab), tinymist | – | latexmk (TeX Live, MacTeX, MiKTeX) or Tectonic for LaTeX; nothing extra for Typst |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -83,6 +84,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `pwsh`, `ps1` | `powershell` |
 | `vuejs` | `vue` |
 | `flutter` | `dart` |
+| `latex`, `typst`, `bibtex` | `tex` |
 
 ## :CodeArtLanguages
 

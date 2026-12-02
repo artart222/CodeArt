@@ -70,6 +70,7 @@ M.builtin = {
   "rust",
   "sql",
   "terraform",
+  "tex",
   "toml",
   "vue",
   "web",
@@ -128,6 +129,9 @@ M.aliases = {
   ps1 = "powershell",
   vuejs = "vue",
   flutter = "dart",
+  latex = "tex",
+  typst = "tex",
+  bibtex = "tex",
 }
 
 -- Fields a pack may have and their type (see the top of this file).

@@ -44,6 +44,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `powershell` | powershell_es (PowerShell Editor Services) | powershell_es | PSScriptAnalyzer (از طریق powershell_es) | PowerShell Editor Services | PowerShell 7 (`pwsh`)؛ Windows PowerShell 5.1 هم کار می‌کند |
 | `vue` | vue_ls و vtsls (با افزونهٔ TypeScript ویو) | prettier | eslint (همراه بستهٔ `web`) | js-debug (همراه بستهٔ `web`) | Node.js / npm |
 | `dart` | dartls (همراه SDK) | dart format | dartls | دیباگر خود SDK | SDK دارت یا فلاتر (چیزی از Mason نصب نمی‌شود) |
+| `tex` | texlab و tinymist (Typst) | latexindent (از طریق texlab) و typstyle (از طریق tinymist) | chktex (از طریق texlab) و tinymist | – | برای LaTeX: latexmk (TeX Live، MacTeX، MiKTeX) یا Tectonic؛ برای Typst چیز دیگری لازم نیست |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -81,6 +82,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `pwsh`، `ps1` | `powershell` |
 | `vuejs` | `vue` |
 | `flutter` | `dart` |
+| `latex`، `typst`، `bibtex` | `tex` |
 
 ## دستور :CodeArtLanguages
 

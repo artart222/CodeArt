@@ -66,6 +66,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `powershell` | a `.ps1` file; a `*.Tests.ps1` file | `pwsh <file>`; `Invoke-Pester` (Pester 5) |
 | `vue` | `package.json` with `vue-tsc` installed | `vue-tsc --noEmit`. The project's scripts (`vite`, `vite build`, ...) come from `package.json` |
 | `dart` | `pubspec.yaml`; a `.dart` file outside a project | `dart pub get`, `dart run`, `dart test`, `dart analyze` (the `flutter` ones when `pubspec.yaml` uses Flutter); `dart run <file>` |
+| `tex` | a `.tex` file; a `.typ` file | `latexmk -pdf <file>`, `latexmk -c` (`tectonic <file>` without latexmk); `typst compile <file>`, `typst watch <file>` (with the typst CLI) |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.
 

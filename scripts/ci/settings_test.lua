@@ -878,7 +878,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 22, "number of built-in packs")
+  eq(#L.builtin, 23, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -935,7 +935,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 22, "active packs")
+  eq(#r.lang_names, 23, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2569,6 +2569,8 @@ test("run templates: each kind of project gets its tasks", function()
     "dartp/bin/main.dart",
     "flutterp/lib/main.dart",
     "lone/l.dart",
+    "lone/m.tex",
+    "lone/n.typ",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -2631,6 +2633,8 @@ R.cases = {
   dartp = gen("dartp/bin/main.dart", "dart"),
   flutterp = gen("flutterp/lib/main.dart", "dart"),
   dart = gen("lone/l.dart", "dart"),
+  tex = gen("lone/m.tex", "tex"),
+  typst = gen("lone/n.typ", "typst"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -2728,6 +2732,8 @@ vim.fn.executable = executable
     "Flutter project"
   )
   eq(names("dart"), { "dart run l.dart" }, "single Dart file")
+  eq(names("tex"), sorted({ "latexmk -c", "latexmk -pdf m.tex" }), "LaTeX file (tectonic only without latexmk)")
+  eq(names("typst"), sorted({ "typst compile n.typ", "typst watch n.typ" }), "Typst file")
   eq(r.none, 0, "templates whose program is missing are hidden")
 end)
 
