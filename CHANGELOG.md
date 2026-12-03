@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.9.1] - 2026-12-03
+
+### Highlights
+
+- **`:checkhealth` tests pass on Neovim nightly** again. Nightly now fills the health buffer asynchronously, so the settings tests wait for it before they read it. Stable 0.12 is unchanged.
+- **CI jobs that never get a runner are re-run automatically.** When GitHub cancels a macOS job because no hosted runner picked it up, a follow-up workflow re-runs those jobs (up to two more times). A real test failure still turns the run red.
+- **Neovim 0.12.7** is picked up automatically: the installers and CI already use the latest stable release. The minimum stays 0.12.0.
+
+### Fixed
+
+- **Settings tests on Neovim nightly:** four `:checkhealth codeart` checks read the buffer before nightly had written it, and failed even though the health report itself was fine.
+
+### CI
+
+- A `workflow_run` workflow re-runs a failed CI, Install or Language packs run when every failed job was cancelled with no steps and the "not acquired by Runner" note. It does not re-run a job that started and then failed or timed out.
+
 ## [2.9.0] - 2026-12-03
 
 ### Highlights
