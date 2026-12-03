@@ -2189,6 +2189,7 @@ local p = require("lazy.core.config").plugins["SchemaStore.nvim"]
 R.enabled = p ~= nil and p.enabled ~= false
 R.health = (function()
   vim.cmd("checkhealth codeart")
+  vim.wait(1000) -- nightly fills the buffer asynchronously
   return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
 end)()
 ]]
@@ -3606,7 +3607,7 @@ R.group = pcall(vim.api.nvim_get_autocmds, { group = "MyCodeArtGroup" })
   write(vim.fs.joinpath(box2.user_dir, "keymaps.lua"), "error('bad keymaps')\n")
   local r2 = boot(
     box2,
-    [[R.health = (function() vim.cmd("checkhealth codeart") return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") end)()]]
+    [[R.health = (function() vim.cmd("checkhealth codeart") vim.wait(1000) return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") end)()]]
   )
   check(has_note(r2, "Error in .*keymaps%.lua.*bad keymaps", ERROR), vim.inspect(r2.notes))
   check(r2.health:find("Your files %(user/%)"), r2.health)
@@ -3617,7 +3618,7 @@ test(":checkhealth codeart: the user/ section reports the move and leftovers", f
   local box = new_box()
   write(box.old_user_file, "return {}\n")
   local probe =
-    [[R.health = (function() vim.cmd("checkhealth codeart") return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") end)()]]
+    [[R.health = (function() vim.cmd("checkhealth codeart") vim.wait(1000) return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") end)()]]
   local r = boot(box, probe)
   check(r.health:find("Moved into user/ at this start: codeart_settings%.lua → user/settings%.lua"), r.health)
   vim.fn.delete(box.user_dir, "rf")
@@ -3693,6 +3694,7 @@ test("3.0 removals: affected items, a notice once per version, and health", func
     d.notify_once()
     R.marker = vim.uv.fs_stat(d.marker()) ~= nil
     vim.cmd("checkhealth codeart")
+    vim.wait(1000) -- nightly fills the buffer asynchronously
     R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   ]]
   local r = boot(box, probe)
