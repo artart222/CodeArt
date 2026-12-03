@@ -97,8 +97,7 @@ vim.schedule(function()
       while elapsed() < timeout and not answered() do
         nio.sleep(1000)
       end
-      -- The run gets its own budget: if the language server used most of
-      -- `timeout`, neotest still has time to discover and run the tests.
+      -- The run gets its own budget after the language server is ready.
       start = vim.uv.now()
     end
     -- run.run starts neotest's client, which discovers the tests first. Its
@@ -107,6 +106,12 @@ vim.schedule(function()
       neotest.run.run(path)
     end)
     local adapter
+    -- neotest looks for the tests once and keeps the answer. When that one
+    -- request fails (rust-analyzer answers "content modified" while it
+    -- reloads the workspace) the file stays without tests until something
+    -- touches it, so ask again, as saving the file would.
+    local next_rediscover = 5000
+    local rediscoveries = 0
     while not adapter and elapsed() < timeout do
       for _, id in ipairs(neotest.state.adapter_ids()) do
         local tree = neotest.state.positions(id, { buffer = bufnr })
@@ -115,6 +120,13 @@ vim.schedule(function()
         end
       end
       if not adapter then
+        if elapsed() >= next_rediscover then
+          next_rediscover = elapsed() + 10000
+          rediscoveries = rediscoveries + 1
+          vim.schedule(function()
+            pcall(vim.api.nvim_exec_autocmds, "BufWritePost", { buffer = bufnr, modeline = false })
+          end)
+        end
         nio.sleep(200)
       end
     end
@@ -122,7 +134,16 @@ vim.schedule(function()
       return vim.schedule(function()
         -- Say what the language server did: adapters that find tests through
         -- it (rustaceanvim) fail silently when it never answers.
-        local info = { "last " .. (vim.env.CODEART_TEST_LSP_METHOD or "") .. " answer: " .. last_answer }
+        local info = {
+          "last " .. (vim.env.CODEART_TEST_LSP_METHOD or "") .. " answer: " .. last_answer,
+          "asked neotest to look for the tests again " .. rediscoveries .. " times",
+        }
+        -- neotest's own log has the error when finding the tests failed.
+        local nlog = vim.fs.joinpath(vim.fn.stdpath("log"), "neotest.log")
+        if vim.uv.fs_stat(nlog) then
+          local lines = vim.fn.readfile(nlog)
+          vim.list_extend(info, vim.list_slice(lines, math.max(1, #lines - 40)))
+        end
         for _, c in ipairs(vim.lsp.get_clients()) do
           table.insert(info, string.format("lsp client %s (id %d, stopped %s)", c.name, c.id, tostring(c:is_stopped())))
         end
@@ -135,19 +156,28 @@ vim.schedule(function()
       end)
     end
     local counts
+    -- neotest.run.run does nothing when it finds no tests yet ("No tests
+    -- found") and never tries again: when the tests turn up after that
+    -- first call, nothing runs. Run again if no result appears.
+    local last_run = elapsed()
+    local reruns = 0
     while elapsed() < timeout do
       nio.sleep(500)
       counts = neotest.state.status_counts(adapter, { buffer = bufnr })
-      -- rustaceanvim marks every test "skipped" until it parses a pass from
-      -- cargo's output. Do not stop on the first finished counts if a test
-      -- is still skipped and we do not yet have the expected passes/fails.
-      if counts and counts.running == 0 and (counts.passed + counts.failed) > 0 then
-        if counts.passed == want_passed and counts.failed == want_failed then
-          break
-        end
-        if counts.skipped == 0 then
-          break
-        end
+      if
+        counts
+        and counts.running == 0
+        and counts.passed + counts.failed + counts.skipped == 0
+        and elapsed() - last_run >= 5000
+      then
+        last_run = elapsed()
+        reruns = reruns + 1
+        nio.run(function()
+          neotest.run.run(path)
+        end)
+      end
+      if counts and counts.running == 0 and (counts.passed + counts.failed + counts.skipped) > 0 then
+        break
       end
     end
     vim.schedule(function()

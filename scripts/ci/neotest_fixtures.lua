@@ -23,7 +23,8 @@ local IS_WIN = vim.fn.has("win32") == 1
 -- name: fixture dir; pack: language pack; file: test file in the fixture;
 -- needs: programs that must be on PATH (a Mason package name works too);
 -- parsers: treesitter parsers to install; prepare: commands run in the
--- fixture first.
+-- fixture first; attempts: how often to run the check before it counts as
+-- failed (default 1).
 local FIXTURE_LIST = {
   { name = "lua", pack = "lua", file = "tests/mathx_spec.lua" },
   { name = "python", pack = "python", file = "tests/test_math.py", needs = { "python3" }, parsers = { "python" } },
@@ -52,6 +53,12 @@ local FIXTURE_LIST = {
     parsers = { "rust" },
     -- rustaceanvim finds the tests through rust-analyzer.
     lsp_method = "experimental/runnables",
+    -- rustaceanvim reads each test's result from the output file neotest
+    -- writes, and neotest writes the chunks of that file concurrently, so
+    -- they can land out of order ("test adds ... " and "ok" swapped, or a
+    -- panic message between them): about one run in ten reads the passing
+    -- test as skipped or failed. A real failure repeats; this one does not.
+    attempts = 3,
     prepare = { { "cargo", "build", "--tests", "--quiet" } },
   },
   {
@@ -235,18 +242,36 @@ for _, fx in ipairs(FIXTURE_LIST) do
       end
       local start = uv.hrtime()
       local out = ""
+      local attempt = 0
       if ok then
-        local res = vim
-          .system({ vim.v.progpath, "--headless", "-c", "luafile " .. CHECK }, { cwd = work, text = true, env = env })
-          :wait(600000)
-        out = (res.stdout or "") .. (res.stderr or "")
-        ok = res.code == 0
-        why = not ok and out or nil
+        for n = 1, fx.attempts or 1 do
+          attempt = n
+          local res = vim
+            .system({ vim.v.progpath, "--headless", "-c", "luafile " .. CHECK }, { cwd = work, text = true, env = env })
+            :wait(600000)
+          out = (res.stdout or "") .. (res.stderr or "")
+          ok = res.code == 0
+          why = not ok and out or nil
+          if ok then
+            break
+          end
+          if n < (fx.attempts or 1) then
+            print(string.format("retry %s (attempt %d failed):\n%s", fx.name, n, out))
+          end
+        end
       end
       local secs = (uv.hrtime() - start) / 1e9
       if ok then
         passed = passed + 1
-        print(string.format("ok    %s (%.1fs) %s", fx.name, secs, (out:match("ok%s+[^\n]*") or ""):gsub("^ok%s+", "")))
+        print(
+          string.format(
+            "ok    %s (%.1fs%s) %s",
+            fx.name,
+            secs,
+            attempt > 1 and (", attempt " .. attempt) or "",
+            (out:match("ok%s+[^\n]*") or ""):gsub("^ok%s+", "")
+          )
+        )
       else
         failed = failed + 1
         print(string.format("FAIL  %s (%.1fs)\n%s", fx.name, secs, tostring(why)))
