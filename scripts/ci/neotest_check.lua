@@ -22,10 +22,11 @@ local function finish(ok, msg)
   vim.cmd((ok and "qa!") or "cq!")
 end
 
--- Hard stop in case neotest never reports.
+-- Hard stop in case neotest never reports. The language-server wait and
+-- the run each use up to `timeout`, so this has to cover both.
 vim.defer_fn(function()
   finish(false, "FAIL timed out after " .. timeout .. " ms: " .. file)
-end, timeout + 10000)
+end, timeout * 2 + 30000)
 
 vim.schedule(function()
   -- Treesitter parsers neotest needs to find the tests.
@@ -77,21 +78,28 @@ vim.schedule(function()
           textDocument = { uri = vim.uri_from_fname(path) },
         }, bufnr, { timeout = 10000 })
         last_answer = vim.inspect({ err = err, result = result })
-        -- Right after start rust-analyzer answers with only "cargo check"
-        -- until the project is loaded: wait for a test runnable.
+        -- Right after start rust-analyzer answers with only "cargo check",
+        -- then a "test-mod ..." module runnable, and only later the
+        -- individual tests ("test tests::adds"). A bare "test" substring
+        -- matches test-mod and "cargo test" too, so wait until enough
+        -- individual tests are listed (one per expected pass or fail).
         if err or type(result) ~= "table" then
           return false
         end
+        local n = 0
         for _, runnable in ipairs(result) do
-          if tostring(runnable.label):find("test", 1, true) then
-            return true
+          if tostring(runnable.label):match("^test ") then
+            n = n + 1
           end
         end
-        return false
+        return n >= (want_passed + want_failed)
       end
       while elapsed() < timeout and not answered() do
         nio.sleep(1000)
       end
+      -- The run gets its own budget: if the language server used most of
+      -- `timeout`, neotest still has time to discover and run the tests.
+      start = vim.uv.now()
     end
     -- run.run starts neotest's client, which discovers the tests first. Its
     -- own task, so waiting here does not depend on it returning.
@@ -130,8 +138,16 @@ vim.schedule(function()
     while elapsed() < timeout do
       nio.sleep(500)
       counts = neotest.state.status_counts(adapter, { buffer = bufnr })
-      if counts and counts.running == 0 and (counts.passed + counts.failed + counts.skipped) > 0 then
-        break
+      -- rustaceanvim marks every test "skipped" until it parses a pass from
+      -- cargo's output. Do not stop on the first finished counts if a test
+      -- is still skipped and we do not yet have the expected passes/fails.
+      if counts and counts.running == 0 and (counts.passed + counts.failed) > 0 then
+        if counts.passed == want_passed and counts.failed == want_failed then
+          break
+        end
+        if counts.skipped == 0 then
+          break
+        end
       end
     end
     vim.schedule(function()
