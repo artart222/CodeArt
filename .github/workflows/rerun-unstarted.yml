@@ -1,0 +1,61 @@
+name: Re-run unstarted jobs
+
+# GitHub cancels a job that no hosted runner picked up ("The job was not
+# acquired by Runner of type hosted even after multiple attempts", mostly
+# macos-latest during capacity shortages). No step ran, but the whole run
+# ends red, and `continue-on-error` does not cover a cancelled job.
+#
+# When a run failed ONLY because of such jobs, this workflow re-runs those
+# jobs, up to two more times. A run with any real failure (a job that
+# started and failed, or timed out) is left alone, so a real macOS test
+# failure still turns the run red. Runs of other workflows are not touched.
+#
+# workflow_run workflows always run from the default branch's file.
+
+on:
+  workflow_run:
+    workflows: [CI, Install, Language packs]
+    types: [completed]
+
+permissions:
+  actions: write # gh run rerun
+  checks: read # the jobs' annotations
+  contents: read
+
+jobs:
+  rerun:
+    name: Re-run jobs that never started
+    if: >-
+      github.repository == 'artart222/CodeArt'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Decide, and re-run the failed jobs when none of them started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | [.id, .name, .conclusion, (.steps | length), (.runner_name // "")] | @tsv')
+          if [ -z "$jobs" ]; then
+            echo "No failed jobs found; nothing to do."
+            exit 0
+          fi
+          while IFS=$'\t' read -r id name conclusion steps runner; do
+            if [ "$conclusion" != "cancelled" ] || [ "$steps" != "0" ] || [ -n "$runner" ]; then
+              echo "'$name' ended '$conclusion' after it started (steps: $steps); a real failure, not re-running."
+              exit 0
+            fi
+            if ! gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              echo "'$name' was cancelled without the 'not acquired by Runner' note; not re-running."
+              exit 0
+            fi
+            echo "'$name' never got a runner."
+          done <<< "$jobs"
+          echo "Every failed job never started: re-running them (attempt $ATTEMPT)."
+          gh run rerun "$RUN_ID" --failed
