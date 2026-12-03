@@ -11,6 +11,7 @@
 ### Fixed
 
 - **Settings tests on Neovim nightly:** four `:checkhealth codeart` checks read the buffer before nightly had written it, and failed even though the health report itself was fine.
+- **The rust neotest fixture** no longer treats rust-analyzer as ready when it has only a `test-mod` runnable, and the run gets its own timeout after the language server is ready. That was why CI sometimes reported the passing test as skipped, or timed out just as rust-analyzer listed the tests.
 
 ### CI
 
