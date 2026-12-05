@@ -35,7 +35,7 @@ return {
   -- they are installed (not part of the pack).
   run = {
     { name = "yamllint $FILE", cmd = { "yamllint", "$FILE" }, filetypes = { "yaml" } },
-    { name = "helm lint", root = { "Chart.yaml" }, cmd = { "helm", "lint" }, tags = { "TEST" } },
+    { name = "helm lint", root = { "Chart.yaml" }, cmd = { "helm", "lint", "." }, tags = { "TEST" } },
     {
       name = "helm template",
       root = { "Chart.yaml" },
