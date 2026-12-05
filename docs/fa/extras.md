@@ -8,11 +8,12 @@ M.config = {
     editing = true, -- flash، text objectهای treesitter، grug-far
     git = true,     -- diffview-plus
     ai = true,      -- codecompanion (صفحهٔ هوش مصنوعی)
+    notebooks = true, -- jupytext، molten، quarto (صفحهٔ نوت‌بوک‌ها)
   },
 }
 ```
 
-`:CodeArtSetup` هر سه را در سؤال افزونه‌های اختیاری نشان می‌دهد. `:checkhealth codeart` می‌گوید کدام extra روشن است و کدام افزونه‌هایش نصب شده‌اند.
+`:CodeArtSetup` هر چهار را در سؤال افزونه‌های اختیاری نشان می‌دهد. `:checkhealth codeart` می‌گوید کدام extra روشن است و کدام افزونه‌هایش نصب شده‌اند.
 
 ## Extra ویرایش
 
@@ -49,6 +50,12 @@ M.config = {
 
 [CodeCompanion](https://github.com/olimorris/codecompanion.nvim): بافر گفت‌وگو روی `<leader>aa` (در حالت visual متن انتخاب‌شده را اضافه می‌کند) و ویرایش مستقیم روی `<leader>ai`، با مدلی که در `config.codecompanion` تعیین می‌کنید؛ مدل محلی با Ollama هم ممکن است. برای انتخاب مدل صفحهٔ [هوش مصنوعی](ai.md) را ببینید.
 
+## Extra نوت‌بوک‌ها
+
+`config.extras.notebooks = true`
+
+نوت‌بوک‌های Jupyter در Neovim: [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) فایل‌های `.ipynb` را به‌صورت متن باز می‌کند، [molten-nvim](https://github.com/benlubas/molten-nvim) سلول‌ها را در یک kernel جوپیتر اجرا می‌کند و خروجی را زیر سلول می‌گذارد (`<leader>jr` سلول را اجرا می‌کند)، و [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) همراه [otter.nvim](https://github.com/jmbuhr/otter.nvim) به سلول‌های کد در فایل‌های Markdown و Quarto language server زبانشان را می‌دهد. ابزارهای پایتونی لازم دارد که CodeArt نمی‌تواند برایتان نصب کند؛ `:checkhealth codeart` می‌گوید چه چیزی کم است. صفحهٔ [نوت‌بوک‌ها](notebooks.md) را ببینید.
+
 ## خاموش کردن یک افزونه
 
 هر افزونهٔ یک extra یک پرچم در `disable_plugins` هم دارد. مقدار `true` فقط همان افزونه را حذف می‌کند و بقیهٔ extra روشن می‌ماند:
@@ -65,10 +72,11 @@ M.disable_plugins = {
 | editing | `flash`، `treesitter_textobjects`، `grug_far` |
 | git | `diffview` |
 | ai | `codecompanion` |
+| notebooks | `jupytext`، `molten`، `quarto` |
 
 ## گزینه‌های افزونه‌ها
 
-گزینه‌ها در setup هر افزونه ادغام می‌شوند: `config.flash`، `config.treesitter_textobjects`، `config.grug_far`، `config.diffview` و `config.codecompanion`.
+گزینه‌ها در setup هر افزونه ادغام می‌شوند: `config.flash`، `config.treesitter_textobjects`، `config.grug_far`، `config.diffview`، `config.codecompanion`، `config.jupytext`، `config.molten`، `config.quarto` و `config.otter`. extra نوت‌بوک‌ها جدول خودش را هم دارد: `config.notebooks` (بخش [گزینه‌ها](notebooks.md) را ببینید).
 
 ```lua
 M.config = {
