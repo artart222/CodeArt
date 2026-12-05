@@ -11,6 +11,8 @@
 - **Java code generation and refactors** (`java` pack): [nvim-jdtls](https://github.com/mfussenegger/nvim-jdtls) handles jdtls' prompts, and `<leader>lj` in Java files organizes imports, generates getters, setters, constructors, `toString()`, `hashCode()` and `equals()`, and extracts variables, constants and methods. See [Java](docs/language-packs.md#java).
 - **Lombok** in the `java` pack: jdtls starts with Mason's `lombok.jar` as a `-javaagent`, so Lombok annotations no longer show false errors. See [Java](docs/language-packs.md#java).
 - **Pack options** under `config.language_packs.<pack>`, checked for typos and wrong types like every other setting.
+- **Helm charts** in the `yaml` pack: chart templates get the `helm` filetype, with helm_ls, the tree-sitter `helm` parser and `helm lint` / `helm template .` tasks. See [Helm charts](docs/language-packs.md#helm).
+- A `filetype` field for language packs: filetype detection (a `vim.filetype.add()` table) that applies while the pack is on.
 
 ## [2.9.1] - 2026-12-03
 

@@ -56,7 +56,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `docker` | `Dockerfile`; `compose.yaml` / `docker-compose.yml` | `docker build`, `hadolint Dockerfile`; `docker compose up`, `docker compose down` |
 | `markdown` | `mkdocs.yml` or `zensical.toml`; a `.md` file | `mkdocs build`, `mkdocs serve` (only with `mkdocs.yml`); `zensical build`, `zensical serve`; `pandoc <file> to HTML` |
 | `toml` | a `.toml` file; `taplo.toml` | `taplo check <file>`; `taplo fmt --check` |
-| `yaml` | a `.yaml` file; `.github/workflows/` | `yamllint <file>`; `actionlint` |
+| `yaml` | a `.yaml` file; `.github/workflows/`; `Chart.yaml` | `yamllint <file>`; `actionlint`; `helm lint`, `helm template` |
 | `sql` | a `.sql` file | `sqruff lint <file>`, `sqlite3 :memory: < <file>`; `psql -f <file>` when `$DATABASE_URL` or `$PGDATABASE` is set |
 | `php` | a `.php` file; `composer.json`, `phpunit.xml`, `phpstan.neon`, `artisan` | `php <file>`; `composer install`, `phpunit` and `phpstan analyse` (from `vendor/bin`), `php artisan serve` |
 | `zig` | `build.zig`; a `.zig` file | `zig build`, `zig build run`, `zig build test`; `zig run <file>` (outside a `build.zig` project), `zig test <file>` |

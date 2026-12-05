@@ -76,6 +76,12 @@ local CHECKS = {
     dap = { ps1 = "ps1" },
     needs = { lsp = { "pwsh" }, format = { "pwsh" }, run = { "pwsh" } },
   },
+  yaml = {
+    lsp = { ["config.yaml"] = { "yamlls" }, ["chart/templates/deployment.yaml"] = { "helm_ls" } },
+    run = { ["chart/Chart.yaml"] = { "helm lint", "helm template" } },
+    exec = { "helm lint" },
+    needs = { run = { "helm" } },
+  },
   vue = {
     lsp = { ["src/App.vue"] = { "vue_ls", "vtsls" } },
     format = { "fmt.vue" },

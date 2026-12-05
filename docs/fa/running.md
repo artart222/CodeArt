@@ -54,7 +54,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `docker` | `Dockerfile`؛ `compose.yaml` / `docker-compose.yml` | `docker build`، `hadolint Dockerfile`؛ `docker compose up`، `docker compose down` |
 | `markdown` | `mkdocs.yml` یا `zensical.toml`؛ فایل `.md` | `mkdocs build`، `mkdocs serve` (فقط با `mkdocs.yml`)؛ `zensical build`، `zensical serve`؛ `pandoc <file> to HTML` |
 | `toml` | فایل `.toml`؛ `taplo.toml` | `taplo check <file>`؛ `taplo fmt --check` |
-| `yaml` | فایل `.yaml`؛ `.github/workflows/` | `yamllint <file>`؛ `actionlint` |
+| `yaml` | فایل `.yaml`؛ `.github/workflows/`؛ `Chart.yaml` | `yamllint <file>`؛ `actionlint`؛ `helm lint`، `helm template` |
 | `sql` | فایل `.sql` | `sqruff lint <file>`، `sqlite3 :memory: < <file>`؛ اگر `$DATABASE_URL` یا `$PGDATABASE` تعریف شده باشد `psql -f <file>` |
 | `php` | فایل `.php`؛ `composer.json`، `phpunit.xml`، `phpstan.neon`، `artisan` | `php <file>`؛ `composer install`، `phpunit` و `phpstan analyse` (از `vendor/bin`)، `php artisan serve` |
 | `zig` | `build.zig`؛ فایل `.zig` | `zig build`، `zig build run`، `zig build test`؛ `zig run <file>` (بیرون از پروژهٔ `build.zig`)، `zig test <file>` |
