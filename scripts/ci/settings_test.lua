@@ -2334,6 +2334,75 @@ test("web: config.language_packs.web.chrome_url sets the page Chrome opens; typo
   )
 end)
 
+local CSHARP_PROBE = [[
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.managed = tools.lsp_managed
+R.html_fts = tools.lsp_config.html and tools.lsp_config.html.filetypes or nil
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.treesitter = tools.treesitter
+local specs = {}
+for _, spec in ipairs(require("codeart.languages").plugin_specs(true)) do
+  specs[spec[1]:match("[^/]+$")] = spec
+end
+R.roslyn = specs["roslyn.nvim"] ~= nil and specs["roslyn.nvim"].enabled ~= false
+R.easy = specs["easy-dotnet.nvim"] ~= nil and specs["easy-dotnet.nvim"].enabled ~= false
+local easy = specs["easy-dotnet.nvim"]
+if easy and type(easy.opts) == "function" then
+  R.easy_opts = easy.opts()
+end
+]]
+
+test("csharp: roslyn_ls by default; razor and easy_dotnet are off", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "csharp" } }\n')
+  local r = boot(box, CSHARP_PROBE)
+  eq(r.lsp, { "roslyn_ls" }, "servers")
+  eq(r.managed, {}, "lsp_managed")
+  eq(r.mason, { "roslyn-language-server", "csharpier", "netcoredbg" }, "mason packages")
+  eq(r.treesitter, { "c_sharp", "razor" }, "parsers (razor highlighting either way)")
+  eq(r.roslyn, false, "roslyn.nvim")
+  eq(r.easy, false, "easy-dotnet.nvim")
+  eq(r.issues, {}, "issues")
+end)
+
+test("csharp: razor hands Roslyn to roslyn.nvim; easy_dotnet keeps CodeArt's server", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    'return { languages = { "csharp" }, config = { picker = "snacks", language_packs = { csharp = { razor = true, easy_dotnet = true } }, easy_dotnet = { test_runner = { viewmode = "split" } } } }\n'
+  )
+  local r = boot(box, CSHARP_PROBE)
+  eq(r.lsp, { "html" }, "servers CodeArt starts")
+  eq(r.managed, { roslyn_ls = "roslyn.nvim" }, "lsp_managed")
+  eq(r.html_fts, { "html", "templ", "razor" }, "html server filetypes")
+  check(vim.tbl_contains(r.mason, "html-lsp"), "html-lsp not installed: " .. vim.inspect(r.mason))
+  eq(r.roslyn, true, "roslyn.nvim")
+  eq(r.easy, true, "easy-dotnet.nvim")
+  local o = r.easy_opts or {}
+  eq(vim.tbl_get(o, "lsp", "enabled"), false, "easy-dotnet's own Roslyn is off")
+  eq(vim.tbl_get(o, "test_runner", "neotest_integration"), true, "neotest integration")
+  eq(vim.tbl_get(o, "test_runner", "viewmode"), "split", "config.easy_dotnet is merged")
+  eq(o.picker, "snacks", "easy-dotnet uses CodeArt's picker")
+  eq(r.issues, {}, "issues")
+end)
+
+test("csharp: a wrong type or a typo in config.language_packs.csharp is reported", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { language_packs = { csharp = { razr = true } } } }\n")
+  local r = boot(box, "")
+  check(
+    #r.issues == 1 and r.issues[1]:find("did you mean `config.language_packs.csharp.razor`", 1, true),
+    vim.inspect(r.issues)
+  )
+  local schema = require("codeart.schema")
+  local issues = schema.types({ config = { language_packs = { csharp = { easy_dotnet = "yes" } } } })
+  check(
+    #issues == 1 and issues[1].path == "config.language_packs.csharp.easy_dotnet",
+    "type issue: " .. vim.inspect(issues)
+  )
+end)
+
 -- A fake LSP client for the inlay hint / code lens attach code.
 local HINTS_PROBE = [[
 local hints = require("codeart.plugins.lsp.hints")
@@ -2972,7 +3041,7 @@ vim.fn.executable = executable
   eq(names("pip"), sorted({ "pip install -e .", "pip install -r requirements.txt", "python m.py" }), "pip project")
   eq(r.cases.pip["python m.py"].cwd, "pip", "python runs in the project folder")
   check(r.cases.django["manage.py runserver"], "django: " .. vim.inspect(names("django")))
-  eq(names("dotnet"), sorted({ "dotnet build", "dotnet clean", "dotnet run", "dotnet test" }), "csproj")
+  eq(names("dotnet"), sorted({ "dotnet build", "dotnet clean", "dotnet run", "dotnet test", "dotnet watch" }), "csproj")
   eq(names("sln"), sorted({ "dotnet build", "dotnet clean", "dotnet test" }), "sln without a project")
   eq(names("maven"), sorted({ "mvn clean", "mvn compile", "mvn package", "mvn test" }), "maven")
   check(r.cases.maven["mvn compile"].cmd[1]:find("mvnw%.?c?m?d?$"), "maven wrapper: " .. vim.inspect(r.cases.maven))

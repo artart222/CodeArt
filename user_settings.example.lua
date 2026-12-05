@@ -144,6 +144,7 @@ M.config = {
   -- language_packs = {
   --   auto_install = true,
   --   web = { chrome_url = "http://localhost:5173" }, -- page Chrome debugging opens
+  --   csharp = { razor = false, easy_dotnet = false }, -- Razor/Blazor, :Dotnet
   -- },
 
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.
