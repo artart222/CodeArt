@@ -141,6 +141,9 @@ M.config = {
       -- easy-dotnet.nvim: :Dotnet for solutions, projects, NuGet, tests,
       -- new items and secrets. Options go in config.easy_dotnet.
       easy_dotnet = false,
+      -- Apple silicon: install Samsung's arm64 build of netcoredbg (Mason's
+      -- package downloads the Intel one, which cannot debug arm64 .NET).
+      netcoredbg_arm64 = true,
     },
     cpp = {
       -- cmake-tools.nvim in CMake projects: presets, build and launch

@@ -132,6 +132,7 @@ M.config = {
 | `csharp.razor` | `false` | Razor and Blazor (`.razor`, `.cshtml`) through roslyn.nvim (see [C# and .NET](#csharp)) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
+| `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 
 A misspelled option is reported after startup and in `:checkhealth codeart`, like any other setting.

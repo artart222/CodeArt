@@ -149,6 +149,7 @@ M.config = {
   --   auto_install = true,
   --   web = { chrome_url = "http://localhost:5173" }, -- page Chrome debugging opens
   --   csharp = { razor = false, easy_dotnet = false }, -- Razor/Blazor, :Dotnet
+  --   -- csharp.netcoredbg_arm64 = true: Samsung's arm64 netcoredbg on Apple silicon
   --   cpp = { cmake = true }, -- cmake-tools.nvim in CMake projects (<leader>m)
   --   r = { r_nvim = true }, -- R.nvim, the R console
   -- },
