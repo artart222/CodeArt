@@ -67,7 +67,7 @@ jobs:
         # extras tests (the next step removes this settings file again).
         run: |
           mkdir -p user
-          printf 'return { config = { extras = { editing = true, git = true, ai = true } } }\n' > user/settings.lua
+          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } } }\n' > user/settings.lua
           nvim --headless \
             -c "lua assert(vim.fn.has('nvim-0.12') == 1, 'Neovim 0.12+ required')" \
             -c "lua assert(vim.fn.resolve(vim.fn.stdpath('config')) == vim.fn.resolve(vim.env.CODEART_ROOT), 'XDG config is not this checkout')" \

@@ -143,7 +143,7 @@ jobs:
           # telescope-fzf-native builds with make, which Windows runners lack.
           fzf_off=false
           if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
-          printf 'return { config = { extras = { editing = true, git = true, ai = true } }, disable_plugins = { telescope_fzf_native = %s } }\n' \
+          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } }, disable_plugins = { telescope_fzf_native = %s } }\n' \
             "$fzf_off" > user/settings.lua
           nvim --headless -c "Lazy! restore" -c qa
           rm -rf user
