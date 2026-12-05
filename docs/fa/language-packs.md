@@ -143,7 +143,7 @@ M.config = {
 
 **`razor = true`: Razor و Blazor.** در این حالت [roslyn.nvim](https://github.com/seblyng/roslyn.nvim) به جای CodeArt سرور Roslyn را برای فایل‌های `.cs`، `.razor` و `.cshtml` اجرا می‌کند (روش «cohosting»: یک سرور برای C# و Razor). بخش‌های HTML فایل‌های Razor را به سرور html می‌فرستد (`html-lsp` از Mason که همراه بسته نصب می‌شود و npm لازم دارد)، پس markup هم تکمیل خودکار و hover دارد. امکانات دیگرش: `:Roslyn target` وقتی یک پوشه چند solution دارد یکی را انتخاب می‌کند، و فایل‌های source-generated هم باز می‌شوند. گزینه‌هایش در `config.roslyn` قرار می‌گیرند.
 
-Razor به سرور Roslyn نسخهٔ 5.12.0-1.26453.19 یا تازه‌تر نیاز دارد. اگر `roslyn-language-server` در Mason قدیمی‌تر است (`:Mason` نسخه را نشان می‌دهد) و فایل‌های Razor تکمیل خودکار ندارند، نسخهٔ فعلی را به شکل یک ابزار .NET نصب کنید؛ CodeArt از آن به جای نسخهٔ Mason استفاده می‌کند:
+Razor به سرور Roslyn نسخهٔ 5.12.0-1.26453.19 یا تازه‌تر نیاز دارد. اگر سروری که CodeArt اجرا می‌کند (`roslyn-language-server` از Mason؛ `:Mason` نسخه را نشان می‌دهد) قدیمی‌تر باشد، اولین فایل `.razor` یا `.cshtml` که در یک نشست باز می‌کنید یک خطای قرمز با همین توضیح و دستور زیر نشان می‌دهد (در هر نشست فقط یک بار و نه در شروع برنامه؛ فایل‌های C# تحت تأثیر نیستند). نسخهٔ فعلی را به شکل یک ابزار .NET نصب کنید؛ CodeArt از آن به جای نسخهٔ Mason استفاده می‌کند:
 
 ```sh
 dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json

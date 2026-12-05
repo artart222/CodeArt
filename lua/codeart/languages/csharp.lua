@@ -17,10 +17,7 @@ local easy_dotnet = util.option("csharp", "easy_dotnet") == true
 -- A roslyn-language-server installed with `dotnet tool install -g`: newer
 -- than Mason's, which Razor cohosting may need. nil when there is none.
 local function dotnet_tool()
-  local win = vim.fn.has("win32") == 1
-  local home = vim.env.DOTNET_CLI_HOME or vim.uv.os_homedir()
-  local path = vim.fs.joinpath(home, ".dotnet", "tools", "roslyn-language-server" .. (win and ".exe" or ""))
-  return vim.uv.fs_stat(path) and path or nil
+  return require("codeart.plugins.roslyn").dotnet_tool()
 end
 
 local lsp_config = {}
@@ -72,6 +69,10 @@ return {
       "seblyng/roslyn.nvim",
       enabled = razor,
       ft = { "cs", "razor" },
+      -- An error (once) when a Razor file opens and the server is too old.
+      init = function()
+        require("codeart.plugins.roslyn").setup()
+      end,
       opts = function()
         local user = require("codeart.settings").config.roslyn
         return vim.tbl_deep_extend("force", {}, type(user) == "table" and user or {})

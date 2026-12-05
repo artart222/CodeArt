@@ -145,7 +145,7 @@ M.config = {
 
 **`razor = true`: Razor and Blazor.** [roslyn.nvim](https://github.com/seblyng/roslyn.nvim) then starts Roslyn instead of CodeArt, for `.cs`, `.razor` and `.cshtml` files ("cohosting": one server for C# and Razor). It sends the HTML parts of Razor files to the html server (Mason's `html-lsp`, installed with the pack; it needs npm), so markup gets completion and hover too. Other things it adds: `:Roslyn target` picks the solution when a folder has several, and source-generated files open. Its options go in `config.roslyn`.
 
-Razor needs a Roslyn server from 5.12.0-1.26453.19 on. When Mason's `roslyn-language-server` is older (`:Mason` shows the version) and Razor files get no completion, install the current build as a .NET tool; CodeArt then uses it instead of Mason's:
+Razor needs a Roslyn server from 5.12.0-1.26453.19 on. When the server CodeArt starts is older (Mason's `roslyn-language-server`; `:Mason` shows the version), the first `.razor` or `.cshtml` file you open in a session shows a red error that says so and gives the command below (once per session, nothing at startup; C# files are not affected). Install the current build as a .NET tool; CodeArt then uses it instead of Mason's:
 
 ```sh
 dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json

@@ -2388,6 +2388,103 @@ test("csharp: razor hands Roslyn to roslyn.nvim; easy_dotnet keeps CodeArt's ser
   eq(r.issues, {}, "issues")
 end)
 
+-- A roslyn-language-server folder the way `dotnet tool install` leaves it:
+-- the launcher next to .store/<package>/<version>.
+local function fake_roslyn_tool(dir, version)
+  write(vim.fs.joinpath(dir, "roslyn-language-server"), "")
+  vim.fn.mkdir(vim.fs.joinpath(dir, ".store", "roslyn-language-server", version), "p")
+  return vim.fs.joinpath(dir, "roslyn-language-server")
+end
+
+test(
+  "csharp: the Roslyn server's version is read from its .NET tool folder and compared with Razor's minimum",
+  function()
+    local roslyn = require("codeart.plugins.roslyn")
+    local box = new_box()
+    local function outdated(version)
+      local launcher = fake_roslyn_tool(vim.fs.joinpath(box.dir, "tool-" .. version), version)
+      local old, found = roslyn.outdated(launcher)
+      eq(found, version, "version read for " .. version)
+      return old
+    end
+    eq(roslyn.min_version, "5.12.0-1.26453.19", "minimum")
+    eq(outdated("5.12.0-1.26426.8"), true, "Mason's current package is too old")
+    eq(outdated("5.12.0-1.9.1"), true, "numbers are compared as numbers, not text")
+    eq(outdated("5.11.0-1.99999.1"), true, "older minor version")
+    eq(outdated("5.12.0-1.26453.19"), false, "the minimum itself")
+    eq(outdated("5.12.0-1.26500.2"), false, "newer build")
+    eq(outdated("5.13.0"), false, "release")
+    -- Unknown: no .store folder, no file. Never a false alarm.
+    local bare = vim.fs.joinpath(box.dir, "bare", "roslyn-language-server")
+    write(bare, "")
+    eq({ roslyn.outdated(bare) }, { false }, "no .store folder")
+    eq({ roslyn.outdated(vim.fs.joinpath(box.dir, "nowhere")) }, { false }, "no server")
+    -- Mason's layout: bin/<launcher> is a link into packages/<package>/.store/...
+    local pkg = vim.fs.joinpath(box.dir, "mason", "packages", "roslyn-language-server")
+    local bin = vim.fs.joinpath(pkg, ".store", "roslyn-language-server", "5.12.0-1.26426.8", "tools")
+    write(vim.fs.joinpath(bin, "roslyn-language-server"), "")
+    vim.fn.mkdir(vim.fs.joinpath(box.dir, "mason", "bin"), "p")
+    local link = vim.fs.joinpath(box.dir, "mason", "bin", "roslyn-language-server")
+    if uv.fs_symlink(vim.fs.joinpath(bin, "roslyn-language-server"), link) then
+      local old, version = roslyn.outdated(link)
+      eq({ old, version }, { true, "5.12.0-1.26426.8" }, "Mason's linked launcher")
+    end
+  end
+)
+
+local RAZOR_PROBE = [[
+local roslyn_spec
+for _, spec in ipairs(require("codeart.languages").plugin_specs(true)) do
+  if spec[1]:match("[^/]+$") == "roslyn.nvim" then roslyn_spec = spec end
+end
+-- lazy.nvim runs `init` of enabled plugins only.
+R.has_init = roslyn_spec ~= nil and roslyn_spec.enabled ~= false and type(roslyn_spec.init) == "function"
+if R.has_init then roslyn_spec.init() end
+for _, f in ipairs(%s) do
+  vim.cmd.edit(vim.fn.fnameescape(f))
+  vim.wait(100)
+end
+]]
+
+test("csharp: an error, once, when a Razor file opens and the Roslyn server is too old for Razor", function()
+  local function run(version, razor)
+    local box = new_box()
+    write(
+      box.user_file,
+      string.format(
+        'return { languages = { "csharp" }, config = { language_packs = { csharp = { razor = %s } } } }\n',
+        tostring(razor)
+      )
+    )
+    local home = vim.fs.joinpath(box.dir, "dotnet-home")
+    fake_roslyn_tool(vim.fs.joinpath(home, ".dotnet", "tools"), version)
+    box.env = { DOTNET_CLI_HOME = home, MASON = vim.fs.joinpath(box.dir, "no-mason") }
+    local files = {}
+    for _, name in ipairs({ "Index.razor", "Page.cshtml", "Other.razor", "Program.cs" }) do
+      files[#files + 1] = vim.fs.joinpath(box.dir, "app", name)
+      write(files[#files], "")
+    end
+    return boot(box, string.format(RAZOR_PROBE, vim.inspect(files)))
+  end
+
+  local r = run("5.12.0-1.26426.8", true)
+  eq(r.has_init, true, "roslyn.nvim registers the check")
+  eq(count_notes(r, "Razor and Blazor need roslyn%-language%-server"), 1, "shown once for three Razor buffers")
+  check(
+    has_note(r, "dotnet tool update %-g roslyn%-language%-server", vim.log.levels.ERROR),
+    "an error with the fix: " .. vim.inspect(r.notes)
+  )
+  check(has_note(r, "5%.12%.0%-1%.26453%.19"), "names the minimum version")
+  check(has_note(r, "5%.12%.0%-1%.26426%.8"), "names the installed version")
+
+  r = run("5.12.0-1.26453.19", true)
+  eq(count_notes(r, "Razor and Blazor need"), 0, "no error when the server is new enough")
+
+  r = run("5.12.0-1.26426.8", false)
+  eq(r.has_init, false, "no check without csharp.razor")
+  eq(count_notes(r, "Razor and Blazor need"), 0, "no error without csharp.razor")
+end)
+
 test("csharp: a wrong type or a typo in config.language_packs.csharp is reported", function()
   local box = new_box()
   write(box.user_file, "return { config = { language_packs = { csharp = { razr = true } } } }\n")
