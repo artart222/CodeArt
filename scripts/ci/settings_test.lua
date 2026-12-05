@@ -3506,7 +3506,7 @@ end)
 
 test("extras: flash keeps f, t and / even after it loads", function()
   if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "flash.nvim")) then
-    error("SKIP flash.nvim is not installed (sync once with config.extras.editing = true)")
+    error("SKIP flash.nvim is not installed (sync once with config.extras.editing = true)", 0)
   end
   local box = new_box()
   write(box.user_file, "return { config = { extras = { editing = true } } }\n")
