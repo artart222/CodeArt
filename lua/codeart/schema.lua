@@ -88,6 +88,7 @@ M.config = {
   inlay_hints = "own",
   code_lens = "own",
   language_packs = "own",
+  debug = "own",
 }
 
 -- Old names that lua/codeart/compat.lua still reads (with its own one-time

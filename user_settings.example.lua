@@ -218,6 +218,16 @@ M.config = {
   --   enabled = true,
   -- },
 
+  -- Debugging (docs/debugging.md): .vscode/launch.json from the working
+  -- directory or above the file, only the file's configurations on <F5>,
+  -- breakpoints saved per file, and the DAP UI opening with a session.
+  -- debug = {
+  --   launch_json = true,
+  --   filter_launch_json = true,
+  --   persistent_breakpoints = true,
+  --   auto_open_ui = true,
+  -- },
+
   -- Sessions (resession.nvim). With enabled = true the open files, windows
   -- and tabs are saved per working directory when you quit; load them with
   -- :CodeArtSession load or <leader>sl (never on their own).

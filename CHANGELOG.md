@@ -5,6 +5,18 @@
 ### Added
 
 - **An `r` pack**: the R languageserver (completion, hover, lintr diagnostics, styler formatting), [air](https://github.com/posit-dev/air) in projects with an `air.toml`, the tree-sitter `r` and `rnoweb` parsers, and [R.nvim](https://github.com/R-nvim/R.nvim) for the R console (send lines, selections, chunks and files to R, the object browser, help, R Markdown rendering). `Rscript`, `rmarkdown::render()`, `R CMD INSTALL`, `R CMD build` and testthat tasks in `<leader>R`. Without R nothing starts and `:checkhealth codeart` says what to install. `languages = { "r" }`; see [R](docs/language-packs.md#r).
+- **`.vscode/launch.json` like VS Code**: it is found in the working directory or the nearest folder above the file (with `${workspaceFolder}` set to that folder), VS Code debugger types run on CodeArt's adapters (`lldb`, `cppdbg` and `cppvsdbg` on codelldb, `debugpy`, `go`, `PowerShell`, `lua-local`, `rdbg`, `msedge`, `dotnet`), and `<F5>` offers only the configurations for the file's language. See [launch.json](docs/debugging.md#launch-json).
+- **Persistent breakpoints**: breakpoints (with conditions and log messages) are saved per file and come back when you open it again; their lines follow your edits. `<leader>dbx` forgets them all.
+- `config.debug` options: `launch_json`, `filter_launch_json`, `persistent_breakpoints` and `auto_open_ui` (all `true`).
+
+### Changed
+
+- **The DAP UI opens when a debug session starts** (`config.debug.auto_open_ui = false` for the old behavior) and stays open after the program ends. Its side panel gives the variables more room, the console comes before the REPL at the bottom, and the line where the program stopped is highlighted (`DapStoppedLine`). nvim-dap-ui stays (nvim-dap-view was considered) so `config.dapui` and the debug keys keep working.
+
+### Fixed
+
+- Programs that a debug adapter starts in a terminal (codelldb by default, debugpy or js-debug with `"console": "integratedTerminal"`) no longer fail to start with "requires unmodified buffer" when toggleterm.nvim is on, and their output shows in the DAP UI's console again.
+- Rejected breakpoints show CodeArt's sign instead of nvim-dap's `R` (the sign was defined under a wrong name).
 
 ## [2.10.0] - 2026-12-05
 

@@ -33,42 +33,27 @@ local dapui_config = {
     current_frame = "",
     expanded = "",
   },
+  -- Variables get most of the side panel; the program's output (console)
+  -- and the REPL share the bottom. Since 2.11 the UI opens on its own when a
+  -- session starts (config.debug.auto_open_ui).
   layouts = {
     {
       elements = {
-        {
-          id = "scopes",
-          size = 0.25,
-        },
-        {
-          id = "breakpoints",
-          size = 0.25,
-        },
-        {
-          id = "stacks",
-          size = 0.25,
-        },
-        {
-          id = "watches",
-          size = 0.25,
-        },
+        { id = "scopes", size = 0.45 },
+        { id = "watches", size = 0.2 },
+        { id = "stacks", size = 0.2 },
+        { id = "breakpoints", size = 0.15 },
       },
       position = "left",
-      size = 40,
+      size = 45,
     },
     {
       elements = {
-        {
-          id = "repl",
-          size = 0.5,
-        },
-        {
-          id = "console",
-          size = 0.5,
-        },
+        { id = "console", size = 0.55 },
+        { id = "repl", size = 0.45 },
       },
       position = "bottom",
-      size = 10,
+      size = 12,
     },
   },
   mappings = {

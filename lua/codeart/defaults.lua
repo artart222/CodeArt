@@ -243,6 +243,24 @@ M.config = {
     python = "",
   },
 
+  -- Debugging (nvim-dap, docs/debugging.md):
+  --   launch_json            read .vscode/launch.json from the working
+  --                          directory or the nearest folder above the file,
+  --                          with VS Code debugger types (lldb, cppdbg,
+  --                          debugpy, go, ...) mapped to CodeArt's adapters.
+  --                          false: nvim-dap's own reader (working directory).
+  --   filter_launch_json     only offer the launch.json configurations for
+  --                          the file's language (all when none match).
+  --   persistent_breakpoints breakpoints are saved per file and come back
+  --                          when you open it again; <leader>dbx forgets all.
+  --   auto_open_ui           open the DAP UI when a session starts.
+  debug = {
+    launch_json = true,
+    filter_launch_json = true,
+    persistent_breakpoints = true,
+    auto_open_ui = true,
+  },
+
   -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the
   -- <leader>R keys. Merged into require("overseer").setup().
   -- overseer = {},
