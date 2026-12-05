@@ -155,6 +155,12 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 
 CodeArt keeps its own language server (easy-dotnet's Roslyn is off, so diagnostics are not reported twice) and its neotest adapter (`<leader>T`); easy-dotnet's test runner is on `:Dotnet testrunner`. Its options go in `config.easy_dotnet`; to let easy-dotnet run Roslyn instead, set `config.easy_dotnet = { lsp = { enabled = true } }` and turn CodeArt's off with `vim.lsp.enable("roslyn_ls", false)` in `config.lsp` (without `razor`).
 
+### Java {#java}
+
+**Lombok:** Mason's jdtls package comes with `lombok.jar`, and CodeArt starts jdtls with it as a `-javaagent`, so `@Getter`, `@Builder`, `@Data` and the rest are understood: no false "method undefined" errors, and completion knows the generated methods. Your project still needs Lombok as a dependency (`provided` in Maven, `compileOnly` and `annotationProcessor` in Gradle). Extra JVM options for jdtls go in `$JDTLS_JVM_ARGS`, as with nvim-lspconfig.
+
+jdtls needs Java 25 or newer to run (your projects can target older Java versions).
+
 ### Rust and rustaceanvim
 
 Since 2.7 the `rust` pack uses rustaceanvim, which starts rust-analyzer itself, so neither CodeArt nor mason-lspconfig do. rust-analyzer options move from `config.lsp` to `config.rustaceanvim`:

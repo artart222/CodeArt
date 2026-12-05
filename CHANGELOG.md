@@ -8,6 +8,7 @@
 - **Razor and Blazor** in the `csharp` pack (`config.language_packs.csharp.razor = true`): [roslyn.nvim](https://github.com/seblyng/roslyn.nvim) runs Roslyn for `.cs`, `.razor` and `.cshtml` files (cohosting), with the html server for the markup. `.razor` and `.cshtml` files get the treesitter `razor` parser either way, and a newer `roslyn-language-server` installed as a .NET tool is used instead of Mason's. See [C# and .NET](docs/language-packs.md#csharp).
 - **easy-dotnet.nvim** as an opt-in in the `csharp` pack (`config.language_packs.csharp.easy_dotnet = true`): `:Dotnet` runs, watches, tests and debugs projects with a launch profile picker, manages NuGet packages, creates items from templates and edits user secrets. CodeArt's language server, debugger and neotest adapter stay in charge; its options go in `config.easy_dotnet`.
 - **`dotnet watch`** run template next to a `.csproj`, and a [.NET debugging](docs/debugging.md#net) guide (netcoredbg, `launch.json`, ASP.NET and Blazor).
+- **Lombok** in the `java` pack: jdtls starts with Mason's `lombok.jar` as a `-javaagent`, so Lombok annotations no longer show false errors. See [Java](docs/language-packs.md#java).
 - **Pack options** under `config.language_packs.<pack>`, checked for typos and wrong types like every other setting.
 
 ## [2.9.1] - 2026-12-03

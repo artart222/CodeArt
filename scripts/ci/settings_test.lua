@@ -2403,6 +2403,43 @@ test("csharp: a wrong type or a typo in config.language_packs.csharp is reported
   )
 end)
 
+test("java: jdtls runs Lombok as a javaagent when Mason's jdtls has lombok.jar", function()
+  local install = require("codeart.languages.install")
+  local orig_path, orig_start = install.package_path, vim.lsp.rpc.start
+  local root = vim.fs.joinpath(TMP, "mason-jdtls")
+  write(vim.fs.joinpath(root, "lombok.jar"), "")
+  local cmds = {}
+  local ok, err = pcall(function()
+    install.package_path = function(name)
+      return name == "jdtls" and root or nil
+    end
+    vim.lsp.rpc.start = function(cmd)
+      cmds[#cmds + 1] = cmd
+      return {}
+    end
+    package.loaded["codeart.languages.java"] = nil
+    local cfg = require("codeart.languages.java").lsp_config.jdtls
+    check(type(cfg.cmd) == "function", "cmd is a function")
+    cfg.cmd({}, { root_dir = "/x/proj" })
+    check(
+      vim.tbl_contains(cmds[1], "--jvm-arg=-javaagent:" .. vim.fs.joinpath(root, "lombok.jar")),
+      vim.inspect(cmds[1])
+    )
+    eq(cmds[1][1], "jdtls", "program")
+    check(cmds[1][3]:find("jdtls/workspace/proj$"), "a workspace per project: " .. tostring(cmds[1][3]))
+    os.remove(vim.fs.joinpath(root, "lombok.jar"))
+    cfg.cmd({}, {})
+    for _, a in ipairs(cmds[2]) do
+      check(not a:find("javaagent", 1, true), "javaagent without lombok.jar: " .. vim.inspect(cmds[2]))
+    end
+  end)
+  install.package_path, vim.lsp.rpc.start = orig_path, orig_start
+  package.loaded["codeart.languages.java"] = nil
+  if not ok then
+    error(err, 0)
+  end
+end)
+
 -- A fake LSP client for the inlay hint / code lens attach code.
 local HINTS_PROBE = [[
 local hints = require("codeart.plugins.lsp.hints")

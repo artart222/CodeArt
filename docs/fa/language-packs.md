@@ -153,6 +153,12 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 
 CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخلی easy-dotnet خاموش است تا خطاها دو بار گزارش نشوند) و adapter نئوتست خودش را هم (`<leader>T`)؛ اجراکنندهٔ تست easy-dotnet با `:Dotnet testrunner` باز می‌شود. گزینه‌هایش در `config.easy_dotnet` قرار می‌گیرند. اگر می‌خواهید easy-dotnet خودش Roslyn را اجرا کند، `config.easy_dotnet = { lsp = { enabled = true } }` را بگذارید و سرور CodeArt را با `vim.lsp.enable("roslyn_ls", false)` در `config.lsp` خاموش کنید (بدون `razor`).
 
+### Java {#java}
+
+**Lombok:** بستهٔ jdtls در Mason فایل `lombok.jar` را همراه دارد و CodeArt سرور jdtls را با آن به شکل `-javaagent` اجرا می‌کند؛ پس `@Getter`، `@Builder`، `@Data` و بقیه شناخته می‌شوند: خطای اشتباه «method undefined» نمی‌بینید و تکمیل خودکار متدهای تولیدشده را می‌شناسد. پروژهٔ شما همچنان باید Lombok را به‌عنوان وابستگی داشته باشد (`provided` در Maven، `compileOnly` و `annotationProcessor` در Gradle). گزینه‌های JVM اضافه برای jdtls در `$JDTLS_JVM_ARGS` قرار می‌گیرند، مثل nvim-lspconfig.
+
+jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواهد (پروژه‌هایتان می‌توانند نسخه‌های قدیمی‌تر Java را هدف بگیرند).
+
 ## تنظیمات شما اولویت دارند
 
 بسته‌ها یک لایهٔ پایه‌اند و هر چه خودتان تنظیم کنید روی آن‌ها اعمال می‌شود:

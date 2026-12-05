@@ -1,6 +1,7 @@
 -- Java: jdtls (Eclipse JDT language server) with the java-debug plugin for
 -- debugging. Formatting comes from jdtls. The current jdtls release needs
--- Java 25+ (older ones ran on 21) and Python for its launcher.
+-- Java 25+ (older ones ran on 21) and Python for its launcher. Lombok runs
+-- as a javaagent when Mason's jdtls package has lombok.jar.
 
 local function debug_bundles()
   local root = require("codeart.languages.install").package_path("java-debug-adapter")
@@ -8,6 +9,35 @@ local function debug_bundles()
     return {}
   end
   return vim.fn.glob(vim.fs.joinpath(root, "extension", "server", "com.microsoft.java.debug.plugin-*.jar"), true, true)
+end
+
+-- Mason's jdtls package ships lombok.jar next to the launcher.
+local function lombok_jar()
+  local root = require("codeart.languages.install").package_path("jdtls")
+  local jar = root and vim.fs.joinpath(root, "lombok.jar")
+  return jar and vim.uv.fs_stat(jar) and jar or nil
+end
+
+-- The jdtls command line (as nvim-lspconfig's: a workspace folder per
+-- project, $JDTLS_JVM_ARGS), with Lombok as a javaagent when there is one.
+local function jdtls_cmd(dispatchers, config)
+  local data = vim.fs.joinpath(vim.fn.stdpath("cache"), "jdtls", "workspace")
+  if config.root_dir then
+    data = vim.fs.joinpath(data, vim.fs.basename(vim.fs.normalize(config.root_dir)))
+  end
+  local cmd = { "jdtls", "-data", data }
+  local lombok = lombok_jar()
+  if lombok then
+    cmd[#cmd + 1] = "--jvm-arg=-javaagent:" .. lombok
+  end
+  for arg in (vim.env.JDTLS_JVM_ARGS or ""):gmatch("%S+") do
+    cmd[#cmd + 1] = "--jvm-arg=" .. arg
+  end
+  return vim.lsp.rpc.start(cmd, dispatchers, {
+    cwd = config.cmd_cwd,
+    env = config.cmd_env,
+    detached = config.detached,
+  })
 end
 
 local function jdtls_client()
@@ -63,7 +93,10 @@ return {
   filetypes = { "java" },
   lsp = { "jdtls" },
   lsp_config = {
-    jdtls = { init_options = { bundles = debug_bundles() } },
+    jdtls = {
+      cmd = jdtls_cmd,
+      init_options = { bundles = debug_bundles() },
+    },
   },
   formatters_by_ft = {}, -- jdtls formats
   linters_by_ft = {},
