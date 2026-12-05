@@ -2391,9 +2391,12 @@ end)
 -- A roslyn-language-server folder the way `dotnet tool install` leaves it:
 -- the launcher next to .store/<package>/<version>.
 local function fake_roslyn_tool(dir, version)
-  write(vim.fs.joinpath(dir, "roslyn-language-server"), "")
+  -- `dotnet tool install -g` writes roslyn-language-server.exe on Windows;
+  -- codeart.plugins.roslyn.dotnet_tool() looks for that name.
+  local name = "roslyn-language-server" .. (vim.fn.has("win32") == 1 and ".exe" or "")
+  write(vim.fs.joinpath(dir, name), "")
   vim.fn.mkdir(vim.fs.joinpath(dir, ".store", "roslyn-language-server", version), "p")
-  return vim.fs.joinpath(dir, "roslyn-language-server")
+  return vim.fs.joinpath(dir, name)
 end
 
 test(
