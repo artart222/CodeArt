@@ -31,6 +31,7 @@
 
 - The settings tests cover the Razor version check (reading a server's version, the comparison with the minimum, once per session) and use `error("SKIP...", 0)` in the flash.nvim test, so its skip is no longer counted as a failure.
 - The settings tests cover setting `DOTNET_ROOT` from `dotnet --list-sdks` when it is unset, and leaving a value the user already set alone.
+- The neotest fixture harness waits until the expected passed and failed counts arrive (or eight seconds with no further updates), instead of stopping at the first result once `running` is 0. That was why the csharp fixture sometimes reported only `Adds` as passed and missed `FailsOnPurpose`.
 - The settings tests cover the notebooks extra: it loads when on, adds nothing when off, and `:checkhealth` runs. The tests that need pynvim, jupytext and a Jupyter kernel (a real kernel run, the `.ipynb` round trip) skip when they are not installed.
 
 ## [2.9.1] - 2026-12-03
