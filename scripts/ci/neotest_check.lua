@@ -161,22 +161,45 @@ vim.schedule(function()
     -- first call, nothing runs. Run again if no result appears.
     local last_run = elapsed()
     local reruns = 0
+    local want_total = want_passed + want_failed
+    -- How long counts have been unchanged, used to give up when a result
+    -- is missing rather than wait the full timeout.
+    local last_seen, last_change = nil, elapsed()
     while elapsed() < timeout do
       nio.sleep(500)
       counts = neotest.state.status_counts(adapter, { buffer = bufnr })
-      if
-        counts
-        and counts.running == 0
-        and counts.passed + counts.failed + counts.skipped == 0
-        and elapsed() - last_run >= 5000
-      then
+      local running = counts and counts.running or 0
+      local done = counts and (counts.passed + counts.failed + counts.skipped) or 0
+      local seen = string.format(
+        "%d %d %d %d",
+        running,
+        counts and counts.passed or 0,
+        counts and counts.failed or 0,
+        counts and counts.skipped or 0
+      )
+      if seen ~= last_seen then
+        last_seen, last_change = seen, elapsed()
+      end
+      if running == 0 and done == 0 and elapsed() - last_run >= 5000 then
         last_run = elapsed()
         reruns = reruns + 1
         nio.run(function()
           neotest.run.run(path)
         end)
       end
-      if counts and counts.running == 0 and (counts.passed + counts.failed + counts.skipped) > 0 then
+      -- neotest-vstest (and others that set spec.stream) reports each test
+      -- as it finishes. After the first result, status_counts can show
+      -- running == 0 while later results are still in flight: the first
+      -- test is no longer running, and the next one may not be marked
+      -- running yet. Stopping at "any result and nothing running" is what
+      -- made the csharp fixture flake as "passed 1, failed 0" when Adds
+      -- had finished and FailsOnPurpose had not been counted yet. Wait
+      -- until the expected totals arrive.
+      if running == 0 and done >= want_total then
+        break
+      end
+      -- If the tree only ever had one test, more results will not come.
+      if running == 0 and done > 0 and done < want_total and elapsed() - last_change >= 8000 then
         break
       end
     end
