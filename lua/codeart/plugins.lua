@@ -615,6 +615,46 @@ local plugins = {
     enabled = require("codeart.extras").enabled("codecompanion"),
   },
 
+  -- Notebooks extra (config.extras.notebooks, off by default). The keys are
+  -- <leader>j... (lua/codeart/notebooks.lua).
+  {
+    "GCBallesteros/jupytext.nvim",
+    -- Reading a notebook needs the plugin's BufReadCmd, so it loads on it.
+    event = "BufReadCmd *.ipynb",
+    config = function()
+      require("codeart.plugins.jupytext")
+    end,
+    enabled = require("codeart.extras").enabled("jupytext"),
+  },
+  {
+    "benlubas/molten-nvim",
+    -- A remote plugin: :UpdateRemotePlugins registers it (it needs pynvim;
+    -- the notebooks keys register it later when pynvim was not there yet).
+    build = ":UpdateRemotePlugins",
+    keys = require("codeart.extras").notebooks_keys(),
+    init = function()
+      require("codeart.notebooks").apply_python()
+      require("codeart.notebooks").apply_molten_options()
+    end,
+    config = function()
+      require("codeart.plugins.molten")
+    end,
+    enabled = require("codeart.extras").enabled("molten"),
+  },
+  {
+    "quarto-dev/quarto-nvim",
+    dependencies = { "jmbuhr/otter.nvim", "nvim-treesitter/nvim-treesitter" },
+    ft = "quarto",
+    cmd = require("codeart.extras").quarto_cmds,
+    init = function()
+      require("codeart.notebooks").setup_markdown()
+    end,
+    config = function()
+      require("codeart.plugins.quarto")
+    end,
+    enabled = require("codeart.extras").enabled("quarto"),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",

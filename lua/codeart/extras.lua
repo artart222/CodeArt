@@ -5,6 +5,9 @@
 --   editing: flash.nvim (s / S), nvim-treesitter-textobjects, grug-far.nvim
 --   git:     diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
 --   ai:      codecompanion.nvim (<leader>aa chat, <leader>ai inline edit)
+--   notebooks: jupytext.nvim (.ipynb as text), molten-nvim (run cells in a
+--            Jupyter kernel), quarto-nvim + otter.nvim (LSP in code cells);
+--            keys under <leader>j (lua/codeart/notebooks.lua)
 --
 -- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
 -- nothing to startup until it is used.
@@ -16,8 +19,9 @@ M.groups = {
   editing = { "flash", "treesitter_textobjects", "grug_far" },
   git = { "diffview" },
   ai = { "codecompanion" },
+  notebooks = { "jupytext", "molten", "quarto" },
 }
-M.order = { "editing", "git", "ai" }
+M.order = { "editing", "git", "ai", "notebooks" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
@@ -26,6 +30,9 @@ M.plugin_names = {
   grug_far = "grug-far.nvim",
   diffview = "diffview-plus.nvim",
   codecompanion = "codecompanion.nvim",
+  jupytext = "jupytext.nvim",
+  molten = "molten-nvim",
+  quarto = "quarto-nvim", -- brings otter.nvim
 }
 
 local function settings()
@@ -181,6 +188,43 @@ function M.ai_adapter()
   end
   return type(adapter) == "string" and adapter or nil
 end
+
+-- Notebooks extra (see lua/codeart/notebooks.lua for the keys and the cells).
+function M.notebooks_keys()
+  return require("codeart.notebooks").keys()
+end
+
+M.molten_cmds = {
+  "MoltenInit",
+  "MoltenInfo",
+  "MoltenEvaluateLine",
+  "MoltenEvaluateVisual",
+  "MoltenEvaluateOperator",
+  "MoltenReevaluateCell",
+  "MoltenShowOutput",
+  "MoltenHideOutput",
+  "MoltenEnterOutput",
+  "MoltenInterrupt",
+  "MoltenRestart",
+  "MoltenDelete",
+  "MoltenDeinit",
+  "MoltenNext",
+  "MoltenPrev",
+}
+
+M.quarto_cmds = {
+  "QuartoPreview",
+  "QuartoPreviewNoWatch",
+  "QuartoClosePreview",
+  "QuartoActivate",
+  "QuartoSend",
+  "QuartoSendAbove",
+  "QuartoSendBelow",
+  "QuartoSendAll",
+  "QuartoSendLine",
+  "QuartoSendRange",
+  "QuartoHelp",
+}
 
 ---Merge config.<key> (a table) over `opts`.
 function M.opts(key, opts)
