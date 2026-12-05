@@ -179,13 +179,13 @@ M.config = {
 
 **`razor = true`: Razor and Blazor.** [roslyn.nvim](https://github.com/seblyng/roslyn.nvim) then starts Roslyn instead of CodeArt, for `.cs`, `.razor` and `.cshtml` files ("cohosting": one server for C# and Razor). It sends the HTML parts of Razor files to the html server (Mason's `html-lsp`, installed with the pack; it needs npm), so markup gets completion and hover too. Other things it adds: `:Roslyn target` picks the solution when a folder has several, and source-generated files open. Its options go in `config.roslyn`.
 
-Razor needs a Roslyn server from 5.12.0-1.26453.19 on. When the server CodeArt starts is older (Mason's `roslyn-language-server`; `:Mason` shows the version), the first `.razor` or `.cshtml` file you open in a session shows a red error that says so and gives the command below (once per session, nothing at startup; C# files are not affected). Install the current build as a .NET tool; CodeArt then uses it instead of Mason's:
+Razor needs a Roslyn server from 5.12.0-1.26453.19 on. When the server CodeArt starts is older (Mason's `roslyn-language-server`; `:Mason` shows the version), the first `.razor` or `.cshtml` file you open in a session shows a red error that says so and gives the fix (once per session, nothing at startup; C# files are not affected). Run **`:CodeArtRazorSetup`**: it installs the current build as a .NET tool in the background (or updates it, when it is installed already), shows its progress and the result, and checks the new version against the minimum. CodeArt then uses that server instead of Mason's; restart Neovim to start it. The command is there when `csharp.razor` is on and needs the .NET SDK (`dotnet`). It runs:
 
 ```sh
 dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json
 ```
 
-(`dotnet tool update -g ...` with the same arguments updates it.) C# files work with Mason's server either way.
+(`dotnet tool update -g ...` with the same arguments updates it; run it yourself if you prefer.) C# files work with Mason's server either way.
 
 **`easy_dotnet = true`: [easy-dotnet.nvim](https://github.com/GustavEikaas/easy-dotnet.nvim).** Adds `:Dotnet` for the things an IDE's solution explorer does: `:Dotnet run`, `watch`, `build`, `test` and `debug` with a project and launch profile picker, `:Dotnet add package` (NuGet search), `:Dotnet outdated`, `:Dotnet new` (projects and files from templates), `:Dotnet secrets`, solution and project references, and `.csproj` package completion. It needs its server, a .NET tool: `dotnet tool install -g EasyDotnet` (easy-dotnet installs it itself the first time it loads, if it is missing). It loads only when `dotnet` is on PATH. When `DOTNET_ROOT` is unset, CodeArt sets it from `dotnet --list-sdks` so easy-dotnet's server can find the SDK behind a mise or asdf shim (otherwise the server reports that no .NET SDK was found).
 

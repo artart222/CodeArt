@@ -456,3 +456,4 @@ These keys are CodeArt's own:
 | `:CodeArtSession [load\|save\|pick\|delete]` | Sessions for the current folder (default: load). Only when `config.sessions.enabled` is `true` |
 | `:CodeArtRun [last\|pick\|build\|list\|quickfix\|stop]` | Run a project task (default: rerun the last one, or pick one). See [Running and building](running.md) |
 | `:CodeArtBuild` | Run the project's build task |
+| `:CodeArtRazorSetup` | Install or update roslyn-language-server as a .NET tool for Razor and Blazor, in the background, and check its version. Only with `language_packs.csharp.razor = true`. See [C# and .NET](language-packs.md#csharp) |

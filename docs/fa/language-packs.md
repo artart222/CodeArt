@@ -177,13 +177,13 @@ M.config = {
 
 **`razor = true`: Razor و Blazor.** در این حالت [roslyn.nvim](https://github.com/seblyng/roslyn.nvim) به جای CodeArt سرور Roslyn را برای فایل‌های `.cs`، `.razor` و `.cshtml` اجرا می‌کند (روش «cohosting»: یک سرور برای C# و Razor). بخش‌های HTML فایل‌های Razor را به سرور html می‌فرستد (`html-lsp` از Mason که همراه بسته نصب می‌شود و npm لازم دارد)، پس markup هم تکمیل خودکار و hover دارد. امکانات دیگرش: `:Roslyn target` وقتی یک پوشه چند solution دارد یکی را انتخاب می‌کند، و فایل‌های source-generated هم باز می‌شوند. گزینه‌هایش در `config.roslyn` قرار می‌گیرند.
 
-Razor به سرور Roslyn نسخهٔ 5.12.0-1.26453.19 یا تازه‌تر نیاز دارد. اگر سروری که CodeArt اجرا می‌کند (`roslyn-language-server` از Mason؛ `:Mason` نسخه را نشان می‌دهد) قدیمی‌تر باشد، اولین فایل `.razor` یا `.cshtml` که در یک نشست باز می‌کنید یک خطای قرمز با همین توضیح و دستور زیر نشان می‌دهد (در هر نشست فقط یک بار و نه در شروع برنامه؛ فایل‌های C# تحت تأثیر نیستند). نسخهٔ فعلی را به شکل یک ابزار .NET نصب کنید؛ CodeArt از آن به جای نسخهٔ Mason استفاده می‌کند:
+Razor به سرور Roslyn نسخهٔ 5.12.0-1.26453.19 یا تازه‌تر نیاز دارد. اگر سروری که CodeArt اجرا می‌کند (`roslyn-language-server` از Mason؛ `:Mason` نسخه را نشان می‌دهد) قدیمی‌تر باشد، اولین فایل `.razor` یا `.cshtml` که در یک نشست باز می‌کنید یک خطای قرمز با همین را می‌گوید و راه‌حل را نشان می‌دهد (در هر نشست فقط یک بار و نه در شروع برنامه؛ فایل‌های C# تحت تأثیر نیستند). دستور **`:CodeArtRazorSetup`** را اجرا کنید: نسخهٔ فعلی را در پس‌زمینه به شکل یک ابزار .NET نصب می‌کند (یا اگر نصب است به‌روزش می‌کند)، پیشرفت و نتیجه را نشان می‌دهد و نسخهٔ تازه را با حداقل لازم مقایسه می‌کند. CodeArt از آن سرور به جای نسخهٔ Mason استفاده می‌کند؛ برای اجرایش Neovim را دوباره باز کنید. این دستور وقتی `csharp.razor` روشن است وجود دارد و .NET SDK (`dotnet`) لازم دارد. دستوری که اجرا می‌کند:
 
 ```sh
 dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json
 ```
 
-(با `dotnet tool update -g ...` و همین آرگومان‌ها به‌روز می‌شود.) فایل‌های C# با سرور Mason هم در هر حال کار می‌کنند.
+(با `dotnet tool update -g ...` و همین آرگومان‌ها به‌روز می‌شود؛ اگر ترجیح می‌دهید خودتان اجرایش کنید.) فایل‌های C# با سرور Mason هم در هر حال کار می‌کنند.
 
 **`easy_dotnet = true`: [easy-dotnet.nvim](https://github.com/GustavEikaas/easy-dotnet.nvim).** دستور `:Dotnet` را برای کارهای solution explorer یک IDE اضافه می‌کند: `:Dotnet run`، `watch`، `build`، `test` و `debug` با انتخاب پروژه و launch profile، `:Dotnet add package` (جستجو در NuGet)، `:Dotnet outdated`، `:Dotnet new` (پروژه و فایل از روی قالب)، `:Dotnet secrets`، ارجاع‌های solution و پروژه، و تکمیل خودکار پکیج‌ها در `.csproj`. به سرور خودش نیاز دارد که یک ابزار .NET است: `dotnet tool install -g EasyDotnet` (اگر نصب نباشد، easy-dotnet اولین بار که بارگذاری شود خودش آن را نصب می‌کند). فقط وقتی `dotnet` روی PATH باشد بارگذاری می‌شود. اگر `DOTNET_ROOT` تنظیم نشده باشد، CodeArt آن را از روی خروجی `dotnet --list-sdks` می‌گذارد تا سرور easy-dotnet بتواند SDK را پشت shimهایی مثل mise یا asdf پیدا کند (وگرنه سرور می‌گوید SDK پیدا نشد).
 
