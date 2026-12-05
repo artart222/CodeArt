@@ -1,7 +1,9 @@
 -- Java: jdtls (Eclipse JDT language server) with the java-debug plugin for
 -- debugging. Formatting comes from jdtls. The current jdtls release needs
--- Java 25+ (older ones ran on 21) and Python for its launcher. Lombok runs
--- as a javaagent when Mason's jdtls package has lombok.jar.
+-- Java 25+ (older ones ran on 21) and Python for its launcher.
+-- nvim-jdtls adds the client side of jdtls' code generation and refactors
+-- (<leader>lj in Java buffers, and the code actions), and Lombok runs as a
+-- javaagent when Mason's jdtls package has lombok.jar.
 
 local function debug_bundles()
   local root = require("codeart.languages.install").package_path("java-debug-adapter")
@@ -38,6 +40,73 @@ local function jdtls_cmd(dispatchers, config)
     env = config.cmd_env,
     detached = config.detached,
   })
+end
+
+-- Tell jdtls the client handles its code generation prompts and advanced
+-- refactors (nvim-jdtls registers the client commands they call).
+local function jdtls_before_init(params)
+  local ok, caps = pcall(require, "jdtls.capabilities")
+  if not ok then
+    return
+  end
+  pcall(require, "jdtls")
+  -- A copy: the capabilities may be shared with other servers.
+  params.capabilities = vim.deepcopy(params.capabilities or {})
+  params.initializationOptions = params.initializationOptions or {}
+  params.initializationOptions.extendedClientCapabilities = params.initializationOptions.extendedClientCapabilities
+    or vim.deepcopy(caps)
+  local kinds =
+    vim.tbl_get(params, "capabilities", "textDocument", "codeAction", "codeActionLiteralSupport", "codeActionKind")
+  if kinds and type(kinds.valueSet) == "table" then
+    for _, kind in ipairs({ "source.generate.toString", "source.generate.hashCodeEquals", "source.organizeImports" }) do
+      if not vim.tbl_contains(kinds.valueSet, kind) then
+        kinds.valueSet[#kinds.valueSet + 1] = kind
+      end
+    end
+  end
+end
+
+-- Java maps under <leader>lj in buffers jdtls attaches to.
+local function jdtls_keymaps(_, bufnr)
+  if vim.b[bufnr].codeart_java_maps then
+    return
+  end
+  vim.b[bufnr].codeart_java_maps = true
+  local function jdtls(fn, opts)
+    return function()
+      require("jdtls")[fn](opts)
+    end
+  end
+  local function visual(fn)
+    -- nvim-jdtls reads the selection from the '< and '> marks.
+    return "<Esc><Cmd>lua require('jdtls')." .. fn .. "({ visual = true })<CR>"
+  end
+  local function actions(kind)
+    return function()
+      vim.lsp.buf.code_action({ context = { only = { kind }, diagnostics = {} } })
+    end
+  end
+  local maps = {
+    { "n", "o", jdtls("organize_imports"), "Organize imports" },
+    { "n", "g", actions("source"), "Generate (getters, setters, constructors, toString, ...)" },
+    { "n", "r", actions("refactor"), "Refactor" },
+    { "n", "v", jdtls("extract_variable"), "Extract variable" },
+    { "x", "v", visual("extract_variable"), "Extract variable" },
+    { "n", "V", jdtls("extract_variable_all"), "Extract variable (all occurrences)" },
+    { "x", "V", visual("extract_variable_all"), "Extract variable (all occurrences)" },
+    { "n", "c", jdtls("extract_constant"), "Extract constant" },
+    { "x", "c", visual("extract_constant"), "Extract constant" },
+    { "n", "m", jdtls("extract_method"), "Extract method" },
+    { "x", "m", visual("extract_method"), "Extract method" },
+    { "n", "s", jdtls("super_implementation"), "Go to the super implementation" },
+  }
+  for _, m in ipairs(maps) do
+    vim.keymap.set(m[1], "<leader>lj" .. m[2], m[3], { buffer = bufnr, desc = m[4], silent = true })
+  end
+  local ok, wk = pcall(require, "which-key")
+  if ok and type(wk.add) == "function" then
+    wk.add({ { "<leader>lj", group = "Java", buffer = bufnr, mode = { "n", "x" } } })
+  end
 end
 
 local function jdtls_client()
@@ -96,8 +165,13 @@ return {
     jdtls = {
       cmd = jdtls_cmd,
       init_options = { bundles = debug_bundles() },
+      before_init = jdtls_before_init,
+      on_attach = jdtls_keymaps,
     },
   },
+  -- The client side of jdtls' code generation and refactors; loaded when
+  -- jdtls starts.
+  plugins = { { "mfussenegger/nvim-jdtls", lazy = true } },
   formatters_by_ft = {}, -- jdtls formats
   linters_by_ft = {},
   treesitter = { "java" },

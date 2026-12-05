@@ -175,6 +175,8 @@ The commit, branch and status maps open the picker; the hunk maps use [gitsigns]
 
 <!-- /keymaps:<leader>l -->
 
+In Java files, `<leader>lj` has jdtls' code generation and refactors (organize imports, generate getters, setters, constructors and `toString()`, extract variable, constant or method); see [Language packs](language-packs.md#java).
+
 `<leader>llD` opens [Trouble](https://github.com/folke/trouble.nvim), or the picker's diagnostics list if Trouble is disabled.
 
 Code action, hover, rename, line diagnostics and diagnostic jumps use Neovim's built-in functions (`vim.lsp.buf.*`, `vim.diagnostic.*`). Code actions show in the picker's menu with `config.picker = "snacks"` (see [Configuration](configuration.md#picker)).

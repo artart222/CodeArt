@@ -9,7 +9,7 @@
 | `<leader>b` | بافرها: بافر جدید، بستن، جابه‌جایی، بزرگ‌نمایی (`<leader>bm`) و حالت تمرکز (`<leader>bz`) |
 | `<leader>f` | جست‌وجو: فایل‌ها (`ff`)، پوشه‌ها (`fd`)، فایل‌های اخیر (`fo`)، جست‌وجوی متن (`fw`)، بافرها (`fb`)، راهنما (`fh`) و نشانه‌ها (`fB`) |
 | `<leader>g` | git: تاریخچه، شاخه‌ها، وضعیت، و کار با hunkها (gitsigns)؛ با extra گیت: diff کل مخزن (`gD`)، تاریخچهٔ فایل (`gH`) و بستن (`gX`) |
-| `<leader>l` | LSP: code action، مستندات، تغییر نام، diagnostics، رفتن به تعریف، روشن/خاموش کردن inlay hint (`lH`) و code lens (`lC`)، اجرای code lens (`lc`) و ... |
+| `<leader>l` | LSP: code action، مستندات، تغییر نام، diagnostics، رفتن به تعریف، روشن/خاموش کردن inlay hint (`lH`) و code lens (`lC`)، اجرای code lens (`lc`) و ... در فایل‌های Java، `<leader>lj` تولید کد و refactorهای jdtls را دارد ([بسته‌های زبان](language-packs.md#java)) |
 | `<leader>n` | درخت فایل (neo-tree) |
 | `<leader>t` | ترمینال (ToggleTerm) |
 | `<leader>d` | دیباگ (DAP) |
