@@ -2639,6 +2639,80 @@ R.dap_types = vim.tbl_map(function(c) return c.type end, fake.configurations.swi
   eq(r.issues, {}, "issues")
 end)
 
+test("cpp: neocmakelsp, the cmake parser, and cmake-tools.nvim only in CMake projects", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "cpp" } }\n')
+  -- A stand-in cmake on PATH: cmake-tools only loads when there is one.
+  local bin = vim.fs.joinpath(box.dir, "bin")
+  if vim.fn.has("win32") == 1 then
+    write(vim.fs.joinpath(bin, "cmake.cmd"), "@echo off\r\nexit /b 0\r\n")
+  else
+    write(vim.fs.joinpath(bin, "cmake"), "#!/bin/sh\nexit 0\n")
+    vim.uv.fs_chmod(vim.fs.joinpath(bin, "cmake"), 493)
+  end
+  local sep = vim.fn.has("win32") == 1 and ";" or ":"
+  box.env = { PATH = bin .. sep .. vim.env.PATH }
+  local proj = vim.fs.joinpath(box.dir, "proj")
+  write(
+    vim.fs.joinpath(proj, "CMakeLists.txt"),
+    "cmake_minimum_required(VERSION 3.20)\nproject(p C)\nadd_executable(p main.c)\n"
+  )
+  write(vim.fs.joinpath(proj, "main.c"), "int main(void) { return 0; }\n")
+  local plain = vim.fs.joinpath(box.dir, "plain")
+  write(vim.fs.joinpath(plain, "a.c"), "int main(void) { return 0; }\n")
+  local probe = string.format(
+    [[
+local pack = require("codeart.languages").get("cpp")
+R.lsp = pack.lsp
+R.treesitter = pack.treesitter
+R.mason = vim.tbl_map(function(m) return type(m) == "table" and m[1] or m end, pack.mason)
+local spec = require("lazy.core.config").spec.plugins["cmake-tools.nvim"]
+R.spec = spec ~= nil and spec.enabled ~= false
+vim.cmd.cd(%q)
+vim.cmd.edit("a.c")
+vim.wait(300)
+R.plain_loaded = package.loaded["cmake-tools"] ~= nil
+R.has_cmd = vim.fn.exists(":CMakeBuild") == 2
+vim.cmd.cd(%q)
+vim.cmd.edit("main.c")
+vim.wait(1000, function() return package.loaded["cmake-tools"] ~= nil end)
+R.loaded = package.loaded["cmake-tools"] ~= nil
+R.map = vim.fn.maparg("<leader>mb", "n")
+if R.loaded then
+  local const = require("cmake-tools.const")
+  R.executor = const.cmake_executor.name
+  R.runner = const.cmake_runner.name
+  R.dir = const.cmake_build_directory
+  R.dap = const.cmake_dap_configuration.type
+end
+]],
+    plain,
+    proj
+  )
+  local r = boot(box, probe)
+  eq(r.lsp, { "clangd", "neocmake" }, "servers")
+  check(vim.tbl_contains(r.treesitter, "cmake"), "cmake parser")
+  check(vim.tbl_contains(r.mason, "neocmakelsp"), "neocmakelsp from Mason")
+  eq(r.spec, true, "cmake-tools.nvim spec on")
+  eq(r.plain_loaded, false, "not loaded outside a CMake project")
+  eq(r.has_cmd, true, ":CMakeBuild loads it from anywhere")
+  eq(r.loaded, true, "loaded for a C file in a CMake project")
+  eq(r.map, "<Cmd>CMakeBuild<CR>", "<leader>mb")
+  eq(r.executor, "overseer", "builds run through overseer")
+  eq(r.runner, "terminal", "programs run in a terminal")
+  eq(r.dir, "build", "build/ like the cmake templates")
+  eq(r.dap, "codelldb", "debugs with codelldb")
+
+  write(
+    box.user_file,
+    'return { languages = { "cpp" }, config = { language_packs = { cpp = { cmake = false } }, cmake_tools = { cmake_build_directory = "x" } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.spec, false, "cpp.cmake = false turns cmake-tools.nvim off")
+  eq(r2.loaded, false, "not loaded")
+  eq(r2.issues, {}, "no settings issues")
+end)
+
 test("r: the R languageserver, air in air.toml projects, R.nvim for the console", function()
   local box = new_box()
   local probe = [[

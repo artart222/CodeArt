@@ -27,7 +27,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `web` | vtsls، html، cssls، jsonls، eslint | prettier ² | eslint (سرور) | js-debug (Node.js و Chrome) | Node.js / npm |
 | `go` | gopls | goimports و gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (با rustaceanvim ⁵) | rustfmt ³ | rust-analyzer | codelldb | cargo (rustup) |
-| `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
+| `cpp` | clangd، neocmakelsp | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
 | `java` | jdtls (با [nvim-jdtls و Lombok](#java)) | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
 | `bash` | bashls | shfmt | shellcheck (از طریق bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm برای lint |
@@ -129,9 +129,39 @@ M.config = {
 | `web.chrome_url` | `"http://localhost:5173"` | صفحه‌ای که **Launch Chrome against localhost** باز می‌کند ([دیباگ](debugging.md#front-ends-in-chrome) را ببینید) |
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
+| `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
 | `r.r_nvim` | `true` | R.nvim، کنسول R ([R](#r) را ببینید) |
 
 اگر نام گزینه‌ای را اشتباه بنویسید، مثل هر تنظیم دیگر بعد از شروع و در `:checkhealth codeart` گزارش می‌شود.
+
+### C، C++ و CMake {#cpp}
+
+بستهٔ `cpp` برای C، C++، Objective-C و CUDA سرور clangd، برای دیباگ codelldb، و در پروژه‌هایی که فایل `.clang-format` دارند clang-format را اجرا می‌کند (بقیه را clangd قالب‌بندی می‌کند). فایل‌های `CMakeLists.txt` و `*.cmake` سرور [neocmakelsp](https://github.com/neocmakelsp/neocmakelsp) (تکمیل خودکار، رفتن به تعریف، خطاها) و parser `cmake` در tree-sitter را دارند.
+
+**پروژه‌های CMake.** وقتی پوشهٔ کاری `CMakeLists.txt` دارد و `cmake` در PATH است، باز کردن یک فایل C، C++ یا CMake افزونهٔ [cmake-tools.nvim](https://github.com/Civitasv/cmake-tools.nvim) را بارگذاری می‌کند و این کلیدها را در همان بافرها اضافه می‌کند:
+
+| کلید | کار |
+|------|-----|
+| `<leader>mg` | پیکربندی (generate) |
+| `<leader>mb` | ساختن build target |
+| `<leader>mr` | اجرای launch target (در ترمینال) |
+| `<leader>md` | دیباگ launch target (با codelldb) |
+| `<leader>mt` / `<leader>ml` | انتخاب build target / launch target |
+| `<leader>mp` / `<leader>mP` | انتخاب configure preset / build preset |
+| `<leader>my` | انتخاب نوع build (Debug، Release و ...) |
+| `<leader>mk` | انتخاب kit (کامپایلر) |
+| `<leader>mT` | اجرای تست‌ها (CTest) |
+| `<leader>mc` | پاک‌سازی (clean) |
+| `<leader>ms` | تنظیمات launch target (آرگومان‌ها، متغیرهای محیطی) |
+| `<leader>mx` | توقف build |
+
+- **Presetها:** اگر `CMakePresets.json` یا `CMakeUserPresets.json` باشد، پیکربندی و ساخت با presetهایی انجام می‌شود که انتخاب می‌کنید (`<leader>mp`، `<leader>mP`) و پوشهٔ build همان `binaryDir` آن preset است. بدون preset پوشهٔ build همان `build/` است که کار `cmake build` در `<leader>R` هم استفاده می‌کند، پس هر دو یک build را می‌بینند.
+- **ساخت‌ها** به‌صورت taskهای overseer اجرا می‌شوند، پس خروجی‌شان در فهرست کارها (`<leader>Rl`) است. برنامه‌ها در ترمینال اجرا می‌شوند تا بتوانند ورودی بخوانند.
+- **دیباگ** (`<leader>md`، `:CMakeDebug`) launch target را می‌سازد و با آرگومان‌ها و متغیرهای محیطی‌اش زیر codelldb اجرا می‌کند؛ breakpointها و رابط DAP مثل صفحهٔ [دیباگ](debugging.md) کار می‌کنند.
+- **clangd** فایل `compile_commands.json` همان build را از طریق لینکی می‌گیرد که cmake-tools در پوشهٔ پروژه می‌گذارد (`compile_commands.json` را به `.gitignore` اضافه کنید).
+- همهٔ دستورهای `:CMake...` (`:CMakeQuickRun`، `:CMakeSelectCwd` و ...) بیرون از این بافرها هم کار می‌کنند و افزونه را بارگذاری می‌کنند. اگر `CMakeLists.txt` اصلی در پوشهٔ کاری نیست، `:CMakeSelectCwd` آن را به cmake-tools معرفی می‌کند.
+
+تنظیمات cmake-tools.nvim در `config.cmake_tools` قرار می‌گیرد؛ `language_packs.cpp.cmake = false` آن را خاموش می‌کند (کارهای `cmake` در `<leader>R` می‌مانند).
 
 ### C# و .NET {#csharp}
 
