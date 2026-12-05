@@ -164,6 +164,11 @@ M.packages = {
     winget = "Microsoft.PowerShell",
     any = "?Install PowerShell 7: https://learn.microsoft.com/powershell/scripting/install/installing-powershell",
   },
+  swift = {
+    brew = "!xcode-select --install",
+    winget = "Swift.Toolchain",
+    any = "?Install Swift from https://www.swift.org/install/ (swiftly on Linux)",
+  },
   dart = {
     brew = "!brew tap dart-lang/dart && brew install dart",
     pacman = "dart",
@@ -234,6 +239,7 @@ M.runtime_tool = {
   powershell = "pwsh",
   dart = "dart",
   flutter = "dart",
+  swift = "swift",
   latexmk = "latex",
   tectonic = "latex",
   typst = "typst",

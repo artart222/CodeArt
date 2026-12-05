@@ -76,6 +76,12 @@ local CHECKS = {
     dap = { ps1 = "ps1" },
     needs = { lsp = { "pwsh" }, format = { "pwsh" }, run = { "pwsh" } },
   },
+  swift = {
+    lsp = { ["hello.swift"] = { "sourcekit" } },
+    run = { ["hello.swift"] = { "swift hello.swift" } },
+    exec = { "swift hello.swift" },
+    needs = { lsp = { "sourcekit-lsp" }, run = { "swift" } },
+  },
   yaml = {
     lsp = { ["config.yaml"] = { "yamlls" }, ["chart/templates/deployment.yaml"] = { "helm_ls" } },
     run = { ["chart/Chart.yaml"] = { "helm lint", "helm template" } },

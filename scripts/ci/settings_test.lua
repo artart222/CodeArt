@@ -918,7 +918,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 25, "number of built-in packs")
+  eq(#L.builtin, 26, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -975,7 +975,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 25, "active packs")
+  eq(#r.lang_names, 26, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -1256,6 +1256,8 @@ test("health: install hints per OS and package manager", function()
   eq(hints.command("cc", "pacman"), "sudo pacman -S base-devel", "pacman cc")
   eq(hints.command("git", "winget"), "winget install --id Git.Git -e", "winget git")
   eq(hints.command("cc", "brew"), "xcode-select --install", "brew cc")
+  eq(hints.command("swift", "brew"), "xcode-select --install", "brew swift")
+  eq(hints.command("swift", "winget"), "winget install --id Swift.Toolchain -e", "winget swift")
   eq(hints.command("tree-sitter", "apt"), "cargo install --locked tree-sitter-cli", "fallback command")
   eq(hints.command("java", "apt"), "sudo apt install openjdk-25-jdk", "java apt")
   eq(hints.command("java", "brew"), "brew install openjdk@25", "java brew")
@@ -2444,6 +2446,38 @@ R.treesitter = tools.treesitter
   eq(r.fts["chart/templates/d.yaml"], "yaml", "no helm detection without the yaml pack")
 end)
 
+test("swift: sourcekit-lsp only for Swift, through xcrun when it is not on PATH", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "swift" } }\n')
+  local r = boot(
+    box,
+    [[
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.sourcekit = tools.lsp_config.sourcekit
+R.fmt = tools.formatters_by_ft.swift
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.treesitter = tools.treesitter
+local executable = vim.fn.executable
+vim.fn.executable = function(name)
+  if name == "sourcekit-lsp" then return 0 end
+  if name == "xcrun" then return 1 end
+  return executable(name)
+end
+package.loaded["codeart.languages.swift"] = nil
+R.xcrun_cmd = require("codeart.languages.swift").lsp_config.sourcekit.cmd
+vim.fn.executable = executable
+]]
+  )
+  eq(r.lsp, { "sourcekit" }, "servers")
+  eq(r.sourcekit.filetypes, { "swift" }, "sourcekit-lsp leaves C and C++ to clangd")
+  eq(r.xcrun_cmd, { "xcrun", "sourcekit-lsp" }, "xcrun fallback")
+  eq(r.fmt, { "swift" }, "formatters (swift format)")
+  eq(r.mason, { "codelldb" }, "only codelldb from Mason")
+  eq(r.treesitter, { "swift" }, "parsers")
+  eq(r.issues, {}, "issues")
+end)
+
 test("java: jdtls runs Lombok as a javaagent when Mason's jdtls has lombok.jar", function()
   local install = require("codeart.languages.install")
   local orig_path, orig_start = install.package_path, vim.lsp.rpc.start
@@ -3055,6 +3089,9 @@ test("run templates: each kind of project gets its tasks", function()
     "lone/p.exs",
     "mixp/mix.exs",
     "mixp/lib/q.ex",
+    "swiftp/Package.swift",
+    "swiftp/Sources/App/main.swift",
+    "lone/r.swift",
     "helmc/Chart.yaml",
     "helmc/templates/d.yaml",
   }
@@ -3126,6 +3163,8 @@ R.cases = {
   exs = gen("lone/p.exs", "elixir"),
   mix = gen("mixp/lib/q.ex", "elixir"),
   helm = gen("helmc/templates/d.yaml", "helm"),
+  swiftp = gen("swiftp/Sources/App/main.swift", "swift"),
+  swift = gen("lone/r.swift", "swift"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -3165,6 +3204,9 @@ vim.fn.executable = executable
   eq(names("gh"), { "actionlint", "yamllint ci.yml" }, "workflow folder")
   eq(names("helm"), { "helm lint", "helm template" }, "Helm chart template")
   eq(r.cases.helm["helm lint"].cwd, "helmc", "helm lint runs in the chart")
+  eq(names("swiftp"), { "swift build", "swift run", "swift test" }, "Swift package")
+  eq(r.cases.swiftp["swift build"].cwd, "swiftp", "swift build runs in the package")
+  eq(names("swift"), { "swift r.swift" }, "single Swift file")
   eq(names("go"), { "go run main.go" }, "single Go file")
   eq(names("gomod"), sorted({ "go build ./...", "go run .", "go test ./...", "go vet ./..." }), "go.mod")
   eq(names("uv"), { "python m.py", "uv sync" }, "uv project")

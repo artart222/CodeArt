@@ -22,8 +22,8 @@ M.extra_which_keys = {}
 -- and a debugger per language, installed with Mason (lua/codeart/languages/).
 -- Built-in: bash, cpp (C/C++), csharp, dart, docker, elixir, go, java,
 -- kotlin, lua, markdown, nix, php, powershell, python, ruby, rust, sql,
--- terraform, tex (LaTeX, Typst), toml, vue, web (JavaScript, TypeScript,
--- HTML, CSS, JSON), yaml, zig.
+-- swift, terraform, tex (LaTeX, Typst), toml, vue, web (JavaScript,
+-- TypeScript, HTML, CSS, JSON), yaml, zig.
 -- Your own packs go in <config>/user/languages/<name>.lua. Setting this replaces
 -- the list. Use {} to turn every pack off.
 M.languages = { "lua" }

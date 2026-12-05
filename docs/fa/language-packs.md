@@ -35,6 +35,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls (با [`razor`](#csharp) از راه roslyn.nvim) | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet)؛ Node.js / npm برای markup فایل‌های Razor |
+| `swift` | sourcekit ([sourcekit-lsp، از toolchain](#swift)) | swift format (Swift 6 به بعد) | sourcekit (کامپایلر) | lldb-dap از toolchain، وگرنه codelldb | Swift: در macOS برنامهٔ Xcode یا Command Line Tools، جاهای دیگر [swift.org](https://www.swift.org/install/) (از Mason فقط codelldb نصب می‌شود) |
 | `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
 | `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (نسخهٔ zls باید با آن جور باشد) |
@@ -90,6 +91,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `latex`، `typst`، `bibtex` | `tex` |
 | `nixos` | `nix` |
 | `ex`، `exs`، `phoenix`، `heex` | `elixir` |
+| `swiftui` | `swift` |
 
 ## دستور :CodeArtLanguages
 
@@ -173,6 +175,12 @@ CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخل�
 **Lombok:** بستهٔ jdtls در Mason فایل `lombok.jar` را همراه دارد و CodeArt سرور jdtls را با آن به شکل `-javaagent` اجرا می‌کند؛ پس `@Getter`، `@Builder`، `@Data` و بقیه شناخته می‌شوند: خطای اشتباه «method undefined» نمی‌بینید و تکمیل خودکار متدهای تولیدشده را می‌شناسد. پروژهٔ شما همچنان باید Lombok را به‌عنوان وابستگی داشته باشد (`provided` در Maven، `compileOnly` و `annotationProcessor` در Gradle). گزینه‌های JVM اضافه برای jdtls در `$JDTLS_JVM_ARGS` قرار می‌گیرند، مثل nvim-lspconfig.
 
 jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواهد (پروژه‌هایتان می‌توانند نسخه‌های قدیمی‌تر Java را هدف بگیرند).
+
+### Swift {#swift}
+
+بستهٔ `swift` از ابزارهای toolchain خود Swift استفاده می‌کند، پس اول Swift را نصب کنید: در macOS برنامهٔ Xcode یا Command Line Tools (`xcode-select --install`)، در Linux و Windows از [swift.org](https://www.swift.org/install/) (swiftly). سرور sourcekit-lsp از PATH اجرا می‌شود (اگر فقط Xcode آن را داشته باشد، از راه `xcrun`) و فقط برای فایل‌های Swift؛ C، C++ و Objective-C همچنان با clangd از بستهٔ `cpp` هستند. قالب‌بندی با `swift format` است که از Swift 6 بخشی از toolchain است (برای Swift قدیمی‌تر، `swift = { "swift_format" }` را در `config.conform.formatters_by_ft` بگذارید و swift-format را نصب کنید). دیباگ با `lldb-dap` همان toolchain است که نوع‌های Swift را بهتر از همه می‌شناسد؛ اگر toolchain آن را نداشته باشد، codelldb از Mason.
+
+sourcekit-lsp در یک Swift package (`Package.swift`) بهترین کار را می‌کند: یک بار `swift build` بزنید تا package و وابستگی‌هایش را index کند. برای پروژهٔ Xcode (`.xcodeproj`) برنامهٔ [xcode-build-server](https://github.com/SolaWing/xcode-build-server) را نصب کنید و در پروژه `xcode-build-server config` را اجرا کنید تا فایل `buildServer.json` که sourcekit-lsp می‌خواند ساخته شود. `<leader>R` در یک package گزینه‌های `swift build`، `swift run` و `swift test` و برای یک اسکریپت `swift <file>` را پیشنهاد می‌دهد.
 
 ### چارت‌های Helm {#helm}
 

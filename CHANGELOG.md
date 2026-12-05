@@ -12,6 +12,7 @@
 - **Lombok** in the `java` pack: jdtls starts with Mason's `lombok.jar` as a `-javaagent`, so Lombok annotations no longer show false errors. See [Java](docs/language-packs.md#java).
 - **Pack options** under `config.language_packs.<pack>`, checked for typos and wrong types like every other setting.
 - **Helm charts** in the `yaml` pack: chart templates get the `helm` filetype, with helm_ls, the tree-sitter `helm` parser and `helm lint` / `helm template .` tasks. See [Helm charts](docs/language-packs.md#helm).
+- **A `swift` pack**: sourcekit-lsp and `swift format` from the Swift toolchain (Xcode on macOS), lldb-dap (or codelldb) for debugging, the tree-sitter parser and `swift build` / `run` / `test` tasks. `languages = { "swift" }`; see [Swift](docs/language-packs.md#swift).
 - A `filetype` field for language packs: filetype detection (a `vim.filetype.add()` table) that applies while the pack is on.
 
 ## [2.9.1] - 2026-12-03

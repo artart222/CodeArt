@@ -160,6 +160,17 @@ jobs:
           dotnet-version: "8.0.x"
       - if: matrix.pack == 'yaml'
         uses: azure/setup-helm@v4
+      # Swift comes with some runner images only; without it the job checks
+      # that the pack loads, installs codelldb and the parser, and skips the
+      # rest (macos-latest, which has Xcode, runs it all).
+      - if: matrix.pack == 'swift'
+        run: |
+          if command -v swift >/dev/null && command -v sourcekit-lsp >/dev/null; then
+            swift --version
+            echo "SWIFT_FOUND=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No Swift toolchain on this runner: the swift pack's server and run checks are skipped"
+          fi
       - if: matrix.pack == 'nix'
         uses: cachix/install-nix-action@v32
       - if: matrix.pack == 'nix'
@@ -184,7 +195,7 @@ jobs:
       - name: Conformance on the pack's fixture
         if: hashFiles(format('scripts/ci/fixtures/packs/{0}/**', matrix.pack)) != ''
         env:
-          CODEART_PACK_STRICT: "1"
+          CODEART_PACK_STRICT: ${{ (matrix.pack != 'swift' || env.SWIFT_FOUND == '1') && '1' || '0' }}
         run: nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
         timeout-minutes: 15
 
@@ -209,6 +220,9 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
         pack: [lua, python, web, go, rust, powershell]
+        include:
+          - os: macos-latest
+            pack: swift
     env:
       CODEART_INSTALL_TIMEOUT: "1200"
       PACK: ${{ matrix.pack }}
