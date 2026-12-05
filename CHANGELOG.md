@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **An `r` pack**: the R languageserver (completion, hover, lintr diagnostics, styler formatting), [air](https://github.com/posit-dev/air) in projects with an `air.toml`, the tree-sitter `r` and `rnoweb` parsers, and [R.nvim](https://github.com/R-nvim/R.nvim) for the R console (send lines, selections, chunks and files to R, the object browser, help, R Markdown rendering). `Rscript`, `rmarkdown::render()`, `R CMD INSTALL`, `R CMD build` and testthat tasks in `<leader>R`. Without R nothing starts and `:checkhealth codeart` says what to install. `languages = { "r" }`; see [R](docs/language-packs.md#r).
+
 ## [2.10.0] - 2026-12-05
 
 ### Highlights

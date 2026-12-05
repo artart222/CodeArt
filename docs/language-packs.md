@@ -48,6 +48,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `tex` | texlab, tinymist (Typst) | latexindent (through texlab), typstyle (through tinymist) | chktex (through texlab), tinymist | – | latexmk (TeX Live, MacTeX, MiKTeX) or Tectonic for LaTeX; nothing extra for Typst |
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (compiler, Dialyzer) | ElixirLS's debug adapter | Elixir (and Erlang/OTP) |
+| `r` | r_language_server (the R languageserver) | air ⁹, else styler (through the server) | lintr (through the server) | – | R (Mason builds the languageserver with it); make and a C compiler for [R.nvim](#r)'s console |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -57,6 +58,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 6. Only in projects with a `.sqruff` file (it sets the dialect and rules). sqls connects to the databases in its `config.yml` (see [sqls](https://github.com/sqls-server/sqls#configuration)); `:DBUI` (vim-dadbod-ui) browses a database and runs queries.
 7. Laravel Pint in projects with `pint.json` or `vendor/bin/pint`, php-cs-fixer in projects with `.php-cs-fixer.php` or `.php-cs-fixer.dist.php`. Elsewhere phpactor formats.
 8. nil and nixfmt come from Nix, not Mason (Mason builds nil with cargo, which needs Nix too, and has nixfmt for Linux x64 only): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. They are used from PATH; `:CodeArtLanguages install` installs nothing for this pack.
+9. Only in projects with an `air.toml` or `.air.toml`. Elsewhere the R languageserver formats with styler (the tidyverse style).
 
 These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart), `elixir` (neotest-elixir). See [Testing](testing.md#per-language).
 
@@ -94,6 +96,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `nixos` | `nix` |
 | `ex`, `exs`, `phoenix`, `heex` | `elixir` |
 | `swiftui` | `swift` |
+| `rlang`, `rstats`, `rmd`, `rmarkdown` | `r` |
 
 ## :CodeArtLanguages
 
@@ -128,6 +131,7 @@ M.config = {
 | `web.chrome_url` | `"http://localhost:5173"` | The page **Launch Chrome against localhost** opens (see [Debugging](debugging.md#front-ends-in-chrome)) |
 | `csharp.razor` | `false` | Razor and Blazor (`.razor`, `.cshtml`) through roslyn.nvim (see [C# and .NET](#csharp)) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
+| `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 
 A misspelled option is reported after startup and in `:checkhealth codeart`, like any other setting.
 
@@ -183,6 +187,25 @@ jdtls needs Java 25 or newer to run (your projects can target older Java version
 The `swift` pack uses the tools of your Swift toolchain, so install Swift first: Xcode or the Command Line Tools (`xcode-select --install`) on macOS, [swift.org](https://www.swift.org/install/) (swiftly) on Linux and Windows. sourcekit-lsp is used from PATH (through `xcrun` when only Xcode has it) and only for Swift files; C, C++ and Objective-C stay with clangd from the `cpp` pack. Formatting is `swift format`, part of the toolchain since Swift 6 (for an older Swift, set `swift = { "swift_format" }` in `config.conform.formatters_by_ft` and install swift-format). Debugging uses the toolchain's `lldb-dap`, which knows Swift types best; when the toolchain has none, codelldb from Mason.
 
 sourcekit-lsp works best in a Swift package (`Package.swift`): run `swift build` once so it can index the package and its dependencies. For an Xcode project (`.xcodeproj`), install [xcode-build-server](https://github.com/SolaWing/xcode-build-server) and run `xcode-build-server config` in the project, which writes the `buildServer.json` sourcekit-lsp reads. `<leader>R` offers `swift build`, `swift run` and `swift test` in a package, and `swift <file>` for a script.
+
+### R {#r}
+
+The `r` pack needs R on PATH ([CRAN](https://cran.r-project.org/), `brew install r`, `sudo apt install r-base r-base-dev`). Mason installs the [R languageserver](https://github.com/REditorSupport/languageserver) with your R, so completion, hover, go to definition, lintr diagnostics and styler formatting work in `.R`, `.Rmd` and Quarto files. In a project with an `air.toml` (or `.air.toml`), [air](https://github.com/posit-dev/air), Posit's fast formatter, formats on save instead. Without R the pack stays quiet: nothing starts, and `:checkhealth codeart` says what is missing.
+
+[R.nvim](https://github.com/R-nvim/R.nvim) adds the R console, on the local leader (`\` unless you set `maplocalleader`):
+
+| Keys | What they do |
+|------|--------------|
+| `\rf` | Start R in a terminal split (`\rq` quits it) |
+| `\l` / `\d` | Send the line (`\d` moves to the next one) |
+| `\ss` | Send the selection (visual mode) |
+| `\pp` / `\aa` | Send the paragraph / the whole file |
+| `\cc` | Send the R Markdown or Quarto chunk |
+| `\ro` | The object browser (data frames, lists, functions in the R session) |
+| `\rh` / `\rp` | Help for / print the object under the cursor |
+| `\kr` | Render the R Markdown or Quarto file |
+
+The first time it starts R, R.nvim builds two small helpers (rnvimserver and the nvimcom R package), which needs make and a C compiler (Rtools on Windows). R.nvim's own language server is off, so completion and diagnostics come from one server; its options go in `config.r_nvim`, and `language_packs.r.r_nvim = false` turns it off. `<leader>R` offers `Rscript <file>`, rendering an R Markdown file, and in a package (a `DESCRIPTION` file) `R CMD INSTALL .`, `R CMD build .` and `testthat::test_local()`.
 
 ### Helm charts {#helm}
 

@@ -56,6 +56,7 @@ M.config = {
   overseer = "free",
   resession = "free",
   roslyn = "free",
+  r_nvim = "free",
   rustaceanvim = "free",
   scrollview = "free",
   snacks = "free",

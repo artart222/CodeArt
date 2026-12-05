@@ -114,6 +114,13 @@ local CHECKS = {
     run = { ["flake.nix"] = { "nix build", "nix run", "nix flake check", "nix flake update", "nix eval flake.nix" } },
     needs = { lsp = { "nil" }, format = { "nixfmt" }, run = { "nix" } },
   },
+  r = {
+    lsp = { ["hello.R"] = { "r_language_server" } },
+    format = { "fmt.R" },
+    run = { ["hello.R"] = { "Rscript hello.R" } },
+    exec = { "Rscript hello.R" },
+    needs = { lsp = { "R" }, format = { "air" }, run = { "Rscript" } },
+  },
   elixir = {
     lsp = { ["lib/hello.ex"] = { "elixirls" } },
     format = { "lib/fmt.ex" },

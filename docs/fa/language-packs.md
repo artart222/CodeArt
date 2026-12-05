@@ -48,6 +48,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `tex` | texlab و tinymist (Typst) | latexindent (از طریق texlab) و typstyle (از طریق tinymist) | chktex (از طریق texlab) و tinymist | – | برای LaTeX: latexmk (TeX Live، MacTeX، MiKTeX) یا Tectonic؛ برای Typst چیز دیگری لازم نیست |
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (کامپایلر و Dialyzer) | دیباگر ElixirLS | Elixir (و Erlang/OTP) |
+| `r` | r_language_server (languageserver زبان R) | air ⁹، وگرنه styler (از راه سرور) | lintr (از راه سرور) | – | R (Mason سرور را با همین R می‌سازد)؛ make و یک کامپایلر C برای کنسول [R.nvim](#r) |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -57,6 +58,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 6. فقط در پروژه‌هایی که فایل `.sqruff` دارند (dialect و قواعد را تعیین می‌کند). sqls به پایگاه‌دادهٔ تعریف‌شده در `config.yml` خودش وصل می‌شود؛ `:DBUI` (افزونهٔ vim-dadbod-ui) پایگاه‌داده را نشان می‌دهد و query اجرا می‌کند.
 7. در پروژه‌هایی که `pint.json` یا `vendor/bin/pint` دارند Laravel Pint، و در پروژه‌هایی که `.php-cs-fixer.php` یا `.php-cs-fixer.dist.php` دارند php-cs-fixer؛ جاهای دیگر phpactor قالب‌بندی می‌کند.
 8. nil و nixfmt از Nix نصب می‌شوند، نه از Mason (Mason برای ساختن nil به cargo و خود Nix نیاز دارد و nixfmt را فقط برای Linux x64 دارد): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. هر دو از PATH استفاده می‌شوند و `:CodeArtLanguages install` برای این بسته چیزی نصب نمی‌کند.
+9. فقط در پروژه‌هایی که فایل `air.toml` یا `.air.toml` دارند؛ جاهای دیگر languageserver زبان R با styler (سبک tidyverse) قالب‌بندی می‌کند.
 
 این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`، `dart`، `elixir`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
@@ -92,6 +94,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `nixos` | `nix` |
 | `ex`، `exs`، `phoenix`، `heex` | `elixir` |
 | `swiftui` | `swift` |
+| `rlang`، `rstats`، `rmd`، `rmarkdown` | `r` |
 
 ## دستور :CodeArtLanguages
 
@@ -126,6 +129,7 @@ M.config = {
 | `web.chrome_url` | `"http://localhost:5173"` | صفحه‌ای که **Launch Chrome against localhost** باز می‌کند ([دیباگ](debugging.md#front-ends-in-chrome) را ببینید) |
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
+| `r.r_nvim` | `true` | R.nvim، کنسول R ([R](#r) را ببینید) |
 
 اگر نام گزینه‌ای را اشتباه بنویسید، مثل هر تنظیم دیگر بعد از شروع و در `:checkhealth codeart` گزارش می‌شود.
 
@@ -181,6 +185,25 @@ jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواه�
 بستهٔ `swift` از ابزارهای toolchain خود Swift استفاده می‌کند، پس اول Swift را نصب کنید: در macOS برنامهٔ Xcode یا Command Line Tools (`xcode-select --install`)، در Linux و Windows از [swift.org](https://www.swift.org/install/) (swiftly). سرور sourcekit-lsp از PATH اجرا می‌شود (اگر فقط Xcode آن را داشته باشد، از راه `xcrun`) و فقط برای فایل‌های Swift؛ C، C++ و Objective-C همچنان با clangd از بستهٔ `cpp` هستند. قالب‌بندی با `swift format` است که از Swift 6 بخشی از toolchain است (برای Swift قدیمی‌تر، `swift = { "swift_format" }` را در `config.conform.formatters_by_ft` بگذارید و swift-format را نصب کنید). دیباگ با `lldb-dap` همان toolchain است که نوع‌های Swift را بهتر از همه می‌شناسد؛ اگر toolchain آن را نداشته باشد، codelldb از Mason.
 
 sourcekit-lsp در یک Swift package (`Package.swift`) بهترین کار را می‌کند: یک بار `swift build` بزنید تا package و وابستگی‌هایش را index کند. برای پروژهٔ Xcode (`.xcodeproj`) برنامهٔ [xcode-build-server](https://github.com/SolaWing/xcode-build-server) را نصب کنید و در پروژه `xcode-build-server config` را اجرا کنید تا فایل `buildServer.json` که sourcekit-lsp می‌خواند ساخته شود. `<leader>R` در یک package گزینه‌های `swift build`، `swift run` و `swift test` و برای یک اسکریپت `swift <file>` را پیشنهاد می‌دهد.
+
+### R {#r}
+
+بستهٔ `r` به R روی PATH نیاز دارد ([CRAN](https://cran.r-project.org/)، `brew install r`، `sudo apt install r-base r-base-dev`). Mason سرور [languageserver](https://github.com/REditorSupport/languageserver) را با همین R نصب می‌کند، پس تکمیل خودکار، hover، رفتن به تعریف، خطاهای lintr و قالب‌بندی با styler در فایل‌های `.R`، `.Rmd` و Quarto کار می‌کند. در پروژه‌ای که `air.toml` (یا `.air.toml`) دارد، [air](https://github.com/posit-dev/air)، قالب‌بند سریع Posit، هنگام ذخیره قالب‌بندی می‌کند. بدون R این بسته ساکت می‌ماند: چیزی اجرا نمی‌شود و `:checkhealth codeart` می‌گوید چه چیزی کم است.
+
+افزونهٔ [R.nvim](https://github.com/R-nvim/R.nvim) کنسول R را اضافه می‌کند، روی local leader (`\`، مگر این‌که `maplocalleader` را عوض کرده باشید):
+
+| کلیدها | کارشان |
+|--------|--------|
+| `\rf` | R را در یک terminal کناری اجرا می‌کند (`\rq` آن را می‌بندد) |
+| `\l` / `\d` | خط فعلی را می‌فرستد (`\d` به خط بعد هم می‌رود) |
+| `\ss` | انتخاب را می‌فرستد (در حالت visual) |
+| `\pp` / `\aa` | پاراگراف / کل فایل را می‌فرستد |
+| `\cc` | chunk فعلی R Markdown یا Quarto را می‌فرستد |
+| `\ro` | object browser (data frameها، listها و تابع‌های جلسهٔ R) |
+| `\rh` / `\rp` | راهنما / چاپ شیء زیر مکان‌نما |
+| `\kr` | فایل R Markdown یا Quarto را render می‌کند |
+
+R.nvim بار اول که R را اجرا می‌کند دو ابزار کوچک (rnvimserver و بستهٔ nvimcom در R) را می‌سازد و برای این کار make و یک کامپایلر C لازم دارد (در Windows برنامهٔ Rtools). language server خود R.nvim خاموش است تا تکمیل خودکار و خطاها فقط از یک سرور بیایند؛ تنظیمات R.nvim در `config.r_nvim` قرار می‌گیرد و `language_packs.r.r_nvim = false` آن را خاموش می‌کند. `<leader>R` گزینه‌های `Rscript <file>` و render فایل R Markdown، و در یک بستهٔ R (فایل `DESCRIPTION`) گزینه‌های `R CMD INSTALL .`، `R CMD build .` و `testthat::test_local()` را پیشنهاد می‌دهد.
 
 ### چارت‌های Helm {#helm}
 

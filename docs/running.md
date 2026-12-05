@@ -69,6 +69,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `dart` | `pubspec.yaml`; a `.dart` file outside a project | `dart pub get`, `dart run`, `dart test`, `dart analyze` (the `flutter` ones when `pubspec.yaml` uses Flutter); `dart run <file>` |
 | `tex` | a `.tex` file; a `.typ` file | `latexmk -pdf <file>`, `latexmk -c` (`tectonic <file>` without latexmk); `typst compile <file>`, `typst watch <file>` (with the typst CLI) |
 | `nix` | `flake.nix`; `default.nix`; a `.nix` file | `nix build`, `nix run`, `nix flake check`, `nix flake update`; `nix-build` (without a flake); `nix eval <file>` |
+| `r` | `DESCRIPTION` (an R package); an `.R` file; an `.Rmd` file | `R CMD INSTALL .`, `R CMD build .`, `testthat::test_local()` (with `tests/testthat`); `Rscript <file>`; `rmarkdown::render()` |
 | `elixir` | a `.exs` file, or a `.ex` file outside a Mix project | `elixir <file>`. Mix projects get every `mix` task (`mix test`, `mix phx.server`, ...) from overseer |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.

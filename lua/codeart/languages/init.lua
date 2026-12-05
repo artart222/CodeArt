@@ -70,6 +70,7 @@ M.builtin = {
   "php",
   "powershell",
   "python",
+  "r",
   "ruby",
   "rust",
   "sql",
@@ -143,6 +144,10 @@ M.aliases = {
   exs = "elixir",
   phoenix = "elixir",
   heex = "elixir",
+  rlang = "r",
+  rstats = "r",
+  rmd = "r",
+  rmarkdown = "r",
 }
 
 -- Fields a pack may have and their type (see the top of this file).
