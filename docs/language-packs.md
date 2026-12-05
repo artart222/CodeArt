@@ -34,7 +34,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `yaml` | yamlls | yamlls | yamlls (schemas) | – | Node.js / npm |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
-| `csharp` | roslyn_ls | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet) |
+| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet); Node.js / npm for Razor markup |
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (zls must match its version) |
@@ -124,8 +124,36 @@ M.config = {
 | Option | Default | What it does |
 |--------|---------|--------------|
 | `web.chrome_url` | `"http://localhost:5173"` | The page **Launch Chrome against localhost** opens (see [Debugging](debugging.md#front-ends-in-chrome)) |
+| `csharp.razor` | `false` | Razor and Blazor (`.razor`, `.cshtml`) through roslyn.nvim (see [C# and .NET](#csharp)) |
+| `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
 
 A misspelled option is reported after startup and in `:checkhealth codeart`, like any other setting.
+
+### C# and .NET {#csharp}
+
+The `csharp` pack starts roslyn_ls (Mason's `roslyn-language-server`, the server behind VS Code's C# extension), formats with CSharpier and debugs with netcoredbg (see [Debugging](debugging.md#net)). `.razor` and `.cshtml` files are highlighted by the treesitter `razor` parser either way. Two options add more:
+
+```lua
+M.config = {
+  language_packs = {
+    csharp = { razor = true, easy_dotnet = true },
+  },
+}
+```
+
+**`razor = true`: Razor and Blazor.** [roslyn.nvim](https://github.com/seblyng/roslyn.nvim) then starts Roslyn instead of CodeArt, for `.cs`, `.razor` and `.cshtml` files ("cohosting": one server for C# and Razor). It sends the HTML parts of Razor files to the html server (Mason's `html-lsp`, installed with the pack; it needs npm), so markup gets completion and hover too. Other things it adds: `:Roslyn target` picks the solution when a folder has several, and source-generated files open. Its options go in `config.roslyn`.
+
+Razor needs a Roslyn server from 5.12.0-1.26453.19 on. When Mason's `roslyn-language-server` is older (`:Mason` shows the version) and Razor files get no completion, install the current build as a .NET tool; CodeArt then uses it instead of Mason's:
+
+```sh
+dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json
+```
+
+(`dotnet tool update -g ...` with the same arguments updates it.) C# files work with Mason's server either way.
+
+**`easy_dotnet = true`: [easy-dotnet.nvim](https://github.com/GustavEikaas/easy-dotnet.nvim).** Adds `:Dotnet` for the things an IDE's solution explorer does: `:Dotnet run`, `watch`, `build`, `test` and `debug` with a project and launch profile picker, `:Dotnet add package` (NuGet search), `:Dotnet outdated`, `:Dotnet new` (projects and files from templates), `:Dotnet secrets`, solution and project references, and `.csproj` package completion. It needs its server, a .NET tool: `dotnet tool install -g EasyDotnet` (easy-dotnet installs it itself the first time it loads, if it is missing). It loads only when `dotnet` is on PATH.
+
+CodeArt keeps its own language server (easy-dotnet's Roslyn is off, so diagnostics are not reported twice) and its neotest adapter (`<leader>T`); easy-dotnet's test runner is on `:Dotnet testrunner`. Its options go in `config.easy_dotnet`; to let easy-dotnet run Roslyn instead, set `config.easy_dotnet = { lsp = { enabled = true } }` and turn CodeArt's off with `vim.lsp.enable("roslyn_ls", false)` in `config.lsp` (without `razor`).
 
 ### Rust and rustaceanvim
 

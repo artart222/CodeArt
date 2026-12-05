@@ -131,6 +131,14 @@ M.config = {
       -- Create React App and Next.js use http://localhost:3000).
       chrome_url = "http://localhost:5173",
     },
+    csharp = {
+      -- Razor and Blazor (.razor, .cshtml) through roslyn.nvim, which then
+      -- starts Roslyn for C# and Razor files (instead of roslyn_ls).
+      razor = false,
+      -- easy-dotnet.nvim: :Dotnet for solutions, projects, NuGet, tests,
+      -- new items and secrets. Options go in config.easy_dotnet.
+      easy_dotnet = false,
+    },
   },
 
   -- Merge into conform.nvim setup. Shipped example enables format-on-save with LSP

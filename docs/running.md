@@ -42,7 +42,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 |------|-------------|-------|
 | `cpp` | `CMakeLists.txt` (the outermost one) | `cmake build` (configures `build/` first, with `compile_commands.json` for clangd), `cmake configure`, `ctest`, `cmake clean` |
 | `cpp` | a `.c` / `.cpp` file outside a CMake or Make project | `build and run <file>` (`cc` / `c++`, or gcc / clang) |
-| `csharp` | `*.sln`, `*.slnx`, `*.csproj` | `dotnet build`, `dotnet run` (next to a `.csproj`), `dotnet test`, `dotnet clean` |
+| `csharp` | `*.sln`, `*.slnx`, `*.csproj` | `dotnet build`, `dotnet run` and `dotnet watch` (next to a `.csproj`; `watch` reloads ASP.NET and Blazor apps on save), `dotnet test`, `dotnet clean` |
 | `java` | `pom.xml` | `mvn compile`, `mvn package`, `mvn test`, `mvn clean` (`./mvnw` when the project has it) |
 | `java` | `settings.gradle(.kts)`, `build.gradle(.kts)`, `gradlew` | `gradle build`, `gradle run`, `gradle test`, `gradle clean` (`./gradlew` when the project has it) |
 | `java` | a `.java` file outside a Maven or Gradle project | `java <file>` |
