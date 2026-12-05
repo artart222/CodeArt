@@ -172,17 +172,16 @@ local function boot(box, extra)
   os.remove(outfile)
   local probe = vim.fs.joinpath(box.dir, "probe.lua")
   write(probe, PROBE_HEAD .. (extra or "") .. "\n" .. PROBE_TAIL)
+  -- box.env: extra variables for one box (a shorter PATH, for example).
+  local env = vim.tbl_extend("force", {
+    XDG_CONFIG_HOME = box.xdg_config,
+    XDG_STATE_HOME = vim.fs.joinpath(box.dir, "state"),
+    XDG_CACHE_HOME = vim.fs.joinpath(box.dir, "cache"),
+    NVIM_APPNAME = APPNAME,
+    CODEART_TEST_OUT = outfile,
+  }, box.env or {})
   local res = vim
-    .system({ NVIM, "--headless", "--cmd", HOOK, "-c", "luafile " .. probe }, {
-      text = true,
-      env = {
-        XDG_CONFIG_HOME = box.xdg_config,
-        XDG_STATE_HOME = vim.fs.joinpath(box.dir, "state"),
-        XDG_CACHE_HOME = vim.fs.joinpath(box.dir, "cache"),
-        NVIM_APPNAME = APPNAME,
-        CODEART_TEST_OUT = outfile,
-      },
-    })
+    .system({ NVIM, "--headless", "--cmd", HOOK, "-c", "luafile " .. probe }, { text = true, env = env })
     :wait(120000)
   local json = read(outfile)
   assert(json, "child Neovim wrote no result (exit " .. tostring(res.code) .. "):\n" .. (res.stderr or ""))
@@ -2787,8 +2786,19 @@ end)
 
 test("2.8 defaults: extras off, overseer on", function()
   local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
-  eq(d.config.extras, { editing = false, git = false, ai = false }, "config.extras")
-  for _, k in ipairs({ "overseer", "flash", "treesitter_textobjects", "grug_far", "diffview", "codecompanion" }) do
+  eq(d.config.extras, { editing = false, git = false, ai = false, notebooks = false }, "config.extras")
+  eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
+  for _, k in ipairs({
+    "overseer",
+    "flash",
+    "treesitter_textobjects",
+    "grug_far",
+    "diffview",
+    "codecompanion",
+    "jupytext",
+    "molten",
+    "quarto",
+  }) do
     eq(d.disable_plugins[k], false, "disable_plugins." .. k)
   end
 end)
@@ -3435,7 +3445,10 @@ end)
 local EXTRAS_PROBE = [[
 local plugins = require("lazy.core.config").plugins
 R.specs = {}
-for _, name in ipairs({ "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim" }) do
+for _, name in ipairs({
+  "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim",
+  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim",
+}) do
   R.specs[name] = plugins[name] ~= nil
 end
 local function has(lhs, mode) return vim.fn.maparg(lhs, mode) ~= "" end
@@ -3446,12 +3459,21 @@ R.maps = {
   fr = has("<leader>fr", "n"),
   gD = has("<leader>gD", "n"), gH = has("<leader>gH", "n"), gX = has("<leader>gX", "n"),
   aa = has("<leader>aa", "n"), aa_x = has("<leader>aa", "x"), ai = has("<leader>ai", "n"), ai_x = has("<leader>ai", "x"),
+  ji = has("<leader>ji", "n"), jr = has("<leader>jr", "n"), jr_x = has("<leader>jr", "x"), jl = has("<leader>jl", "n"),
+  ja = has("<leader>ja", "n"), jR = has("<leader>jR", "n"), jo = has("<leader>jo", "n"), jh = has("<leader>jh", "n"),
+  jn = has("<leader>jn", "n"), jp = has("<leader>jp", "n"),
 }
 R.flash_loaded = package.loaded["flash"] ~= nil
 R.diffview_loaded = package.loaded["diffview"] ~= nil
 R.codecompanion_loaded = package.loaded["codecompanion"] ~= nil
 R.ai_cmd = vim.fn.exists(":CodeCompanionChat") == 2
 R.ai_adapter = require("codeart.extras").ai_adapter()
+R.jupytext_loaded = package.loaded["jupytext"] ~= nil
+R.quarto_loaded = package.loaded["quarto"] ~= nil
+R.otter_loaded = package.loaded["otter"] ~= nil
+R.molten_loaded = require("lazy.core.config").plugins["molten-nvim"] ~= nil
+  and require("lazy.core.config").plugins["molten-nvim"]._.loaded ~= nil
+R.ipynb_read = #vim.api.nvim_get_autocmds({ event = "BufReadCmd", pattern = "*.ipynb" }) > 0
 ]]
 
 test("extras: off by default; no extra plugins and s is not remapped", function()
@@ -3544,6 +3566,390 @@ test("extras: ai adds codecompanion on <leader>aa and <leader>ai, loaded only wh
   local r3 = boot(box3, EXTRAS_PROBE)
   eq(r3.specs["codecompanion.nvim"], false, "disable_plugins.codecompanion")
   eq(r3.maps.aa, false, "no <leader>aa")
+end)
+
+test("extras: notebooks adds jupytext, molten and quarto with keys on <leader>j, loaded only when used", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { notebooks = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  for _, name in ipairs({ "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim" }) do
+    eq(r.specs[name], true, name)
+  end
+  eq(r.specs["codecompanion.nvim"], false, "codecompanion")
+  eq(r.specs["flash.nvim"], false, "flash")
+  for _, k in ipairs({ "ji", "jr", "jr_x", "jl", "ja", "jR", "jo", "jh", "jn", "jp" }) do
+    eq(r.maps[k], true, "map " .. k)
+  end
+  eq(r.ipynb_read, true, "BufReadCmd for *.ipynb")
+  eq(r.jupytext_loaded, false, "jupytext loaded at startup")
+  eq(r.quarto_loaded, false, "quarto loaded at startup")
+  eq(r.otter_loaded, false, "otter loaded at startup")
+  eq(r.molten_loaded, false, "molten loaded at startup")
+  eq(r.issues, {}, "issues")
+end)
+
+test("extras: notebooks off adds none of its plugins, maps or *.ipynb handler", function()
+  local r = boot(new_box(), EXTRAS_PROBE)
+  eq(r.ipynb_read, false, "BufReadCmd for *.ipynb")
+  eq(r.molten_loaded, false, "molten loaded")
+  for _, k in ipairs({ "ji", "jr", "jr_x", "jl", "ja", "jR", "jo", "jh", "jn", "jp" }) do
+    eq(r.maps[k], false, "map " .. k)
+  end
+end)
+
+test("extras: disable_plugins drops one notebooks plugin; a misspelled config.notebooks key is reported", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    "return { disable_plugins = { molten = true, quarto = true }, config = { extras = { notebooks = true } } }\n"
+  )
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["molten-nvim"], false, "molten")
+  eq(r.specs["quarto-nvim"], false, "quarto")
+  eq(r.specs["jupytext.nvim"], true, "jupytext")
+  eq(r.maps.jr, false, "no <leader>jr without molten")
+  local box2 = new_box()
+  write(box2.user_file, 'return { config = { notebooks = { fromat = "markdown" } } }\n')
+  local all = table.concat(boot(box2).issues, "\n")
+  check(all:find("notebooks.fromat", 1, true) and all:find("format", 1, true), all)
+end)
+
+test("notebooks: config.notebooks.format picks the jupytext style, config.jupytext wins", function()
+  local nb = require("codeart.notebooks")
+  local function opts(config)
+    local saved = package.loaded["codeart.settings"]
+    package.loaded["codeart.settings"] = { config = config, disable_plugins = {} }
+    local ok, res = pcall(nb.jupytext_opts)
+    package.loaded["codeart.settings"] = saved
+    assert(ok, res)
+    return res
+  end
+  eq(opts({ notebooks = {} }), { style = "percent", output_extension = "auto" }, "default")
+  eq(
+    opts({ notebooks = { format = "markdown" } }),
+    { style = "markdown", output_extension = "md", force_ft = "markdown" },
+    "markdown"
+  )
+  eq(
+    opts({ notebooks = { format = "quarto" } }),
+    { style = "quarto", output_extension = "qmd", force_ft = "quarto" },
+    "quarto"
+  )
+  eq(opts({ notebooks = { format = "markdown" }, jupytext = { style = "light" } }).style, "light", "config.jupytext")
+end)
+
+test("notebooks: cells in `# %%` scripts", function()
+  local nb = require("codeart.notebooks")
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].filetype = "python"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+    "# %% [markdown]", -- 1
+    "# # Title", -- 2
+    "", -- 3
+    "# %%", -- 4
+    "import math", -- 5
+    "x = 1", -- 6
+    "", -- 7
+    "# %% second cell", -- 8
+    "", -- 9
+    "print(x)", -- 10
+    "", -- 11
+    "", -- 12
+    "# %% [raw]", -- 13
+    "# raw", -- 14
+    "#%%", -- 15
+    "y = 2", -- 16
+  })
+  local cells = nb.cells(buf)
+  eq(#cells, 5, "cells")
+  local function span(c)
+    return { c.start, c.first, c.last, c.code }
+  end
+  eq(span(cells[1]), { 1, 2, 2, false }, "markdown cell")
+  eq(span(cells[2]), { 4, 5, 6, true }, "first code cell")
+  eq(span(cells[3]), { 8, 10, 10, true }, "blank lines around the code are left out")
+  eq(span(cells[4]), { 13, 14, 14, false }, "raw cell")
+  eq(span(cells[5]), { 15, 16, 16, true }, "#%% without a space")
+  eq(nb.cell_at(cells, 7).start, 4, "a blank line after the code belongs to its cell")
+  eq(nb.cell_at(cells, 8).start, 8, "the marker line belongs to its own cell")
+  vim.api.nvim_buf_delete(buf, { force = true })
+  -- A script without markers is one cell; one with only code before the first marker keeps it.
+  local plain = vim.api.nvim_create_buf(false, true)
+  vim.bo[plain].filetype = "lua"
+  vim.api.nvim_buf_set_lines(plain, 0, -1, false, { "local a = 1", "-- %%", "print(a)" })
+  local pc = nb.cells(plain)
+  eq(
+    { pc[1].first, pc[1].last, pc[1].code, pc[2].first, pc[2].last },
+    { 1, 1, true, 3, 3 },
+    "code before the first marker"
+  )
+  vim.api.nvim_buf_set_lines(plain, 0, -1, false, { "print(1)", "print(2)" })
+  eq({ nb.cells(plain)[1].first, nb.cells(plain)[1].last }, { 1, 2 }, "no markers: the whole file")
+  vim.api.nvim_buf_delete(plain, { force = true })
+end)
+
+test("notebooks: cells in Markdown and Quarto files are the fenced code blocks", function()
+  local nb = require("codeart.notebooks")
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].filetype = "quarto"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+    "---", -- 1
+    "title: t", -- 2
+    "---", -- 3
+    "", -- 4
+    "```{python}", -- 5
+    "#| echo: false", -- 6
+    "x = 1", -- 7
+    "```", -- 8
+    "", -- 9
+    "````markdown", -- 10
+    "```python", -- 11
+    "not a cell", -- 12
+    "```", -- 13
+    "````", -- 14
+    "~~~r", -- 15
+    "y <- 2", -- 16
+    "~~~", -- 17
+    "```", -- 18
+    "no language", -- 19
+    "```", -- 20
+  })
+  local cells = nb.cells(buf)
+  eq(#cells, 4, "fenced blocks: " .. vim.inspect(cells))
+  eq({ cells[1].start, cells[1].first, cells[1].last, cells[1].lang }, { 5, 6, 7, "python" }, "{python}")
+  eq(cells[2].lang, "markdown", "a block that holds fences")
+  eq({ cells[3].start, cells[3].first, cells[3].last, cells[3].lang }, { 15, 16, 16, "r" }, "~~~r")
+  eq(cells[4].code, false, "a fence without a language is not code")
+  eq(nb.cell_at(cells, 8).start, 5, "the closing fence belongs to its block")
+  eq(nb.cell_at(cells, 9), nil, "text between blocks")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end)
+
+test("notebooks: Markdown with python code is picked up, other Markdown is not", function()
+  local nb = require("codeart.notebooks")
+  local function has(lines)
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    local res = nb.markdown_has_code(buf)
+    vim.api.nvim_buf_delete(buf, { force = true })
+    return res
+  end
+  eq(has({ "# a", "```python", "x = 1", "```" }), true, "python")
+  eq(has({ "```{r}", "1", "```" }), true, "{r}")
+  eq(has({ "```julia", "1", "```" }), true, "julia")
+  eq(has({ "```bash", "ls", "```", "```json", "{}", "```" }), false, "bash and json")
+  eq(has({ "no code here" }), false, "no code")
+end)
+
+local function notebook_json(path)
+  write(
+    path,
+    vim.json.encode({
+      nbformat = 4,
+      nbformat_minor = 5,
+      metadata = {
+        kernelspec = { name = "python3", display_name = "Python 3", language = "python" },
+        language_info = { name = "python" },
+      },
+      cells = {
+        { cell_type = "markdown", metadata = vim.empty_dict(), source = { "# Title" } },
+        {
+          cell_type = "code",
+          metadata = vim.empty_dict(),
+          execution_count = vim.NIL,
+          outputs = {},
+          source = { "x = 21\n", "print(x * 2)" },
+        },
+      },
+    })
+  )
+end
+
+local NOTEBOOK_PROBE = [[
+vim.cmd.edit(vim.env.CODEART_TEST_NB)
+vim.cmd("sleep 1500m")
+R.ft = vim.bo.filetype
+R.buftype = vim.bo.buftype
+R.modifiable = vim.bo.modifiable
+R.lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+R.cells = #vim.tbl_filter(function(c)
+  return c.code
+end, require("codeart.notebooks").cells(0))
+]]
+
+---Open `nb` in a fresh box with the notebooks extra and return the probe.
+local function open_notebook(extra_settings, env)
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { notebooks = true }" .. (extra_settings or "") .. " } }\n")
+  local nb = vim.fs.joinpath(box.dir, "work", "nb.ipynb")
+  notebook_json(nb)
+  box.env = vim.tbl_extend("force", { CODEART_TEST_NB = nb }, env or {})
+  local r = boot(box, NOTEBOOK_PROBE)
+  r.path = nb
+  return r
+end
+
+local function need_notebook_plugins()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "jupytext.nvim")) then
+    error("SKIP jupytext.nvim is not installed (sync once with config.extras.notebooks = true)", 0)
+  end
+end
+
+test("notebooks: without the jupytext command a notebook opens as read-only JSON and cannot be overwritten", function()
+  need_notebook_plugins()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the PATH used here is a Unix one", 0)
+  end
+  local r = open_notebook(nil, { PATH = "/usr/bin:/bin" })
+  eq(r.ft, "json", "filetype")
+  eq(r.buftype, "nowrite", "buftype")
+  eq(r.modifiable, false, "modifiable")
+  check(table.concat(r.lines, "\n"):find('"cell_type"', 1, true), "the JSON is shown: " .. vim.inspect(r.lines))
+  check(has_note(r, "jupytext command is not installed", WARN), "no warning: " .. vim.inspect(r.notes))
+end)
+
+test("notebooks: with jupytext a notebook opens as a `# %%` script and :w writes it back", function()
+  need_notebook_plugins()
+  if vim.fn.executable("jupytext") ~= 1 then
+    error("SKIP the jupytext command is not installed", 0)
+  end
+  local r = open_notebook()
+  eq(r.ft, "python", "filetype")
+  check(vim.tbl_contains(r.lines, "# %% [markdown]"), "markdown cell: " .. vim.inspect(r.lines))
+  eq(r.cells, 1, "code cells (jupytext's header comments are not one)")
+  check(vim.tbl_contains(r.lines, "x = 21"), "code line: " .. vim.inspect(r.lines))
+  -- Edit and save in a second Neovim, then read the notebook.
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { notebooks = true } } }\n")
+  local nb = vim.fs.joinpath(box.dir, "work", "nb.ipynb")
+  notebook_json(nb)
+  box.env = { CODEART_TEST_NB = nb }
+  boot(
+    box,
+    [[
+vim.cmd.edit(vim.env.CODEART_TEST_NB)
+vim.cmd("sleep 1500m")
+vim.cmd("%s/x = 21/x = 22/")
+vim.cmd("write")
+vim.cmd("sleep 500m")
+]]
+  )
+  local saved = vim.json.decode(read(nb))
+  eq(#saved.cells, 2, "cells after saving")
+  eq(table.concat(saved.cells[2].source), "x = 22\nprint(x * 2)", "edited code")
+end)
+
+test("notebooks: a markdown-format notebook opens as Markdown with the code in fences", function()
+  need_notebook_plugins()
+  if vim.fn.executable("jupytext") ~= 1 then
+    error("SKIP the jupytext command is not installed", 0)
+  end
+  local r = open_notebook(', notebooks = { format = "markdown" }')
+  eq(r.ft, "markdown", "filetype")
+  check(vim.tbl_contains(r.lines, "```python"), "fenced code: " .. vim.inspect(r.lines))
+  eq(r.cells, 1, "code cells")
+end)
+
+test("notebooks: the jupytext patch reads a notebook without a kernelspec", function()
+  need_notebook_plugins()
+  local nb = require("codeart.notebooks")
+  vim.opt.rtp:append(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "jupytext.nvim"))
+  nb.patch_jupytext()
+  local utils = require("jupytext.utils")
+  local path = vim.fs.joinpath(TMP, "meta.ipynb")
+  write(path, '{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}')
+  eq(utils.get_ipynb_metadata(path), { language = "python", extension = "py" }, "no metadata")
+  write(path, '{"cells": [], "metadata": {"language_info": {"name": "R", "file_extension": ".r"}}}')
+  eq(utils.get_ipynb_metadata(path), { language = "r", extension = "r" }, "language_info")
+  write(path, '{"cells": [], "metadata": {"kernelspec": {"name": "deno", "language": "typescript"}}}')
+  eq(utils.get_ipynb_metadata(path), { language = "typescript", extension = "ts" }, "kernelspec")
+  write(path, "not json")
+  eq(utils.get_ipynb_metadata(path).extension, "py", "unreadable file")
+end)
+
+local MOLTEN_PROBE = [[
+vim.cmd.edit(vim.env.CODEART_TEST_NB)
+local nb = require("codeart.notebooks")
+R.ready = nb.ready()
+if R.ready then
+  nb.init_kernel()
+  vim.cmd("sleep 6000m")
+  R.kernels = vim.fn.MoltenRunningKernels(true)
+  vim.api.nvim_win_set_cursor(0, { 2, 0 })
+  nb.run_cell()
+  vim.cmd("sleep 2500m")
+  R.virt = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+    for _, l in ipairs(m[4].virt_lines or {}) do R.virt[#R.virt + 1] = l[1][1] end
+  end
+  R.provider = vim.g.molten_image_provider
+end
+]]
+
+test("notebooks: molten starts a kernel and runs the cell under the cursor", function()
+  need_notebook_plugins()
+  local data = vim.fn.stdpath("data")
+  if not exists(vim.fs.joinpath(data, "lazy", "molten-nvim")) then
+    error("SKIP molten-nvim is not installed", 0)
+  end
+  local py = vim.fn.exepath("python3")
+  if py == "" then
+    error("SKIP no python3", 0)
+  end
+  local have = vim
+    .system({
+      py,
+      "-c",
+      "import importlib.util as u,sys;sys.exit(0 if all(u.find_spec(m) for m in ('pynvim','jupyter_client','ipykernel')) else 1)",
+    })
+    :wait(20000)
+  if have.code ~= 0 then
+    error("SKIP python3 has no pynvim, jupyter_client and ipykernel", 0)
+  end
+  local manifest = read(vim.fs.joinpath(data, "rplugin.vim")) or ""
+  if not manifest:find("MoltenInit", 1, true) then
+    error("SKIP molten-nvim is not registered (:UpdateRemotePlugins)", 0)
+  end
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { notebooks = true } } }\n")
+  local nb = vim.fs.joinpath(box.dir, "work", "demo.py")
+  write(nb, "# %%\nx = 21\nprint(x * 2)\n\n# %%\nprint('second')\n")
+  box.env = { CODEART_TEST_NB = nb }
+  local r = boot(box, MOLTEN_PROBE)
+  eq(r.ready, true, "ready")
+  eq(r.kernels, { "python3" }, "running kernels")
+  check(vim.tbl_contains(r.virt, "42"), "output below the cell: " .. vim.inspect(r.virt))
+  eq(r.provider, "none", "no image backend in a headless Neovim")
+end)
+
+test("notebooks: molten is not started, with a warning that says what to install, when Python cannot run it", function()
+  need_notebook_plugins()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the fake Python here is a shell script", 0)
+  end
+  local function ready_with(python_script)
+    local box = new_box()
+    local fake = vim.fs.joinpath(box.dir, "fakepython")
+    write(fake, python_script)
+    vim.fn.setfperm(fake, "rwxr-xr-x")
+    write(
+      box.user_file,
+      'return { config = { extras = { notebooks = true }, notebooks = { python = "' .. fake .. '" } } }\n'
+    )
+    return boot(box, "R.ready = require('codeart.notebooks').ready()\n")
+  end
+  local r = ready_with("#!/bin/sh\nexit 1\n")
+  eq(r.ready, false, "ready with a Python that cannot run")
+  check(has_note(r, "Could not run", WARN), "warning: " .. vim.inspect(r.notes))
+  check(has_note(r, "pip install pynvim jupyter_client", WARN), "install command: " .. vim.inspect(r.notes))
+  local r2 = ready_with(
+    '#!/bin/sh\necho \'{"version":[3,12,0],"have":{"pynvim":false,"jupyter_client":true,"ipykernel":true}}\'\n'
+  )
+  eq(r2.ready, false, "ready without pynvim")
+  check(has_note(r2, "needs pynvim", WARN), "warning: " .. vim.inspect(r2.notes))
+  eq(#vim.tbl_filter(function(n)
+    return n.level == ERROR
+  end, r2.notes), 0, "no error notifications")
 end)
 
 test("setup wizard: picking the extras and unticking overseer", function()
