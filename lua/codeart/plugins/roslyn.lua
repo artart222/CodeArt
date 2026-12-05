@@ -3,14 +3,22 @@
 -- is often older. When a Razor buffer opens and the server CodeArt will start
 -- is older, show one red error with the fix (once per session). C# files
 -- work with either server, so nothing is shown for them.
+-- :CodeArtRazorSetup installs or updates the server as a .NET tool.
 
 local M = {}
 
 M.min_version = "5.12.0-1.26453.19"
 
 local PACKAGE = "roslyn-language-server"
-local INSTALL = "dotnet tool %s -g roslyn-language-server --prerelease --source "
-  .. "https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json"
+local SOURCE = "https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json"
+local INSTALL = "dotnet tool %s -g roslyn-language-server --prerelease --source " .. SOURCE
+
+---The `dotnet tool install|update` command line.
+---@param verb "install"|"update"
+---@return string[]
+function M.install_cmd(verb)
+  return { "dotnet", "tool", verb, "-g", PACKAGE, "--prerelease", "--source", SOURCE }
+end
 
 ---The server installed with `dotnet tool install -g`, or nil.
 ---@return string?
@@ -106,7 +114,8 @@ function M.message(version, path)
       path,
       version
     ),
-    "Install the current build as a .NET tool (CodeArt then uses it instead of Mason's) and restart Neovim:",
+    "Run :CodeArtRazorSetup to install the current build as a .NET tool (CodeArt then uses it instead of Mason's), "
+      .. "or run this yourself, then restart Neovim:",
     "  " .. string.format(INSTALL, verb),
     "C# files work with the older server.",
   }, "\n")
@@ -129,8 +138,119 @@ function M.check()
   return true
 end
 
+local NOTIFY = { title = "CodeArt: Razor setup", id = "codeart_razor_setup" }
+local running
+
+---:CodeArtRazorSetup: install (or update) roslyn-language-server as a .NET
+---tool in the background, show its progress, then check the version again.
+---@param opts? { on_done?: fun(result: { ok: boolean, version?: string, path?: string, message: string }) }
+---@return vim.SystemObj?
+function M.setup_tool(opts)
+  opts = opts or {}
+  local function done(ok, msg, level, version, path)
+    running = nil
+    vim.notify(msg, level, NOTIFY)
+    if opts.on_done then
+      opts.on_done({ ok = ok, version = version, path = path, message = msg })
+    end
+  end
+  if running then
+    vim.notify("roslyn-language-server is already being installed", vim.log.levels.WARN, NOTIFY)
+    return nil
+  end
+  if vim.fn.executable("dotnet") == 0 then
+    done(
+      false,
+      "dotnet is not on PATH: install the .NET SDK first (https://dotnet.microsoft.com/download)",
+      vim.log.levels.ERROR
+    )
+    return nil
+  end
+  local verb = M.dotnet_tool() and "update" or "install"
+  local cmd = M.install_cmd(verb)
+  vim.notify(
+    string.format(
+      "%s roslyn-language-server (a minute or two)...\n%s",
+      verb == "update" and "Updating" or "Installing",
+      table.concat(cmd, " ")
+    ),
+    vim.log.levels.INFO,
+    NOTIFY
+  )
+  local lines = {}
+  local function on_output(_, data)
+    if not data then
+      return
+    end
+    for line in data:gmatch("[^\r\n]+") do
+      lines[#lines + 1] = line
+      if #lines > 20 then
+        table.remove(lines, 1)
+      end
+    end
+  end
+  local ok, obj = pcall(vim.system, cmd, { text = true, stdout = on_output, stderr = on_output }, function(res)
+    vim.schedule(function()
+      if res.code ~= 0 then
+        done(
+          false,
+          string.format("`%s` failed (exit %d):\n%s", table.concat(cmd, " "), res.code, table.concat(lines, "\n")),
+          vim.log.levels.ERROR
+        )
+        return
+      end
+      local tool = M.dotnet_tool()
+      if not tool then
+        done(
+          false,
+          "dotnet finished, but roslyn-language-server is not in the .NET tools folder:\n" .. table.concat(lines, "\n"),
+          vim.log.levels.ERROR
+        )
+        return
+      end
+      local outdated, version = M.outdated(tool)
+      if outdated then
+        done(
+          false,
+          string.format(
+            "roslyn-language-server %s is installed (%s) but is still older than %s, which Razor needs.",
+            version,
+            tool,
+            M.min_version
+          ),
+          vim.log.levels.WARN,
+          version,
+          tool
+        )
+        return
+      end
+      shown = false
+      done(
+        true,
+        string.format(
+          "roslyn-language-server %s is installed (%s). Restart Neovim to use it for C# and Razor files.",
+          version or "(version unknown)",
+          tool
+        ),
+        vim.log.levels.INFO,
+        version,
+        tool
+      )
+    end)
+  end)
+  if not ok then
+    done(false, "could not start dotnet: " .. tostring(obj), vim.log.levels.ERROR)
+    return nil
+  end
+  running = obj
+  return obj
+end
+
 ---Check when the first Razor (.razor, .cshtml) buffer opens.
 function M.setup()
+  vim.api.nvim_create_user_command("CodeArtRazorSetup", function()
+    M.setup_tool()
+  end, { desc = "Install or update roslyn-language-server (a .NET tool) for Razor and Blazor" })
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup("codeart_razor_check", { clear = true }),
     pattern = "razor",

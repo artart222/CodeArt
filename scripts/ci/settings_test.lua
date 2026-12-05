@@ -2477,6 +2477,7 @@ test("csharp: an error, once, when a Razor file opens and the Roslyn server is t
     has_note(r, "dotnet tool update %-g roslyn%-language%-server", vim.log.levels.ERROR),
     "an error with the fix: " .. vim.inspect(r.notes)
   )
+  check(has_note(r, ":CodeArtRazorSetup", vim.log.levels.ERROR), "the error names :CodeArtRazorSetup")
   check(has_note(r, "5%.12%.0%-1%.26453%.19"), "names the minimum version")
   check(has_note(r, "5%.12%.0%-1%.26426%.8"), "names the installed version")
 
@@ -2486,6 +2487,86 @@ test("csharp: an error, once, when a Razor file opens and the Roslyn server is t
   r = run("5.12.0-1.26426.8", false)
   eq(r.has_init, false, "no check without csharp.razor")
   eq(count_notes(r, "Razor and Blazor need"), 0, "no error without csharp.razor")
+end)
+
+test("csharp: :CodeArtRazorSetup installs or updates the server as a .NET tool and checks its version", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in dotnet is a shell script")
+  end
+  local function run(opts)
+    local box = new_box()
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { language_packs = { csharp = { razor = true } } } }\n'
+    )
+    local home = vim.fs.joinpath(box.dir, "dotnet-home")
+    local tools = vim.fs.joinpath(home, ".dotnet", "tools")
+    if opts.installed then
+      fake_roslyn_tool(tools, opts.installed)
+    end
+    local bin = vim.fs.joinpath(box.dir, "bin")
+    local log = vim.fs.joinpath(box.dir, "dotnet.log")
+    write(
+      vim.fs.joinpath(bin, "dotnet"),
+      string.format(
+        [[#!/bin/sh
+echo "$@" >> %q
+echo "Restoring roslyn-language-server..."
+if [ %q != fail ]; then
+  mkdir -p %q/.store/roslyn-language-server/%s
+  : > %q/roslyn-language-server
+  echo "Tool 'roslyn-language-server' was successfully installed."
+  exit 0
+fi
+echo "error NU1101: Unable to find package" >&2
+exit 1
+]],
+        log,
+        opts.result,
+        tools,
+        opts.result,
+        tools
+      )
+    )
+    vim.uv.fs_chmod(vim.fs.joinpath(bin, "dotnet"), 493)
+    box.env =
+      { DOTNET_CLI_HOME = home, MASON = vim.fs.joinpath(box.dir, "no-mason"), PATH = bin .. ":" .. vim.env.PATH }
+    local r = boot(box, RAZOR_PROBE:format("{}") .. [[
+R.has_cmd = vim.fn.exists(":CodeArtRazorSetup") == 2
+local result
+require("codeart.plugins.roslyn").setup_tool({ on_done = function(res) result = res end })
+vim.wait(10000, function() return result ~= nil end, 50)
+R.result = result
+]])
+    r.args = read(log)
+    return r
+  end
+
+  local r = run({ result = "5.12.0-1.26460.1" })
+  eq(r.has_cmd, true, ":CodeArtRazorSetup with csharp.razor")
+  check(
+    r.args:find("^tool install %-g roslyn%-language%-server %-%-prerelease %-%-source https://") ~= nil,
+    "install: " .. r.args
+  )
+  eq(r.result.ok, true, "installed")
+  eq(r.result.version, "5.12.0-1.26460.1", "version checked again")
+  check(has_note(r, "Installing roslyn%-language%-server"), "progress shown")
+  check(has_note(r, "is installed .*Restart Neovim", vim.log.levels.INFO), "result shown: " .. vim.inspect(r.notes))
+
+  r = run({ installed = "5.12.0-1.26426.8", result = "5.12.0-1.26460.1" })
+  check(r.args:find("^tool update %-g") ~= nil, "update when the tool is there: " .. r.args)
+  eq(r.result.ok, true, "updated")
+
+  r = run({ installed = "5.12.0-1.26426.8", result = "5.12.0-1.26426.9" })
+  eq(r.result.ok, false, "still too old")
+  check(has_note(r, "still older than 5%.12%.0%-1%.26453%.19", vim.log.levels.WARN), "warns: " .. vim.inspect(r.notes))
+
+  r = run({ result = "fail" })
+  eq(r.result.ok, false, "dotnet failed")
+  check(
+    has_note(r, "failed %(exit 1%).*NU1101", vim.log.levels.ERROR),
+    "error with dotnet's output: " .. vim.inspect(r.notes)
+  )
 end)
 
 test("csharp: DOTNET_ROOT is taken from `dotnet --list-sdks` when unset, and left alone when set", function()
