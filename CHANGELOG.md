@@ -14,6 +14,17 @@
 - **Helm charts** in the `yaml` pack: chart templates get the `helm` filetype, with helm_ls, the tree-sitter `helm` parser and `helm lint` / `helm template .` tasks. See [Helm charts](docs/language-packs.md#helm).
 - **A `swift` pack**: sourcekit-lsp and `swift format` from the Swift toolchain (Xcode on macOS), lldb-dap (or codelldb) for debugging, the tree-sitter parser and `swift build` / `run` / `test` tasks. `languages = { "swift" }`; see [Swift](docs/language-packs.md#swift).
 - A `filetype` field for language packs: filetype detection (a `vim.filetype.add()` table) that applies while the pack is on.
+- **An opt-in notebooks extra** (`config.extras.notebooks`, off by default): work on Jupyter notebooks in Neovim.
+  - [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) opens `.ipynb` files as `# %%` percent scripts or as Markdown and writes them back when you save. A notebook it cannot convert opens as read-only JSON instead of an empty buffer.
+  - [molten-nvim](https://github.com/benlubas/molten-nvim) runs cells in a Jupyter kernel with the output under the cell, on `<leader>j` (kernel, run cell, line, selection or all, re-run, output, interrupt, next and previous cell), with a which-key group. Plots show as images when snacks.nvim or image.nvim can draw them, and as text otherwise.
+  - [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) and [otter.nvim](https://github.com/jmbuhr/otter.nvim) give code cells in `.qmd` and Markdown files completion, diagnostics and hover.
+  - Options in `config.notebooks` (`format`, `markdown`, `python`), plus `config.molten`, `config.jupytext`, `config.quarto` and `config.otter`; the `jupytext`, `molten` and `quarto` flags in `disable_plugins` drop one plugin.
+  - `:checkhealth codeart` has a "Notebooks extra" section for Python, pynvim, jupyter_client, ipykernel, the `jupytext` command and the image backend, with install hints. A missing tool is a warning, never an error at startup.
+  - New [Notebooks](https://artart222.github.io/CodeArt/notebooks/) docs page (English and Persian); `:CodeArtSetup` offers the extra.
+
+### CI
+
+- The settings tests cover the notebooks extra: it loads when on, adds nothing when off, and `:checkhealth` runs. The tests that need pynvim, jupytext and a Jupyter kernel (a real kernel run, the `.ipynb` round trip) skip when they are not installed.
 
 ## [2.9.1] - 2026-12-03
 
