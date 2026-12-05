@@ -1,11 +1,19 @@
 -- C and C++ (alias "c"): clangd, clang-format (only in projects with a
 -- .clang-format file; clangd formats the rest) and codelldb for debugging.
+-- CMake projects: neocmakelsp for CMakeLists.txt, and cmake-tools.nvim
+-- (presets, build and launch targets, <leader>m; lua/codeart/cmake.lua).
+--
+-- Options (config.language_packs.cpp, docs/language-packs.md#cpp):
+--   cmake  cmake-tools.nvim in CMake projects (default on); its options go
+--          in config.cmake_tools.
+
+local cmake = require("codeart.languages.util").option("cpp", "cmake") ~= false
 
 return {
   name = "cpp",
   description = "C and C++",
-  filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
-  lsp = { "clangd" },
+  filetypes = { "c", "cpp", "objc", "objcpp", "cuda", "cmake" },
+  lsp = { "clangd", "neocmake" },
   formatters_by_ft = { c = { "clang-format" }, cpp = { "clang-format" } },
   formatters = {
     ["clang-format"] = {
@@ -16,7 +24,7 @@ return {
     },
   },
   linters_by_ft = {}, -- clangd runs clang-tidy when the project has a .clang-tidy
-  treesitter = { "c", "cpp" },
+  treesitter = { "c", "cpp", "cmake" },
   dap = function(dap)
     local util = require("codeart.languages.util")
     util.codelldb(dap)
@@ -40,8 +48,25 @@ return {
   test = function()
     return require("codeart.languages.util").neotest_adapter("neotest-ctest", { dap_adapter = "codelldb" }, "setup")
   end,
+  plugins = {
+    {
+      "Civitasv/cmake-tools.nvim",
+      enabled = cmake,
+      dependencies = { "nvim-lua/plenary.nvim" },
+      cmd = require("codeart.cmake").commands,
+      -- Loads for C, C++ and CMake files when the working directory has a
+      -- CMakeLists.txt (and cmake is on PATH).
+      init = function()
+        require("codeart.cmake").init()
+      end,
+      opts = function()
+        return require("codeart.cmake").opts()
+      end,
+    },
+  },
   mason = {
     "clangd",
+    "neocmakelsp",
     { "clang-format", needs = { "python3", "python" } },
     "codelldb",
   },

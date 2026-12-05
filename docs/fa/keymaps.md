@@ -15,6 +15,7 @@
 | `<leader>d` | دیباگ (DAP) |
 | `<leader>T` | تست‌ها (neotest): نزدیک‌ترین تست (`Tn`)، فایل (`Tf`)، کل پروژه (`Ta`)، دیباگ تست (`Td`)، خلاصه (`Ts`) و ... ([اجرای تست‌ها](testing.md)) |
 | `<leader>R` | اجرا و ساخت (overseer): اجرای دوبارهٔ آخرین کار (`Rr`)، انتخاب کار (`Rp`)، build (`Rb`)، فهرست کارها (`Rl`)، quickfix (`Rq`) و توقف (`RS`) ([اجرا و ساخت پروژه](running.md)) |
+| `<leader>m` | CMake (در فایل‌های C، C++ و CMake یک پروژهٔ CMake، بستهٔ `cpp`): پیکربندی، ساخت، اجرا، دیباگ، و انتخاب preset و target ([C، C++ و CMake](language-packs.md#cpp)) |
 | `<leader>s` | جلسه‌ها (فقط وقتی `config.sessions.enabled` روشن باشد): بارگذاری (`sl`)، ذخیره (`ss`)، انتخاب (`sp`) و حذف (`sd`) |
 | `<leader>c` | تم‌ها: انتخاب تم (`cf`) و انتخاب با پیش‌نمایش زنده (`cp`) |
 | `<leader>p` | مدیر افزونه‌ها (lazy.nvim) |

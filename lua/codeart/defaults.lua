@@ -142,6 +142,12 @@ M.config = {
       -- new items and secrets. Options go in config.easy_dotnet.
       easy_dotnet = false,
     },
+    cpp = {
+      -- cmake-tools.nvim in CMake projects: presets, build and launch
+      -- targets, build through overseer, debug with codelldb (<leader>m).
+      -- Options go in config.cmake_tools.
+      cmake = true,
+    },
     r = {
       -- R.nvim: the R console (send code to R, object browser, help,
       -- R Markdown). Options go in config.r_nvim.

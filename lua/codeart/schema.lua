@@ -33,6 +33,7 @@ M.config = {
   diffview = "free",
   codecompanion = "free",
   easy_dotnet = "free",
+  cmake_tools = "free",
   jupytext = "free",
   molten = "free",
   quarto = "free",

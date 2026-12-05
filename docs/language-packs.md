@@ -27,7 +27,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `web` | vtsls, html, cssls, jsonls, eslint | prettier ² | eslint (server) | js-debug (Node.js and Chrome) | Node.js / npm |
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
-| `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
+| `cpp` | clangd, neocmakelsp | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
 | `java` | jdtls (with [nvim-jdtls and Lombok](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
@@ -131,9 +131,39 @@ M.config = {
 | `web.chrome_url` | `"http://localhost:5173"` | The page **Launch Chrome against localhost** opens (see [Debugging](debugging.md#front-ends-in-chrome)) |
 | `csharp.razor` | `false` | Razor and Blazor (`.razor`, `.cshtml`) through roslyn.nvim (see [C# and .NET](#csharp)) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
+| `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 
 A misspelled option is reported after startup and in `:checkhealth codeart`, like any other setting.
+
+### C, C++ and CMake {#cpp}
+
+The `cpp` pack runs clangd for C, C++, Objective-C and CUDA, codelldb for debugging, and clang-format in projects with a `.clang-format` file (clangd formats the rest). `CMakeLists.txt` and `*.cmake` files get [neocmakelsp](https://github.com/neocmakelsp/neocmakelsp) (completion, go to definition, diagnostics) and the tree-sitter `cmake` parser.
+
+**CMake projects.** When the working directory has a `CMakeLists.txt` and `cmake` is on PATH, opening a C, C++ or CMake file loads [cmake-tools.nvim](https://github.com/Civitasv/cmake-tools.nvim) and adds these keys in those buffers:
+
+| Keys | Action |
+|------|--------|
+| `<leader>mg` | Configure (generate) |
+| `<leader>mb` | Build the build target |
+| `<leader>mr` | Run the launch target (in a terminal) |
+| `<leader>md` | Debug the launch target (codelldb) |
+| `<leader>mt` / `<leader>ml` | Pick the build target / the launch target |
+| `<leader>mp` / `<leader>mP` | Pick the configure preset / the build preset |
+| `<leader>my` | Pick the build type (Debug, Release, ...) |
+| `<leader>mk` | Pick a kit (compiler) |
+| `<leader>mT` | Run tests (CTest) |
+| `<leader>mc` | Clean |
+| `<leader>ms` | Launch target settings (arguments, environment) |
+| `<leader>mx` | Stop the build |
+
+- **Presets:** with a `CMakePresets.json` or `CMakeUserPresets.json`, configure and build use the presets you pick (`<leader>mp`, `<leader>mP`), and the preset's `binaryDir` is the build folder. Without presets the build folder is `build/`, the same one the `cmake build` task in `<leader>R` uses, so both see the same build.
+- **Builds** run as overseer tasks, so their output is in the task list (`<leader>Rl`). Programs run in a terminal, where they can read input.
+- **Debugging** (`<leader>md`, `:CMakeDebug`) builds the launch target and starts it under codelldb with its arguments and environment; breakpoints and the DAP UI work as in [Debugging](debugging.md).
+- **clangd** gets the build's `compile_commands.json` through a link that cmake-tools puts in the project folder (add `compile_commands.json` to your `.gitignore`).
+- Every `:CMake...` command (`:CMakeQuickRun`, `:CMakeSelectCwd`, ...) also works outside these buffers and loads the plugin. When the top `CMakeLists.txt` is not in the working directory, `:CMakeSelectCwd` points cmake-tools at it.
+
+cmake-tools.nvim's options go in `config.cmake_tools`; `language_packs.cpp.cmake = false` turns it off (the `cmake` tasks in `<leader>R` stay).
 
 ### C# and .NET {#csharp}
 

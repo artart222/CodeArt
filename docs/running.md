@@ -40,7 +40,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 
 | Pack | Detected by | Tasks |
 |------|-------------|-------|
-| `cpp` | `CMakeLists.txt` (the outermost one) | `cmake build` (configures `build/` first, with `compile_commands.json` for clangd), `cmake configure`, `ctest`, `cmake clean` |
+| `cpp` | `CMakeLists.txt` (the outermost one) | `cmake build` (configures `build/` first, with `compile_commands.json` for clangd), `cmake configure`, `ctest`, `cmake clean`. Presets and targets: `<leader>m` ([CMake](language-packs.md#cpp)) |
 | `cpp` | a `.c` / `.cpp` file outside a CMake or Make project | `build and run <file>` (`cc` / `c++`, or gcc / clang) |
 | `csharp` | `*.sln`, `*.slnx`, `*.csproj` | `dotnet build`, `dotnet run` and `dotnet watch` (next to a `.csproj`; `watch` reloads ASP.NET and Blazor apps on save), `dotnet test`, `dotnet clean` |
 | `java` | `pom.xml` | `mvn compile`, `mvn package`, `mvn test`, `mvn clean` (`./mvnw` when the project has it) |

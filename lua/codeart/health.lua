@@ -570,6 +570,17 @@ local function check_languages()
       health.ok("SchemaStore.nvim provides JSON schemas for jsonls")
     end
   end
+  if vim.tbl_contains(languages.names, "cpp") and require("codeart.languages.util").option("cpp", "cmake") ~= false then
+    if fn.executable("cmake") == 1 then
+      health.ok("cpp: cmake is there for cmake-tools.nvim (<leader>m in CMake projects)")
+    else
+      local cmd = hints.advice("cmake")
+      health.info(
+        "cpp: cmake-tools.nvim needs cmake on PATH; it stays off in CMake projects until then"
+          .. (cmd and (" (" .. cmd .. ")") or "")
+      )
+    end
+  end
   if vim.tbl_contains(languages.names, "r") and require("codeart.languages.util").option("r", "r_nvim") ~= false then
     -- R.nvim compiles its helpers (rnvimserver, and the nvimcom R package)
     -- the first time it starts R.

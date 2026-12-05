@@ -202,6 +202,15 @@ M.packages = {
     apk = "elixir",
     winget = "?Use the Elixir installer from https://elixir-lang.org/install.html#windows",
   },
+  cmake = {
+    brew = "cmake",
+    apt = "cmake",
+    pacman = "cmake",
+    dnf = "cmake",
+    zypper = "cmake",
+    apk = "cmake",
+    winget = "Kitware.CMake",
+  },
   r = {
     brew = "r",
     apt = "r-base r-base-dev",
@@ -255,6 +264,8 @@ M.runtime_tool = {
   nix = "nix",
   elixir = "elixir",
   mix = "elixir",
+  cmake = "cmake",
+  ctest = "cmake",
   R = "r",
   Rscript = "r",
 }

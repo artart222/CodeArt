@@ -114,6 +114,13 @@ local CHECKS = {
     run = { ["flake.nix"] = { "nix build", "nix run", "nix flake check", "nix flake update", "nix eval flake.nix" } },
     needs = { lsp = { "nil" }, format = { "nixfmt" }, run = { "nix" } },
   },
+  cpp = {
+    lsp = { ["main.cpp"] = { "clangd" }, ["CMakeLists.txt"] = { "neocmake" } },
+    run = { ["main.cpp"] = { "cmake build", "ctest" } },
+    exec = { "cmake build" },
+    dap = { cpp = "codelldb" },
+    needs = { run = { "cmake" } },
+  },
   r = {
     lsp = { ["hello.R"] = { "r_language_server" } },
     format = { "fmt.R" },

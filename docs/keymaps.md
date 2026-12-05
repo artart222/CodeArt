@@ -362,6 +362,10 @@ Run and build your project's tasks with [overseer.nvim](https://github.com/steve
 
 <!-- /keymaps:<leader>R -->
 
+### CMake
+
+In C, C++ and CMake files of a CMake project (`cpp` pack): `<leader>m` configures, builds, runs and debugs with cmake-tools.nvim and picks presets and targets. The keys are listed in [C, C++ and CMake](language-packs.md#cpp).
+
 ### Session
 
 Only when sessions are on (`config.sessions = { enabled = true }`, see [Sessions](configuration.md#sessions)):
