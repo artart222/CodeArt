@@ -35,6 +35,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet); Node.js / npm for Razor markup |
+| `swift` | sourcekit ([sourcekit-lsp, from the toolchain](#swift)) | swift format (Swift 6+) | sourcekit (the compiler) | lldb-dap from the toolchain, else codelldb | Swift: Xcode or the Command Line Tools on macOS, [swift.org](https://www.swift.org/install/) elsewhere (nothing but codelldb comes from Mason) |
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
 | `zig` | zls | zig fmt | zls | codelldb | Zig (zls must match its version) |
@@ -92,6 +93,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `latex`, `typst`, `bibtex` | `tex` |
 | `nixos` | `nix` |
 | `ex`, `exs`, `phoenix`, `heex` | `elixir` |
+| `swiftui` | `swift` |
 
 ## :CodeArtLanguages
 
@@ -175,6 +177,12 @@ The same actions are in the code action menu (`<leader>la`). Some ask first, for
 **Lombok:** Mason's jdtls package comes with `lombok.jar`, and CodeArt starts jdtls with it as a `-javaagent`, so `@Getter`, `@Builder`, `@Data` and the rest are understood: no false "method undefined" errors, and completion knows the generated methods. Your project still needs Lombok as a dependency (`provided` in Maven, `compileOnly` and `annotationProcessor` in Gradle). Extra JVM options for jdtls go in `$JDTLS_JVM_ARGS`, as with nvim-lspconfig.
 
 jdtls needs Java 25 or newer to run (your projects can target older Java versions).
+
+### Swift {#swift}
+
+The `swift` pack uses the tools of your Swift toolchain, so install Swift first: Xcode or the Command Line Tools (`xcode-select --install`) on macOS, [swift.org](https://www.swift.org/install/) (swiftly) on Linux and Windows. sourcekit-lsp is used from PATH (through `xcrun` when only Xcode has it) and only for Swift files; C, C++ and Objective-C stay with clangd from the `cpp` pack. Formatting is `swift format`, part of the toolchain since Swift 6 (for an older Swift, set `swift = { "swift_format" }` in `config.conform.formatters_by_ft` and install swift-format). Debugging uses the toolchain's `lldb-dap`, which knows Swift types best; when the toolchain has none, codelldb from Mason.
+
+sourcekit-lsp works best in a Swift package (`Package.swift`): run `swift build` once so it can index the package and its dependencies. For an Xcode project (`.xcodeproj`), install [xcode-build-server](https://github.com/SolaWing/xcode-build-server) and run `xcode-build-server config` in the project, which writes the `buildServer.json` sourcekit-lsp reads. `<leader>R` offers `swift build`, `swift run` and `swift test` in a package, and `swift <file>` for a script.
 
 ### Helm charts {#helm}
 

@@ -31,6 +31,7 @@ Before 2.7 the function keys only worked after the key map plugin had loaded; no
 | `csharp` | netcoredbg | NetCoreDbg: Launch: asks for the `.dll` (set up by mason-nvim-dap). Run `dotnet build` first. See [.NET](#net) |
 | `php` | php-debug-adapter (Xdebug) | Listen for Xdebug (port 9003); Launch file (Xdebug). Needs the Xdebug extension in your PHP |
 | `zig` | codelldb | Launch executable: asks for the program (`zig-out/bin/...`). Run `zig build` first |
+| `swift` | lldb-dap (the toolchain's; codelldb when there is none) | Launch executable: asks for the program (`.build/debug/...`). Run `swift build` first |
 | `ruby` | rdbg (the debug gem) | Launch file; Launch file with bundle exec; RSpec current file; Attach to rdbg (port 12345, for `rdbg --open --port 12345`) |
 | `kotlin` | kotlin-debug-adapter | Launch main class (asks for it, for example `com.example.AppKt`); Attach (port 5005). Build with Gradle or Maven first |
 | `powershell` | PowerShell Editor Services | Launch file; Launch file with arguments |

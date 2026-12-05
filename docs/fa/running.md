@@ -58,6 +58,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `sql` | فایل `.sql` | `sqruff lint <file>`، `sqlite3 :memory: < <file>`؛ اگر `$DATABASE_URL` یا `$PGDATABASE` تعریف شده باشد `psql -f <file>` |
 | `php` | فایل `.php`؛ `composer.json`، `phpunit.xml`، `phpstan.neon`، `artisan` | `php <file>`؛ `composer install`، `phpunit` و `phpstan analyse` (از `vendor/bin`)، `php artisan serve` |
 | `zig` | `build.zig`؛ فایل `.zig` | `zig build`، `zig build run`، `zig build test`؛ `zig run <file>` (بیرون از پروژهٔ `build.zig`)، `zig test <file>` |
+| `swift` | `Package.swift`؛ فایل `.swift` | `swift build`، `swift run`، `swift test`؛ `swift <file>` (بیرون از package) |
 | `ruby` | فایل `.rb`؛ `Gemfile`، `.rspec`، `bin/rails` | `ruby <file>`؛ `bundle install`، `rspec` (در پروژهٔ Bundler با `bundle exec`)، `rails server`. کارهای Rakefile را خود overseer می‌آورد |
 | `kotlin` | فایل `.kt` / `.kts` بیرون از پروژهٔ Gradle یا Maven | `kotlinc <file>` (کامپایل و اجرا؛ فایل `.kts` به شکل اسکریپت اجرا می‌شود). پروژه‌های Gradle و Maven کارهای بستهٔ `java` را می‌گیرند |
 | `terraform` | پوشه‌ای با فایل‌های `.tf` | `terraform init`، `terraform validate`، `terraform plan`، `terraform fmt -check -recursive` (اگر فقط OpenTofu نصب باشد با `tofu`) |

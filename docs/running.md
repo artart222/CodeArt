@@ -60,6 +60,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `sql` | a `.sql` file | `sqruff lint <file>`, `sqlite3 :memory: < <file>`; `psql -f <file>` when `$DATABASE_URL` or `$PGDATABASE` is set |
 | `php` | a `.php` file; `composer.json`, `phpunit.xml`, `phpstan.neon`, `artisan` | `php <file>`; `composer install`, `phpunit` and `phpstan analyse` (from `vendor/bin`), `php artisan serve` |
 | `zig` | `build.zig`; a `.zig` file | `zig build`, `zig build run`, `zig build test`; `zig run <file>` (outside a `build.zig` project), `zig test <file>` |
+| `swift` | `Package.swift`; a `.swift` file | `swift build`, `swift run`, `swift test`; `swift <file>` (outside a package) |
 | `ruby` | a `.rb` file; `Gemfile`, `.rspec`, `bin/rails` | `ruby <file>`; `bundle install`, `rspec` (with `bundle exec` in a Bundler project), `rails server`. Rakefile tasks come from overseer |
 | `kotlin` | a `.kt` / `.kts` file outside a Gradle or Maven project | `kotlinc <file>` (compiles and runs; a `.kts` file runs as a script). Gradle and Maven projects get the `java` pack's tasks |
 | `terraform` | a folder with `.tf` files | `terraform init`, `terraform validate`, `terraform plan`, `terraform fmt -check -recursive` (with `tofu` when only OpenTofu is installed) |
