@@ -28,7 +28,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `go` | gopls | goimports و gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (با rustaceanvim ⁵) | rustfmt ³ | rust-analyzer | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
-| `java` | jdtls | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
+| `java` | jdtls (با [nvim-jdtls و Lombok](#java)) | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
 | `bash` | bashls | shfmt | shellcheck (از طریق bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm برای lint |
 | `yaml` | yamlls | yamlls | yamlls (schema) | – | Node.js / npm |
@@ -154,6 +154,21 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخلی easy-dotnet خاموش است تا خطاها دو بار گزارش نشوند) و adapter نئوتست خودش را هم (`<leader>T`)؛ اجراکنندهٔ تست easy-dotnet با `:Dotnet testrunner` باز می‌شود. گزینه‌هایش در `config.easy_dotnet` قرار می‌گیرند. اگر می‌خواهید easy-dotnet خودش Roslyn را اجرا کند، `config.easy_dotnet = { lsp = { enabled = true } }` را بگذارید و سرور CodeArt را با `vim.lsp.enable("roslyn_ls", false)` در `config.lsp` خاموش کنید (بدون `razor`).
 
 ### Java {#java}
+
+بستهٔ `java` سرور jdtls را همراه [nvim-jdtls](https://github.com/mfussenegger/nvim-jdtls) در سمت کلاینت اجرا می‌کند، پس تولید کد و refactorهای jdtls مثل VS Code کار می‌کنند. در یک فایل Java:
+
+| کلید | کارش |
+|------|------|
+| `<leader>ljo` | مرتب کردن importها (اگر یک نام در چند پکیج باشد می‌پرسد) |
+| `<leader>ljg` | تولید کد: getter و setter، constructor، `toString()`، `hashCode()` و `equals()`، override یا پیاده‌سازی متدها، افزودن importهای جاافتاده |
+| `<leader>ljr` | منوی refactor (code actionهایی که jdtls روی مکان‌نما پیشنهاد می‌دهد: inline، تبدیل، جابه‌جایی و ...) |
+| `<leader>ljv` | استخراج متغیر (در حالت normal عبارت زیر مکان‌نما، در حالت visual متن انتخاب‌شده) |
+| `<leader>ljV` | استخراج متغیر و جایگزینی همهٔ تکرارها |
+| `<leader>ljc` | استخراج ثابت |
+| `<leader>ljm` | استخراج متد (اول خط‌ها را انتخاب کنید) |
+| `<leader>ljs` | رفتن به پیاده‌سازی متد در کلاس پدر |
+
+همین کارها در منوی code action (`<leader>la`) هم هستند. بعضی از آن‌ها اول سؤال می‌پرسند، مثلاً کدام فیلدها در `toString()` بیایند یا کدام `List` import شود.
 
 **Lombok:** بستهٔ jdtls در Mason فایل `lombok.jar` را همراه دارد و CodeArt سرور jdtls را با آن به شکل `-javaagent` اجرا می‌کند؛ پس `@Getter`، `@Builder`، `@Data` و بقیه شناخته می‌شوند: خطای اشتباه «method undefined» نمی‌بینید و تکمیل خودکار متدهای تولیدشده را می‌شناسد. پروژهٔ شما همچنان باید Lombok را به‌عنوان وابستگی داشته باشد (`provided` در Maven، `compileOnly` و `annotationProcessor` در Gradle). گزینه‌های JVM اضافه برای jdtls در `$JDTLS_JVM_ARGS` قرار می‌گیرند، مثل nvim-lspconfig.
 

@@ -2440,6 +2440,54 @@ test("java: jdtls runs Lombok as a javaagent when Mason's jdtls has lombok.jar",
   end
 end)
 
+test("java: <leader>lj maps for code generation and refactors in jdtls buffers", function()
+  local cfg = require("codeart.languages.java").lsp_config.jdtls
+  local buf = vim.api.nvim_create_buf(false, true)
+  cfg.on_attach({ name = "jdtls" }, buf)
+  cfg.on_attach({ name = "jdtls" }, buf) -- a second attach adds nothing
+  local maps = {}
+  for _, mode in ipairs({ "n", "x" }) do
+    for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+      maps[#maps + 1] = mode .. " " .. m.lhs:gsub("^ ", "<leader>"):gsub("^\\", "<leader>")
+    end
+  end
+  table.sort(maps)
+  for _, want in ipairs({
+    "n <leader>ljo",
+    "n <leader>ljg",
+    "n <leader>ljr",
+    "n <leader>ljv",
+    "x <leader>ljv",
+    "n <leader>ljc",
+    "x <leader>ljc",
+    "n <leader>ljm",
+    "x <leader>ljm",
+  }) do
+    check(vim.tbl_contains(maps, want), want .. " missing: " .. vim.inspect(maps))
+  end
+  eq(#maps, 12, "number of maps")
+  vim.api.nvim_buf_delete(buf, { force = true })
+  check(type(cfg.before_init) == "function", "before_init")
+  local params = {
+    capabilities = {
+      textDocument = { codeAction = { codeActionLiteralSupport = { codeActionKind = { valueSet = { "source" } } } } },
+    },
+  }
+  local lazy = vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "nvim-jdtls")
+  if not exists(lazy) then
+    error("SKIP nvim-jdtls not installed; checked the maps only", 0)
+  end
+  vim.opt.rtp:append(lazy)
+  cfg.before_init(params, {})
+  check(
+    vim.tbl_get(params, "initializationOptions", "extendedClientCapabilities", "generateToStringPromptSupport"),
+    "extended capabilities: " .. vim.inspect(params.initializationOptions)
+  )
+  local kinds = params.capabilities.textDocument.codeAction.codeActionLiteralSupport.codeActionKind.valueSet
+  check(vim.tbl_contains(kinds, "source.generate.toString"), "code action kinds: " .. vim.inspect(kinds))
+  check(vim.lsp.commands["java.action.generateToStringPrompt"] ~= nil, "nvim-jdtls client commands")
+end)
+
 -- A fake LSP client for the inlay hint / code lens attach code.
 local HINTS_PROBE = [[
 local hints = require("codeart.plugins.lsp.hints")

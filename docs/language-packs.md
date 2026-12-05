@@ -28,7 +28,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
-| `java` | jdtls | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
+| `java` | jdtls (with [nvim-jdtls and Lombok](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
 | `yaml` | yamlls | yamlls | yamlls (schemas) | – | Node.js / npm |
@@ -156,6 +156,21 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 CodeArt keeps its own language server (easy-dotnet's Roslyn is off, so diagnostics are not reported twice) and its neotest adapter (`<leader>T`); easy-dotnet's test runner is on `:Dotnet testrunner`. Its options go in `config.easy_dotnet`; to let easy-dotnet run Roslyn instead, set `config.easy_dotnet = { lsp = { enabled = true } }` and turn CodeArt's off with `vim.lsp.enable("roslyn_ls", false)` in `config.lsp` (without `razor`).
 
 ### Java {#java}
+
+The `java` pack starts jdtls with [nvim-jdtls](https://github.com/mfussenegger/nvim-jdtls) on the client side, so jdtls' code generation and refactors work as in VS Code. In a Java file:
+
+| Keys | What they do |
+|------|--------------|
+| `<leader>ljo` | Organize imports (asks when a name could come from several packages) |
+| `<leader>ljg` | Generate: getters and setters, constructors, `toString()`, `hashCode()` and `equals()`, override or implement methods, add missing imports |
+| `<leader>ljr` | Refactor menu (the code actions jdtls offers on the cursor: inline, convert, move, ...) |
+| `<leader>ljv` | Extract variable (normal mode: the expression on the cursor; visual mode: the selection) |
+| `<leader>ljV` | Extract variable and replace all occurrences |
+| `<leader>ljc` | Extract constant |
+| `<leader>ljm` | Extract method (select the lines first) |
+| `<leader>ljs` | Go to the super implementation of the method |
+
+The same actions are in the code action menu (`<leader>la`). Some ask first, for example which fields go into `toString()` or which `List` to import.
 
 **Lombok:** Mason's jdtls package comes with `lombok.jar`, and CodeArt starts jdtls with it as a `-javaagent`, so `@Getter`, `@Builder`, `@Data` and the rest are understood: no false "method undefined" errors, and completion knows the generated methods. Your project still needs Lombok as a dependency (`provided` in Maven, `compileOnly` and `annotationProcessor` in Gradle). Extra JVM options for jdtls go in `$JDTLS_JVM_ARGS`, as with nvim-lspconfig.
 
