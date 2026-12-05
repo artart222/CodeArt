@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Debug front ends in Chrome** (`web` pack): js-debug's `pwa-chrome` adapter is registered next to `pwa-node`, with **Launch Chrome against localhost** and **Attach to Chrome (port 9222)** for JavaScript, TypeScript, JSX/TSX and `.vue` files. The page Chrome opens is `config.language_packs.web.chrome_url` (default `http://localhost:5173`, Vite's dev server). `.vscode/launch.json` files with `"type": "chrome"` work too. See [Debugging](docs/debugging.md#front-ends-in-chrome).
+- **Pack options** under `config.language_packs.<pack>`, checked for typos and wrong types like every other setting.
+
 ## [2.9.1] - 2026-12-03
 
 ### Highlights

@@ -3,6 +3,24 @@
 
 local M = {}
 
+---A built-in pack's option: config.language_packs.<pack>.<key> from the
+---merged settings, or its default from lua/codeart/defaults.lua when the
+---settings are not loaded (yet). Safe to call while the packs load.
+---@param pack string e.g. "csharp"
+---@param key string e.g. "easy_dotnet"
+---@return any
+function M.option(pack, key)
+  local uc = package.loaded["codeart.user_config"]
+  local values = type(uc) == "table" and uc.values or nil
+  local packs = type(values) == "table" and type(values.config) == "table" and values.config.language_packs or nil
+  local opts = type(packs) == "table" and packs[pack] or nil
+  if type(opts) == "table" and opts[key] ~= nil then
+    return opts[key]
+  end
+  local defaults = require("codeart.defaults").config.language_packs[pack]
+  return type(defaults) == "table" and defaults[key] or nil
+end
+
 ---Set launch configurations for filetypes that have none yet, so ones from
 ---mason-nvim-dap or your own config are never replaced.
 ---@param dap table require("dap")

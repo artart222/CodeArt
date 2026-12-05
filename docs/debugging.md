@@ -21,7 +21,7 @@ Before 2.7 the function keys only worked after the key map plugin had loaded; no
 | Pack | Adapter | Launch configurations |
 |------|---------|-----------------------|
 | `python` | debugpy | Launch file; Launch file with arguments. Uses `$VIRTUAL_ENV`, `$CONDA_PREFIX`, `./.venv` or `./venv` when there is one |
-| `web` | js-debug (`pwa-node`, also answers to `node`) | Launch file (Node.js); Attach to a Node.js process |
+| `web` | js-debug (`pwa-node` and `pwa-chrome`, also answer to `node` and `chrome`) | Launch file (Node.js); Attach to a Node.js process; Launch Chrome against localhost; Attach to Chrome (port 9222). `.vue` files get the two Chrome ones (turn on `web` with `vue`). See [Front ends in Chrome](#front-ends-in-chrome) |
 | `lua` | local-lua-debugger | Launch file (Lua), run with luajit (or lua) |
 | `go` | delve | Debug package; Debug file; Debug test (package) |
 | `rust` | codelldb | Launch: asks for the program (`target/debug/...`). Run `cargo build` first. `:RustLsp debuggables` (rustaceanvim) lists the binaries and tests to debug without asking for a path |
@@ -38,6 +38,28 @@ Before 2.7 the function keys only worked after the key map plugin had loaded; no
 | `elixir` | ElixirLS's debug adapter (`mix_task`) | mix test; mix run |
 
 [mason-nvim-dap](https://github.com/jay-babu/mason-nvim-dap.nvim) sets up adapters it knows about first (debugpy, delve, codelldb, bash, netcoredbg, php, kotlin, dart and elixir); a pack then only adds what is still missing.
+
+## Front ends in Chrome
+
+The `web` pack also debugs JavaScript and TypeScript that runs in the browser (React, Vue, Svelte, plain pages, ...) with the same js-debug adapter, so there is nothing more to install. You need Google Chrome (or Chromium); js-debug finds it on its own.
+
+1. Start your dev server as usual (`npm run dev`, or the `npm` task in `<leader>R`).
+2. Set a breakpoint in a `.ts`, `.tsx`, `.js`, `.jsx` or `.vue` file and press `<F5>`.
+3. Pick **Launch Chrome against localhost**. CodeArt opens a new Chrome window on the dev server's page and stops at your breakpoints. Source maps from Vite, webpack and the like map the bundled code back to your files; `webRoot` is the project folder.
+
+**Launch Chrome against localhost** opens `http://localhost:5173` (Vite's dev server) by default. For Create React App, Next.js or another port, set the page in `user/settings.lua`:
+
+```lua
+M.config = {
+  language_packs = {
+    web = { chrome_url = "http://localhost:3000" },
+  },
+}
+```
+
+**Attach to Chrome (port 9222)** connects to a Chrome you started yourself with remote debugging on, for example `google-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug` (on macOS: `open -a "Google Chrome" --args --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug`). Use it to debug in a browser window that keeps its tabs and logins between sessions.
+
+For Microsoft Edge or another browser, or a different page per project, put a configuration in `.vscode/launch.json` with `"type": "chrome"` (or `"pwa-chrome"`) and `"runtimeExecutable"` set to the browser; CodeArt reads it like VS Code does.
 
 ## Your own launch configurations
 

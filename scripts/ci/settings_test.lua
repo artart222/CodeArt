@@ -2256,6 +2256,84 @@ R.cmd = type(opts.server.cmd)
   eq(r.issues, {}, "issues")
 end)
 
+-- Calls a built-in pack's dap() on a fake nvim-dap, with `bins` as the
+-- programs install.bin() finds.
+local function pack_dap(name, bins)
+  local install = require("codeart.languages.install")
+  local orig = install.bin
+  install.bin = function(n)
+    return bins[n]
+  end
+  package.loaded["codeart.languages." .. name] = nil
+  local dap = { adapters = {}, configurations = {} }
+  local ok, err = pcall(function()
+    require("codeart.languages." .. name).dap(dap)
+  end)
+  install.bin = orig
+  if not ok then
+    error(err, 0)
+  end
+  return dap
+end
+
+local function config_names(list)
+  return vim.tbl_map(function(c)
+    return c.name
+  end, list or {})
+end
+
+test("web: js-debug debugs Node.js and Chrome (pwa-chrome), also for .vue files", function()
+  local dap = pack_dap("web", { ["js-debug-adapter"] = "/m/js-debug-adapter" })
+  for _, name in ipairs({ "pwa-node", "pwa-chrome" }) do
+    local a = dap.adapters[name]
+    check(type(a) == "table" and a.executable.command == "/m/js-debug-adapter", name .. " adapter: " .. vim.inspect(a))
+  end
+  check(type(dap.adapters.chrome) == "function", "chrome alias for launch.json")
+  local got
+  local cfg = { type = "chrome" }
+  dap.adapters.chrome(function(a)
+    got = a
+  end, cfg)
+  eq(cfg.type, "pwa-chrome", "chrome alias rewrites the type")
+  check(got == dap.adapters["pwa-chrome"], "chrome alias uses the pwa-chrome adapter")
+  for _, ft in ipairs({ "javascript", "typescript", "javascriptreact", "typescriptreact" }) do
+    eq(config_names(dap.configurations[ft]), {
+      "Launch file (Node.js)",
+      "Attach to a Node.js process",
+      "Launch Chrome against localhost",
+      "Attach to Chrome (port 9222)",
+    }, ft .. " configurations")
+  end
+  eq(config_names(dap.configurations.vue), {
+    "Launch Chrome against localhost",
+    "Attach to Chrome (port 9222)",
+  }, "vue configurations")
+  local launch, attach = dap.configurations.typescript[3], dap.configurations.typescript[4]
+  eq(launch.url(), "http://localhost:5173", "default chrome_url")
+  eq({ launch.request, launch.webRoot, attach.request, attach.port }, {
+    "launch",
+    "${workspaceFolder}",
+    "attach",
+    9222,
+  }, "chrome configuration fields")
+  local none = pack_dap("web", {})
+  eq(none.adapters["pwa-chrome"], nil, "no adapter without js-debug")
+end)
+
+test("web: config.language_packs.web.chrome_url sets the page Chrome opens; typos are reported", function()
+  local box = new_box()
+  write(
+    box.user_file,
+    'return { languages = { "web" }, config = { language_packs = { web = { chrome_url = "http://localhost:3000", chrome_ulr = 1 } } } }\n'
+  )
+  local r = boot(box, [[R.url = require("codeart.languages.util").option("web", "chrome_url")]])
+  eq(r.url, "http://localhost:3000", "chrome_url from settings")
+  check(
+    #r.issues == 1 and r.issues[1]:find("config.language_packs.web.chrome_ulr", 1, true),
+    "typo not reported: " .. vim.inspect(r.issues)
+  )
+end)
+
 -- A fake LSP client for the inlay hint / code lens attach code.
 local HINTS_PROBE = [[
 local hints = require("codeart.plugins.lsp.hints")
