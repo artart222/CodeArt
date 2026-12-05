@@ -202,6 +202,15 @@ M.packages = {
     apk = "elixir",
     winget = "?Use the Elixir installer from https://elixir-lang.org/install.html#windows",
   },
+  r = {
+    brew = "r",
+    apt = "r-base r-base-dev",
+    pacman = "r",
+    dnf = "R",
+    zypper = "R-base R-base-devel",
+    apk = "R R-dev",
+    winget = "RProject.R",
+  },
   clipboard = {
     brew = "?nothing to install: pbcopy and pbpaste are built into macOS",
     apt = "!sudo apt install xclip (X11) or sudo apt install wl-clipboard (Wayland)",
@@ -246,6 +255,8 @@ M.runtime_tool = {
   nix = "nix",
   elixir = "elixir",
   mix = "elixir",
+  R = "r",
+  Rscript = "r",
 }
 
 ---The package manager to suggest on this machine: "brew", "winget", a Linux

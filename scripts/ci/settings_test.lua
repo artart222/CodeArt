@@ -917,7 +917,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 26, "number of built-in packs")
+  eq(#L.builtin, 27, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -974,7 +974,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 26, "active packs")
+  eq(#r.lang_names, 27, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2639,6 +2639,62 @@ R.dap_types = vim.tbl_map(function(c) return c.type end, fake.configurations.swi
   eq(r.issues, {}, "issues")
 end)
 
+test("r: the R languageserver, air in air.toml projects, R.nvim for the console", function()
+  local box = new_box()
+  local probe = [[
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.lsp_exclude = tools.lsp_exclude
+R.fmt = tools.formatters_by_ft.r
+R.air_require_cwd = tools.formatters.air and tools.formatters.air.require_cwd
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.treesitter = tools.treesitter
+local spec
+for _, s in ipairs(require("codeart.languages").plugin_specs(false)) do
+  if s[1] == "R-nvim/R.nvim" then spec = s end
+end
+R.rnvim_enabled = spec and spec.enabled
+-- No R on PATH: the server is not started (no error on every R file).
+local cfg = tools.lsp_config.r_language_server
+local executable = vim.fn.executable
+local started = {}
+vim.fn.executable = function(name) if name == "R" then return 0 end return executable(name) end
+cfg.root_dir(0, function(dir) started[#started + 1] = dir end)
+R.started_without_r = #started
+vim.fn.executable = function(name) if name == "R" then return 1 end return executable(name) end
+cfg.root_dir(0, function(dir) started[#started + 1] = dir end)
+R.started_with_r = #started
+vim.fn.executable = executable
+R.cmd_is_function = type(cfg.cmd) == "function"
+]]
+  write(box.user_file, 'return { languages = { "r" } }\n')
+  local r = boot(box, probe)
+  eq(r.lsp, { "r_language_server" }, "servers")
+  check(
+    vim.tbl_contains(r.lsp_exclude, "air"),
+    "air is not started as a language server: " .. vim.inspect(r.lsp_exclude)
+  )
+  eq(r.fmt, { "air" }, "formatters")
+  eq(r.air_require_cwd, true, "air only in projects with an air.toml")
+  eq(r.mason, { "r-languageserver", "air" }, "mason packages")
+  eq(r.treesitter, { "r", "rnoweb" }, "parsers")
+  eq(r.rnvim_enabled, true, "R.nvim on by default")
+  eq(r.started_without_r, 0, "no server without R")
+  eq(r.started_with_r, 1, "server with R")
+  eq(r.cmd_is_function, true, "Mason's launcher or R from PATH")
+  eq(r.issues, {}, "issues")
+  write(box.user_file, 'return { languages = { "r" }, config = { language_packs = { r = { r_nvim = false } } } }\n')
+  r = boot(box, probe)
+  eq(r.rnvim_enabled, false, "r_nvim = false turns R.nvim off")
+  eq(r.issues, {}, "issues with r_nvim = false")
+  write(box.user_file, "return { config = { language_packs = { r = { rnvim = false } } } }\n")
+  r = boot(box, "")
+  check(
+    #r.issues == 1 and r.issues[1]:find("did you mean `config.language_packs.r.r_nvim`", 1, true),
+    vim.inspect(r.issues)
+  )
+end)
+
 test("java: jdtls runs Lombok as a javaagent when Mason's jdtls has lombok.jar", function()
   local install = require("codeart.languages.install")
   local orig_path, orig_start = install.package_path, vim.lsp.rpc.start
@@ -3266,6 +3322,11 @@ test("run templates: each kind of project gets its tasks", function()
     "lone/r.swift",
     "helmc/Chart.yaml",
     "helmc/templates/d.yaml",
+    "rpkg/DESCRIPTION",
+    "rpkg/R/a.R",
+    "rpkg/tests/testthat/test-a.R",
+    "lone/s.R",
+    "lone/t.Rmd",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -3337,6 +3398,9 @@ R.cases = {
   helm = gen("helmc/templates/d.yaml", "helm"),
   swiftp = gen("swiftp/Sources/App/main.swift", "swift"),
   swift = gen("lone/r.swift", "swift"),
+  rpkg = gen("rpkg/R/a.R", "r"),
+  rfile = gen("lone/s.R", "r"),
+  rmd = gen("lone/t.Rmd", "rmd"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -3379,6 +3443,10 @@ vim.fn.executable = executable
   eq(names("swiftp"), { "swift build", "swift run", "swift test" }, "Swift package")
   eq(r.cases.swiftp["swift build"].cwd, "swiftp", "swift build runs in the package")
   eq(names("swift"), { "swift r.swift" }, "single Swift file")
+  eq(names("rpkg"), sorted({ "R CMD INSTALL .", "R CMD build .", "Rscript a.R", "testthat" }), "R package")
+  eq(r.cases.rpkg["testthat"].cwd, "rpkg", "testthat runs in the package")
+  eq(names("rfile"), { "Rscript s.R" }, "single R file")
+  eq(names("rmd"), { "render t.Rmd" }, "R Markdown file")
   eq(names("go"), { "go run main.go" }, "single Go file")
   eq(names("gomod"), sorted({ "go build ./...", "go run .", "go test ./...", "go vet ./..." }), "go.mod")
   eq(names("uv"), { "python m.py", "uv sync" }, "uv project")

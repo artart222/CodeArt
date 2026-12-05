@@ -570,6 +570,22 @@ local function check_languages()
       health.ok("SchemaStore.nvim provides JSON schemas for jsonls")
     end
   end
+  if vim.tbl_contains(languages.names, "r") and require("codeart.languages.util").option("r", "r_nvim") ~= false then
+    -- R.nvim compiles its helpers (rnvimserver, and the nvimcom R package)
+    -- the first time it starts R.
+    if fn.has("win32") == 1 then
+      health.info(
+        "r: R.nvim builds its helpers with Rtools the first time it starts R (https://cran.r-project.org/bin/windows/Rtools/)"
+      )
+    elseif fn.executable("make") == 1 and first_executable({ "cc", "gcc", "clang" }) then
+      health.ok("r: make and a C compiler are there for R.nvim's helpers")
+    else
+      health.warn(
+        "r: R.nvim needs make and a C compiler to build its helpers (rnvimserver, nvimcom), so the R console will not start",
+        advice("Install a C toolchain", "cc")
+      )
+    end
+  end
 end
 
 -- Test runner programs per pack (any one is enough); the adapter runs them.

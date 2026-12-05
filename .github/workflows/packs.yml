@@ -171,6 +171,12 @@ jobs:
           else
             echo "::warning::No Swift toolchain on this runner: the swift pack's server and run checks are skipped"
           fi
+      # Public RSPM: binary R packages, so Mason's r-languageserver install
+      # does not compile its dependencies.
+      - if: matrix.pack == 'r'
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
       - if: matrix.pack == 'nix'
         uses: cachix/install-nix-action@v32
       - if: matrix.pack == 'nix'

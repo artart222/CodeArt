@@ -37,9 +37,10 @@ local M = {}
 -- Language packs: everything a language needs (language servers, formatter,
 -- linter, treesitter parsers and debugger), installed with Mason after
 -- startup. Built-in packs: bash, cpp (C/C++), csharp, dart, docker, elixir,
--- go, java, kotlin, lua, markdown, nix, php, powershell, python, ruby, rust,
--- sql, terraform, tex (LaTeX, Typst), toml, vue, web (JavaScript, TypeScript,
--- HTML, CSS, JSON), yaml, zig. Your own packs go in user/languages/<name>.lua.
+-- go, java, kotlin, lua, markdown, nix, php, powershell, python, r, ruby,
+-- rust, sql, swift, terraform, tex (LaTeX, Typst), toml, vue, web
+-- (JavaScript, TypeScript, HTML, CSS, JSON), yaml, zig. Your own packs go in
+-- user/languages/<name>.lua.
 -- The default is { "lua" }; setting this replaces the list and {} turns
 -- every pack off. :CodeArtLanguages shows what is installed.
 -- M.languages = { "python", "web", "lua" }
@@ -148,6 +149,7 @@ M.config = {
   --   auto_install = true,
   --   web = { chrome_url = "http://localhost:5173" }, -- page Chrome debugging opens
   --   csharp = { razor = false, easy_dotnet = false }, -- Razor/Blazor, :Dotnet
+  --   r = { r_nvim = true }, -- R.nvim, the R console
   -- },
 
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.

@@ -21,7 +21,7 @@ M.extra_which_keys = {}
 -- Language packs: language servers, formatters, linters, treesitter parsers
 -- and a debugger per language, installed with Mason (lua/codeart/languages/).
 -- Built-in: bash, cpp (C/C++), csharp, dart, docker, elixir, go, java,
--- kotlin, lua, markdown, nix, php, powershell, python, ruby, rust, sql,
+-- kotlin, lua, markdown, nix, php, powershell, python, r, ruby, rust, sql,
 -- swift, terraform, tex (LaTeX, Typst), toml, vue, web (JavaScript,
 -- TypeScript, HTML, CSS, JSON), yaml, zig.
 -- Your own packs go in <config>/user/languages/<name>.lua. Setting this replaces
@@ -141,6 +141,11 @@ M.config = {
       -- easy-dotnet.nvim: :Dotnet for solutions, projects, NuGet, tests,
       -- new items and secrets. Options go in config.easy_dotnet.
       easy_dotnet = false,
+    },
+    r = {
+      -- R.nvim: the R console (send code to R, object browser, help,
+      -- R Markdown). Options go in config.r_nvim.
+      r_nvim = true,
     },
   },
 
