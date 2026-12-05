@@ -2403,6 +2403,47 @@ test("csharp: a wrong type or a typo in config.language_packs.csharp is reported
   )
 end)
 
+test("yaml: Helm chart templates get the helm filetype and helm_ls while the pack is on", function()
+  local box = new_box()
+  local chart = vim.fs.joinpath(box.dir, "chart")
+  for _, f in ipairs({ "Chart.yaml", "values.yaml", "templates/d.yaml", "templates/_h.tpl", "templates/NOTES.txt" }) do
+    write(vim.fs.joinpath(chart, f), "")
+  end
+  write(vim.fs.joinpath(box.dir, "plain/templates/x.yaml"), "")
+  local probe = string.format(
+    [[
+local dir = %q
+local function ft(f)
+  return vim.filetype.match({ filename = vim.fs.joinpath(dir, f) }) or ""
+end
+R.fts = {}
+for _, f in ipairs({ "chart/Chart.yaml", "chart/values.yaml", "chart/templates/d.yaml", "chart/templates/_h.tpl", "chart/templates/NOTES.txt", "plain/templates/x.yaml" }) do
+  R.fts[f] = ft(f)
+end
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.treesitter = tools.treesitter
+]],
+    box.dir
+  )
+  write(box.user_file, 'return { languages = { "yaml" } }\n')
+  local r = boot(box, probe)
+  eq(r.fts, {
+    ["chart/Chart.yaml"] = "yaml",
+    ["chart/values.yaml"] = "yaml",
+    ["chart/templates/d.yaml"] = "helm",
+    ["chart/templates/_h.tpl"] = "helm",
+    ["chart/templates/NOTES.txt"] = "helm",
+    ["plain/templates/x.yaml"] = "yaml",
+  }, "filetypes with the yaml pack")
+  eq(r.lsp, { "yamlls", "helm_ls" }, "servers")
+  eq(r.treesitter, { "yaml", "helm" }, "parsers")
+  eq(r.issues, {}, "issues")
+  write(box.user_file, 'return { languages = { "lua" } }\n')
+  r = boot(box, probe)
+  eq(r.fts["chart/templates/d.yaml"], "yaml", "no helm detection without the yaml pack")
+end)
+
 test("java: jdtls runs Lombok as a javaagent when Mason's jdtls has lombok.jar", function()
   local install = require("codeart.languages.install")
   local orig_path, orig_start = install.package_path, vim.lsp.rpc.start
@@ -3014,6 +3055,8 @@ test("run templates: each kind of project gets its tasks", function()
     "lone/p.exs",
     "mixp/mix.exs",
     "mixp/lib/q.ex",
+    "helmc/Chart.yaml",
+    "helmc/templates/d.yaml",
   }
   for _, f in ipairs(files) do
     write(vim.fs.joinpath(base, f), "")
@@ -3082,6 +3125,7 @@ R.cases = {
   nix = gen("lone/o.nix", "nix"),
   exs = gen("lone/p.exs", "elixir"),
   mix = gen("mixp/lib/q.ex", "elixir"),
+  helm = gen("helmc/templates/d.yaml", "helm"),
 }
 local cmake = {}
 for _, t in ipairs(rt.generate({ dir = vim.fs.joinpath(base, "cmake/src"), filetype = "cpp", codeart_file = vim.fs.joinpath(base, "cmake/src/a.cpp") })) do
@@ -3119,6 +3163,8 @@ vim.fn.executable = executable
   eq(names("toml"), { "taplo check g.toml" }, "toml")
   eq(names("yaml"), { "yamllint h.yaml" }, "yaml")
   eq(names("gh"), { "actionlint", "yamllint ci.yml" }, "workflow folder")
+  eq(names("helm"), { "helm lint", "helm template" }, "Helm chart template")
+  eq(r.cases.helm["helm lint"].cwd, "helmc", "helm lint runs in the chart")
   eq(names("go"), { "go run main.go" }, "single Go file")
   eq(names("gomod"), sorted({ "go build ./...", "go run .", "go test ./...", "go vet ./..." }), "go.mod")
   eq(names("uv"), { "python m.py", "uv sync" }, "uv project")

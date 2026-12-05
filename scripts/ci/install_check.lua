@@ -80,6 +80,9 @@ end
 
 -- A file extension per pack for the language server check.
 local EXT = { lua = "lua", python = "py", go = "go", rust = "rs", bash = "sh", yaml = "yaml", toml = "toml" }
+-- Servers to expect on that file when not all of pack.lsp (helm_ls only
+-- attaches to chart templates; scripts/ci/pack_check.lua checks it).
+local SERVERS = { yaml = { "yamlls" } }
 
 local function check_lsp()
   local dir = vim.fn.tempname()
@@ -91,8 +94,8 @@ local function check_lsp()
       vim.fn.writefile({ "" }, file)
       vim.cmd.edit(vim.fn.fnameescape(file))
       local buf = vim.api.nvim_get_current_buf()
-      local want = {}
-      for _, name in ipairs(pack.lsp) do
+      local want, servers = {}, SERVERS[pack.name] or pack.lsp
+      for _, name in ipairs(servers) do
         want[name] = true
       end
       local function attached()
@@ -119,7 +122,7 @@ local function check_lsp()
         problems[#problems + 1] = string.format(
           "lsp %s: expected %s to attach, got {%s} (see :LspInfo / :checkhealth vim.lsp)",
           pack.name,
-          table.concat(pack.lsp, ", "),
+          table.concat(servers, ", "),
           table.concat(names, ", ")
         )
       end

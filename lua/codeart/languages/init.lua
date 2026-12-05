@@ -16,6 +16,8 @@
 --   name             string, the name used in `languages`
 --   description      string, shown by :CodeArtLanguages and :checkhealth
 --   filetypes        string[], the filetypes the pack is for
+--   filetype         table for vim.filetype.add(), applied while the pack is
+--                    active: filetypes Neovim does not detect on its own
 --   lsp              string[], server names (nvim-lspconfig / vim.lsp.config)
 --   lsp_config       table<string, vim.lsp.Config>, defaults for those servers
 --   lsp_exclude      string[], Mason packages mason-lspconfig must not start
@@ -146,6 +148,7 @@ M.fields = {
   name = "string",
   description = "string",
   filetypes = "list",
+  filetype = "map_of_tables",
   lsp = "list",
   lsp_config = "map_of_tables",
   lsp_exclude = "list",
@@ -539,6 +542,16 @@ function M.setup(values)
   M.names, M.unknown, M.invalid = names, unknown, invalid
   M.packs = vim.tbl_map(M.get, names)
   M.tools = M.merge(M.packs)
+  for _, pack in ipairs(M.packs) do
+    if type(pack.filetype) == "table" then
+      local ok, err = pcall(vim.filetype.add, pack.filetype)
+      if not ok then
+        vim.schedule(function()
+          notify(string.format("Language pack %s: `filetype` failed: %s", pack.name, err))
+        end)
+      end
+    end
+  end
   values.languages = vim.deepcopy(names)
 
   local msgs = {}

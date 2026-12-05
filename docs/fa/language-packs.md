@@ -31,7 +31,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `java` | jdtls (با [nvim-jdtls و Lombok](#java)) | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
 | `bash` | bashls | shfmt | shellcheck (از طریق bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm برای lint |
-| `yaml` | yamlls | yamlls | yamlls (schema) | – | Node.js / npm |
+| `yaml` | yamlls، helm_ls ([چارت‌های Helm](#helm)) | yamlls | yamlls (schema) | – | Node.js / npm؛ helm برای کارهای چارت |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls (با [`razor`](#csharp) از راه roslyn.nvim) | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet)؛ Node.js / npm برای markup فایل‌های Razor |
@@ -173,6 +173,12 @@ CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخل�
 **Lombok:** بستهٔ jdtls در Mason فایل `lombok.jar` را همراه دارد و CodeArt سرور jdtls را با آن به شکل `-javaagent` اجرا می‌کند؛ پس `@Getter`، `@Builder`، `@Data` و بقیه شناخته می‌شوند: خطای اشتباه «method undefined» نمی‌بینید و تکمیل خودکار متدهای تولیدشده را می‌شناسد. پروژهٔ شما همچنان باید Lombok را به‌عنوان وابستگی داشته باشد (`provided` در Maven، `compileOnly` و `annotationProcessor` در Gradle). گزینه‌های JVM اضافه برای jdtls در `$JDTLS_JVM_ARGS` قرار می‌گیرند، مثل nvim-lspconfig.
 
 jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواهد (پروژه‌هایتان می‌توانند نسخه‌های قدیمی‌تر Java را هدف بگیرند).
+
+### چارت‌های Helm {#helm}
+
+بستهٔ `yaml` چارت‌های Helm را می‌شناسد: فایل‌های `.yaml` و `.tpl` داخل پوشهٔ `templates/` یک چارت (پوشه‌ای کنار `Chart.yaml`) و فایل `NOTES.txt` آن، به جای `yaml` نوع فایل `helm` می‌گیرند. در این فایل‌ها [helm_ls](https://github.com/mrjosh/helm-ls) عبارت‌های `{{ .Values.* }}`، `.Release`، `.Chart` و توابع قالب را تکمیل و بررسی می‌کند، توضیح hover و رفتن به تعریف در `values.yaml` دارد، و parser درخت‌نحو `helm` نحو قالب را رنگ‌آمیزی می‌کند. yamlls روی فایل‌های YAML ساده (`values.yaml`، `Chart.yaml`) می‌ماند، چون قالب‌های Go در آن فقط خطای اشتباه می‌سازند؛ helm_ls برای بخش‌های YAML یک قالب خودش yamlls را اجرا می‌کند.
+
+`<leader>R` در یک چارت `helm lint` و `helm template .` را پیشنهاد می‌دهد؛ هر دو به برنامهٔ `helm` روی PATH نیاز دارند.
 
 ## تنظیمات شما اولویت دارند
 

@@ -31,7 +31,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `java` | jdtls (with [nvim-jdtls and Lombok](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
-| `yaml` | yamlls | yamlls | yamlls (schemas) | – | Node.js / npm |
+| `yaml` | yamlls, helm_ls ([Helm charts](#helm)) | yamlls | yamlls (schemas) | – | Node.js / npm; helm for the chart tasks |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
 | `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet); Node.js / npm for Razor markup |
@@ -176,6 +176,12 @@ The same actions are in the code action menu (`<leader>la`). Some ask first, for
 
 jdtls needs Java 25 or newer to run (your projects can target older Java versions).
 
+### Helm charts {#helm}
+
+The `yaml` pack knows Helm charts: a `.yaml` or `.tpl` file under a chart's `templates/` folder (a folder next to `Chart.yaml`), and its `NOTES.txt`, get the `helm` filetype instead of `yaml`. There [helm_ls](https://github.com/mrjosh/helm-ls) completes and checks `{{ .Values.* }}`, `.Release`, `.Chart` and template functions, with hover docs and go to definition into `values.yaml`, and the tree-sitter `helm` parser highlights the template syntax. yamlls stays on plain YAML files (`values.yaml`, `Chart.yaml`), where Go templates would only give it false errors; helm_ls runs yamlls itself for the YAML parts of a template.
+
+`<leader>R` in a chart offers `helm lint` and `helm template .`; both need the `helm` program on PATH.
+
 ### Rust and rustaceanvim
 
 Since 2.7 the `rust` pack uses rustaceanvim, which starts rust-analyzer itself, so neither CodeArt nor mason-lspconfig do. rust-analyzer options move from `config.lsp` to `config.rustaceanvim`:
@@ -255,6 +261,7 @@ Every pack is checked when CodeArt starts. A pack that fails to load or has a wr
 | `name` | string | Optional; must match the file name |
 | `description` | string | Shown by `:CodeArtLanguages` |
 | `filetypes` | list of strings | The filetypes the pack is for |
+| `filetype` | table for `vim.filetype.add()` | Filetype detection the pack adds while it is on (the `yaml` pack's `helm` for chart templates) |
 | `lsp` | list of strings | Server names from [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig/tree/master/lsp). Mason-installed servers start automatically; servers already on PATH are enabled too |
 | `lsp_config` | `{ server = vim.lsp.Config }` | Defaults for those servers (before `config.lsp`) |
 | `lsp_exclude` | list of strings | Mason packages that must not be started as a language server |
