@@ -193,6 +193,7 @@ M.config = {
   extras = {
     editing = true, -- flash on s / S, treesitter text objects, grug-far on <leader>fr
     git = true,     -- diffview-plus: <leader>gD, <leader>gH, <leader>gX
+    notebooks = true, -- jupytext, molten, quarto: run Jupyter notebooks (<leader>j)
   },
 }
 ```
@@ -337,6 +338,7 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `ts_comments` | `false` | ts-comments.nvim |
 | `vim_matchup` | `false` | vim-matchup |
 | `resize` | `false` | Built-in edge-aware split resizing |
+| `molten` | molten-nvim (notebooks extra; CodeArt sets the `molten_*` variables from this table; see [Notebooks](notebooks.md#options)) |
 | `neotest` | `false` | neotest and the language packs' test adapters (`<leader>T`, `:CodeArtTest`; see [Testing](testing.md)) |
 | `lsp_file_operations` | `false` | nvim-lsp-file-operations: renaming or moving a file in neo-tree updates imports through the language server |
 | `overseer` | `false` | overseer.nvim: run and build tasks (`<leader>R`, `:CodeArtRun`, `:CodeArtBuild`; see [Running and building](running.md)) |
@@ -345,6 +347,9 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `treesitter_textobjects` | `false` | nvim-treesitter-textobjects, when the editing extra is on |
 | `grug_far` | `false` | grug-far.nvim, when the editing extra is on (`<leader>fr`) |
 | `diffview` | `false` | diffview-plus.nvim, when the git extra is on (`<leader>gD`, `<leader>gH`, `<leader>gX`) |
+| `jupytext` | `false` | jupytext.nvim, when the notebooks extra is on (`.ipynb` files as text; see [Notebooks](notebooks.md)) |
+| `molten` | `false` | molten-nvim, when the notebooks extra is on (run cells, `<leader>j`) |
+| `quarto` | `false` | quarto-nvim and otter.nvim, when the notebooks extra is on (LSP in Markdown and Quarto cells) |
 
 Old flag names from before 2.3 (`nord`, `truezen`, `neoscroll`, `lsp_signature`, `vim_resize`, `ts_context_commentstring`) are still read and mapped onto the new ones with a one-time notice. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md).
 
@@ -367,6 +372,7 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `gitsigns` | gitsigns.nvim |
 | `grug_far` | grug-far.nvim (editing extra) |
 | `indent_blankline` | indent-blankline.nvim |
+| `jupytext` | jupytext.nvim (notebooks extra; `config.notebooks.format` picks the text format) |
 | `lint` | nvim-lint (`linters_by_ft`, opt-in) |
 | `lspsaga` | lspsaga.nvim |
 | `lualine` | lualine.nvim |
@@ -378,8 +384,10 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `nvim_ts_autotag` | nvim-ts-autotag |
 | `nvim_web_devicons` | nvim-web-devicons |
 | `onedark` | onedark.nvim |
+| `otter` | otter.nvim (notebooks extra) |
 | `outline` | outline.nvim |
 | `overseer` | overseer.nvim (the task list opens at the bottom) |
+| `quarto` | quarto-nvim (notebooks extra) |
 | `resession` | resession.nvim (used when [sessions](#sessions) are on) |
 | `rustaceanvim` | rustaceanvim (the `rust` pack; see [Language packs](language-packs.md#rust-and-rustaceanvim)) |
 | `scrollview` | nvim-scrollview |
@@ -417,6 +425,10 @@ These keys are CodeArt's own:
 | `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
 | `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
 | `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |
+| `extras.notebooks` | `false` | jupytext.nvim, molten-nvim and quarto-nvim: run Jupyter notebooks on `<leader>j` (see [Notebooks](notebooks.md)) |
+| `notebooks.format` | `"percent"` | Text form of a `.ipynb` file: `"percent"`, `"markdown"` or `"quarto"` |
+| `notebooks.markdown` | `true` | LSP in code cells of Markdown files (otter.nvim) |
+| `notebooks.python` | `""` | Python that has pynvim and jupyter_client (becomes `vim.g.python3_host_prog`); `""` keeps Neovim's own |
 | `statusline_hide` | `dashboard`, `alpha`, `TelescopePrompt`, `TelescopeResults`, `lazy`, `lspinfo`, `mason`, `neo-tree`, `neo-tree-popup` | Filetypes whose windows hide the global statusline. Setting it replaces the whole list |
 | `cursorline_hide` | the same plus `toggleterm`, `dap-repl`, `dapui_console` | Filetypes whose windows hide the cursorline. Setting it replaces the whole list |
 | `snacks.scroll.hide_cursor` | `true` | Hide the cursor while a smooth-scroll animation runs (needs `termguicolors`) |

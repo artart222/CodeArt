@@ -66,6 +66,15 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 |--------|---------|------|
 | [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim) | LLM chat (`<leader>aa`) and inline edits (`<leader>ai`); the AI [extra](extras.md), off by default (see [AI](ai.md)) | `config.extras.ai`, then `codecompanion` |
 
+## Notebooks
+
+| Plugin | Purpose | Flag |
+|--------|---------|------|
+| [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) | Open and save `.ipynb` files as text; the notebooks [extra](extras.md), off by default (see [Notebooks](notebooks.md)) | `config.extras.notebooks`, then `jupytext` |
+| [molten-nvim](https://github.com/benlubas/molten-nvim) | Run cells in a Jupyter kernel with the output under the cell (`<leader>j`); notebooks extra | `config.extras.notebooks`, then `molten` |
+| [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) | Quarto and Markdown cells; notebooks extra | `config.extras.notebooks`, then `quarto` |
+| [otter.nvim](https://github.com/jmbuhr/otter.nvim) | LSP, completion and diagnostics inside code cells (a quarto-nvim dependency); notebooks extra | `config.extras.notebooks`, then `quarto` |
+
 ## Git and terminal
 
 | Plugin | Purpose | Flag |
