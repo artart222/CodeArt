@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- **netcoredbg on Apple silicon**: Mason's package points at an Intel build (`netcoredbg-osx-amd64.tar.gz`, which the current release does not have, and which could not debug arm64 .NET anyway). CodeArt now installs Samsung's `osx-arm64` build of the same release through its own Mason registry (`lua/codeart/mason_registry/`, listed first on Apple silicon only), so C# debugging works there out of the box. `:checkhealth codeart` warns about an Intel netcoredbg left from before; `config.language_packs.csharp.netcoredbg_arm64 = false` turns this off.
 - Programs that a debug adapter starts in a terminal (codelldb by default, debugpy or js-debug with `"console": "integratedTerminal"`) no longer fail to start with "requires unmodified buffer" when toggleterm.nvim is on, and their output shows in the DAP UI's console again.
 - Rejected breakpoints show CodeArt's sign instead of nvim-dap's `R` (the sign was defined under a wrong name).
 

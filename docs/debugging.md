@@ -120,7 +120,7 @@ To build first on every run, and to set arguments, environment variables or the 
 - **A single test:** put the cursor in it and press `<leader>Td`; neotest-vstest runs it under netcoredbg.
 - **ASP.NET Core and Blazor Server** run as normal .NET processes, so they debug the same way (set `ASPNETCORE_ENVIRONMENT` as above). **Blazor WebAssembly** code runs in the browser, which netcoredbg cannot reach.
 - **With [`easy_dotnet`](language-packs.md#csharp)**, `:Dotnet debug` picks the project and launch profile (`Properties/launchSettings.json`), builds it and starts the debugger for you; easy-dotnet also adds its own entry to the `cs` configurations.
-- **macOS:** Mason's netcoredbg download has been broken upstream at times; install it from your package manager and it is picked up from PATH. On Apple silicon, use an arm64 build of netcoredbg with an arm64 .NET SDK.
+- **Apple silicon:** CodeArt installs Samsung's arm64 build of netcoredbg (Mason's own package points at an Intel build, which cannot debug programs of an arm64 .NET SDK and is not even in the current release). It comes from a small Mason registry in CodeArt (`lua/codeart/mason_registry/`), listed before mason-org's on Apple silicon only; `language_packs.csharp.netcoredbg_arm64 = false` turns that off, and your own `config.mason.registries` replace it. If you installed netcoredbg before 2.11, `:checkhealth codeart` warns when it is the Intel build: run `:MasonUninstall netcoredbg`, then `:MasonInstall netcoredbg`. On Intel Macs and Linux, Mason's package is used as before.
 
 ## Your own launch configurations
 

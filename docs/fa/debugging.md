@@ -118,7 +118,7 @@ M.config = {
 - **یک تست:** مکان‌نما را داخل آن بگذارید و `<leader>Td` را بزنید؛ neotest-vstest آن را زیر netcoredbg اجرا می‌کند.
 - **ASP.NET Core و Blazor Server** مثل پروسه‌های معمولی .NET اجرا می‌شوند و به همین روش دیباگ می‌شوند (`ASPNETCORE_ENVIRONMENT` را مثل بالا تنظیم کنید). کد **Blazor WebAssembly** در مرورگر اجرا می‌شود و netcoredbg به آن دسترسی ندارد.
 - **با [`easy_dotnet`](language-packs.md#csharp)** دستور `:Dotnet debug` پروژه و launch profile را (از `Properties/launchSettings.json`) انتخاب می‌کند، آن را می‌سازد و دیباگر را خودش اجرا می‌کند؛ easy-dotnet یک گزینهٔ خودش را هم به پیکربندی‌های `cs` اضافه می‌کند.
-- **macOS:** دانلود netcoredbg در Mason گاهی از سمت upstream خراب بوده است؛ آن را با package manager خودتان نصب کنید تا از PATH پیدا شود. روی Apple silicon از نسخهٔ arm64 netcoredbg همراه .NET SDK نسخهٔ arm64 استفاده کنید.
+- **Apple silicon:** CodeArt نسخهٔ arm64 سامسونگ از netcoredbg را نصب می‌کند (بستهٔ خود Mason به نسخهٔ Intel اشاره می‌کند که برنامه‌های .NET SDK نسخهٔ arm64 را نمی‌تواند دیباگ کند و در نسخهٔ فعلی اصلاً وجود ندارد). این بسته از یک registry کوچک Mason در خود CodeArt (`lua/codeart/mason_registry/`) می‌آید که فقط روی Apple silicon پیش از registry اصلی mason-org قرار می‌گیرد؛ `language_packs.csharp.netcoredbg_arm64 = false` آن را خاموش می‌کند و `config.mason.registries` خودتان جای آن را می‌گیرد. اگر netcoredbg را پیش از 2.11 نصب کرده‌اید و نسخهٔ Intel است، `:checkhealth codeart` هشدار می‌دهد: `:MasonUninstall netcoredbg` و بعد `:MasonInstall netcoredbg` را اجرا کنید. روی Macهای Intel و Linux همان بستهٔ Mason مثل قبل استفاده می‌شود.
 
 ## ساختن پیش از دیباگ
 

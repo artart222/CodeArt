@@ -570,6 +570,31 @@ local function check_languages()
       health.ok("SchemaStore.nvim provides JSON schemas for jsonls")
     end
   end
+  -- Apple silicon: an Intel netcoredbg (Mason's package before 2.11) cannot
+  -- debug programs of an arm64 .NET SDK.
+  if vim.tbl_contains(languages.names, "csharp") and vim.uv.os_uname().machine == "arm64" and fn.has("mac") == 1 then
+    local util = require("codeart.languages.util")
+    local bin = require("codeart.languages.install").bin("netcoredbg")
+    local real = bin and (vim.uv.fs_realpath(bin) or bin)
+    -- Mason's exec wrapper: the program it starts.
+    local fd = real and io.open(real, "r")
+    if fd then
+      local head = fd:read(512) or ""
+      fd:close()
+      real = head:match('^#!.-\nexec "([^"]+)"') or head:match('\nexec "([^"]+)"') or real
+    end
+    local arch = real and util.macho_arch(real)
+    if arch == "x86_64" then
+      health.warn(
+        "csharp: netcoredbg is the Intel build (" .. real .. "), which cannot debug arm64 .NET programs",
+        util.use_codeart_registry()
+            and { "Reinstall it to get the arm64 build: :MasonUninstall netcoredbg, then :MasonInstall netcoredbg" }
+          or { "Install an arm64 netcoredbg (https://github.com/Samsung/netcoredbg/releases) and put it on PATH" }
+      )
+    elseif arch == "arm64" or arch == "universal" then
+      health.ok("csharp: netcoredbg is an arm64 build")
+    end
+  end
   if vim.tbl_contains(languages.names, "cpp") and require("codeart.languages.util").option("cpp", "cmake") ~= false then
     if fn.executable("cmake") == 1 then
       health.ok("cpp: cmake is there for cmake-tools.nvim (<leader>m in CMake projects)")

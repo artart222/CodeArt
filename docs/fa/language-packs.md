@@ -130,6 +130,7 @@ M.config = {
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
+| `csharp.netcoredbg_arm64` | `true` | Apple silicon: نسخهٔ arm64 سامسونگ از netcoredbg به جای نسخهٔ Intel در Mason ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `r.r_nvim` | `true` | R.nvim، کنسول R ([R](#r) را ببینید) |
 
 اگر نام گزینه‌ای را اشتباه بنویسید، مثل هر تنظیم دیگر بعد از شروع و در `:checkhealth codeart` گزارش می‌شود.

@@ -2569,6 +2569,66 @@ R.result = result
   )
 end)
 
+test("csharp: Apple silicon gets the arm64 netcoredbg from CodeArt's Mason registry", function()
+  local util = require("codeart.languages.util")
+  eq(util.use_codeart_registry({ sysname = "Darwin", machine = "arm64" }), true, "Apple silicon")
+  eq(util.use_codeart_registry({ sysname = "Darwin", machine = "x86_64" }), false, "Intel Mac")
+  eq(util.use_codeart_registry({ sysname = "Linux", machine = "arm64" }), false, "Linux")
+
+  local index = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "init.lua"))
+  eq(index, { netcoredbg = "codeart.mason_registry.netcoredbg" }, "registry index")
+  local spec = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "netcoredbg.lua"))
+  eq(spec.name, "netcoredbg", "name")
+  check(spec.source.id:find("^pkg:github/Samsung/netcoredbg@") ~= nil, "source")
+  local targets = {}
+  for _, a in ipairs(spec.source.asset) do
+    for _, t in ipairs(type(a.target) == "table" and a.target or { a.target }) do
+      targets[t] = a
+    end
+  end
+  eq(targets.darwin_arm64.file, "netcoredbg-osx-arm64.zip:libexec/", "arm64 build on Apple silicon")
+  eq(targets.darwin_arm64.bin, "exec:libexec/netcoredbg/netcoredbg", "started through a wrapper")
+  for _, t in ipairs({ "darwin_x64", "linux_x64_gnu", "linux_arm64_gnu", "win_x64" }) do
+    check(targets[t] ~= nil, "keeps mason-org's " .. t)
+  end
+
+  -- Mach-O headers: arm64, x86_64, a fat binary, and not Mach-O at all.
+  local box = new_box()
+  local function macho(name, bytes)
+    local path = vim.fs.joinpath(box.dir, name)
+    vim.fn.mkdir(box.dir, "p")
+    local fd = assert(io.open(path, "wb"))
+    fd:write(bytes .. string.rep("\0", 24))
+    fd:close()
+    return util.macho_arch(path)
+  end
+  eq(macho("arm", "\207\250\237\254\12\0\0\1"), "arm64", "arm64")
+  eq(macho("intel", "\207\250\237\254\7\0\0\1"), "x86_64", "x86_64")
+  eq(macho("fat", "\202\254\186\190\0\0\0\2"), "universal", "universal")
+  eq(macho("script", "#!/usr/bin/env bash\n"), nil, "a script")
+
+  write(box.user_file, 'return { languages = { "csharp" } }\n')
+  local probe = [[
+require("lazy").load({ plugins = { "mason.nvim" } })
+R.registries = require("mason.settings").current.registries
+local u = vim.uv.os_uname()
+R.apple_silicon = u.sysname == "Darwin" and u.machine == "arm64"
+]]
+  local r = boot(box, probe)
+  if r.apple_silicon then
+    eq(r.registries, { "lua:codeart.mason_registry", "github:mason-org/mason-registry" }, "CodeArt's registry first")
+  else
+    eq(r.registries, { "github:mason-org/mason-registry" }, "mason-org's registry only")
+  end
+  write(
+    box.user_file,
+    'return { languages = { "csharp" }, config = { language_packs = { csharp = { netcoredbg_arm64 = false } } } }\n'
+  )
+  eq(boot(box, probe).registries, { "github:mason-org/mason-registry" }, "netcoredbg_arm64 = false")
+  write(box.user_file, 'return { config = { mason = { registries = { "github:me/my-registry" } } } }\n')
+  eq(boot(box, probe).registries, { "github:me/my-registry" }, "config.mason.registries wins")
+end)
+
 test("csharp: DOTNET_ROOT is taken from `dotnet --list-sdks` when unset, and left alone when set", function()
   local dotnet = require("codeart.dotnet")
   eq(dotnet.root_from_list_sdks(""), nil, "empty")

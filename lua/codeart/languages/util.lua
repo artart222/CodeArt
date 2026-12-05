@@ -21,6 +21,46 @@ function M.option(pack, key)
   return type(defaults) == "table" and defaults[key] or nil
 end
 
+---Whether Mason should list CodeArt's registry (lua/codeart/mason_registry)
+---before mason-org's: on Apple silicon Macs, unless
+---config.language_packs.csharp.netcoredbg_arm64 is false.
+---@param env? { sysname?: string, machine?: string }
+function M.use_codeart_registry(env)
+  local uname = vim.uv.os_uname()
+  env = env or {}
+  local sysname, machine = env.sysname or uname.sysname, env.machine or uname.machine
+  return sysname == "Darwin" and machine == "arm64" and M.option("csharp", "netcoredbg_arm64") ~= false
+end
+
+---The CPU of a Mach-O executable: "arm64", "x86_64", "universal" or nil.
+---@param path string
+---@return string?
+function M.macho_arch(path)
+  local fd = io.open(path, "rb")
+  if not fd then
+    return nil
+  end
+  local head = fd:read(8) or ""
+  fd:close()
+  if #head < 8 then
+    return nil
+  end
+  local magic = head:sub(1, 4)
+  if magic == "\202\254\186\190" or magic == "\190\186\254\202" then
+    return "universal" -- fat binary (0xcafebabe)
+  end
+  if magic ~= "\207\250\237\254" then
+    return nil -- not a 64-bit little-endian Mach-O (0xfeedfacf)
+  end
+  local cpu = head:byte(5) + head:byte(6) * 256 + head:byte(7) * 65536 + head:byte(8) * 16777216
+  if cpu == 0x0100000C then
+    return "arm64"
+  elseif cpu == 0x01000007 then
+    return "x86_64"
+  end
+  return nil
+end
+
 ---Set launch configurations for filetypes that have none yet, so ones from
 ---mason-nvim-dap or your own config are never replaced.
 ---@param dap table require("dap")
