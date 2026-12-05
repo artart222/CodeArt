@@ -512,6 +512,11 @@ local plugins = {
       { "<F11>", mode = "n" },
       { "<S-F11>", mode = "n" },
     },
+    -- Saved breakpoints come back when their file opens (this loads
+    -- nvim-dap only for files that have some).
+    init = function()
+      require("codeart.debug").init()
+    end,
     config = function()
       require("codeart.plugins.dap")
     end,

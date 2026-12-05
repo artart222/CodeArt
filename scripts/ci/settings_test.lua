@@ -2934,6 +2934,135 @@ R.hook = dap.listeners.on_config.overseer ~= nil
   eq(r2.hook, false, "no hook")
 end)
 
+test("debug: launch.json above the working directory, VS Code types, the file's configurations", function()
+  local box = new_box()
+  local proj = vim.fs.joinpath(box.dir, "work", "proj")
+  write(vim.fs.joinpath(proj, "main.c"), "int main(void) {\n  int x = 1;\n  return x;\n}\n")
+  write(vim.fs.joinpath(proj, "app.py"), "print(1)\n")
+  write(
+    vim.fs.joinpath(proj, ".vscode", "launch.json"),
+    [[{
+  // VS Code allows comments
+  "version": "0.2.0",
+  "configurations": [
+    { "type": "cppdbg", "request": "launch", "name": "C", "program": "${workspaceFolder}/main",
+      "environment": [{ "name": "A", "value": "1" }], "stopAtEntry": true },
+    { "type": "debugpy", "request": "launch", "name": "Py", "program": "${workspaceFolder}/app.py" },
+    { "type": "lldb", "request": "launch", "name": "Native", "program": "${workspaceFolderBasename}" }
+  ]
+}]]
+  )
+  write(vim.fs.joinpath(box.dir, "work", "README.md"), "# x\n")
+  local probe = string.format(
+    [[
+vim.cmd.cd(%q)
+local dap = require("dap")
+local debug = require("codeart.debug")
+R.ours = dap.providers.configs["dap.launch.json"] == debug.launch_configs
+local function names(file)
+  vim.cmd.edit(file)
+  return vim.tbl_map(function(c) return c.name end, dap.providers.configs["dap.launch.json"](0))
+end
+R.c = names("proj/main.c")
+R.open_ui = dap.listeners.after.event_initialized.codeart_dapui ~= nil
+if not R.ours then
+  return -- nvim-dap's own reader only looks in the working directory
+end
+local c = dap.providers.configs["dap.launch.json"](0)[1]
+R.program = c.program
+R.basename = dap.providers.configs["dap.launch.json"](0)[2].program
+R.py = names("proj/app.py")
+R.readme = names("README.md")
+R.alias = type(dap.adapters.cppdbg) == "function" and type(dap.adapters.lldb) == "function"
+R.type_ft = require("dap.ext.vscode").type_to_filetypes.lldb
+-- The cppdbg alias hands codelldb the configuration in its own names.
+dap.adapters.codelldb = { type = "executable", command = "true" }
+local got
+dap.adapters.cppdbg(function(a) got = a end, c)
+R.got_codelldb = got == dap.adapters.codelldb
+R.c_type, R.c_env, R.c_stop = c.type, c.env, c.stopOnEntry
+R.rejected_sign = vim.fn.sign_getdefined("DapBreakpointRejected")[1].text
+R.stopped_hl = vim.fn.sign_getdefined("DapStopped")[1].linehl
+R.terminal = type(dap.defaults.fallback.terminal_win_cmd)
+]],
+    vim.fs.joinpath(box.dir, "work")
+  )
+  local r = boot(box, probe)
+  eq(r.ours, true, "CodeArt's launch.json provider")
+  eq(r.c, { "C", "Native" }, "configurations for a C file")
+  check(r.program:find("proj/main$") ~= nil, "${workspaceFolder} is the folder of .vscode: " .. tostring(r.program))
+  eq(r.basename, "proj", "${workspaceFolderBasename}")
+  eq(r.py, { "Py" }, "configurations for a Python file")
+  eq(r.readme, {}, "no launch.json above README.md (outside proj)")
+  eq(r.alias, true, "cppdbg and lldb run with codelldb")
+  check(type(r.type_ft) == "table" and vim.tbl_contains(r.type_ft, "cpp"), "type_to_filetypes")
+  eq(r.got_codelldb, true, "cppdbg alias passes codelldb")
+  eq(r.c_type, "codelldb", "type rewritten")
+  eq(r.c_env, { A = "1" }, "environment list becomes env")
+  eq(r.c_stop, true, "stopAtEntry becomes stopOnEntry")
+  eq(r.open_ui, true, "the DAP UI opens with a session")
+  eq(r.rejected_sign, "● ", "rejected breakpoint sign")
+  eq(r.stopped_hl, "DapStoppedLine", "stopped line highlight")
+  eq(r.terminal, "function", "programs run in the DAP UI console (not ToggleTerm)")
+
+  write(box.user_file, "return { config = { debug = { launch_json = false, auto_open_ui = false } } }\n")
+  local r2 = boot(box, probe)
+  eq(r2.ours, false, "launch_json = false keeps nvim-dap's reader")
+  eq(r2.c, {}, "nvim-dap's reader: no launch.json in the working directory")
+  eq(r2.open_ui, false, "auto_open_ui = false")
+end)
+
+test("debug: breakpoints are saved per file and come back when it opens", function()
+  local box = new_box()
+  local file = vim.fs.joinpath(box.dir, "work", "a.lua")
+  write(file, "local a = 1\nlocal b = 2\nlocal c = 3\nreturn a + b + c\n")
+  local store = vim.fs.joinpath(box.state, "breakpoints.json")
+  local set = string.format(
+    [[
+vim.cmd.edit(%q)
+local dap = require("dap")
+vim.api.nvim_win_set_cursor(0, { 2, 0 })
+dap.toggle_breakpoint()
+vim.api.nvim_win_set_cursor(0, { 3, 0 })
+dap.set_breakpoint("c > 2")
+]],
+    file
+  )
+  local r = boot(box, set)
+  eq(r.probe_error, nil, "probe")
+  local saved = vim.json.decode(read(store))
+  local key = next(saved)
+  check(key and key:find("a%.lua$"), "saved by file: " .. vim.inspect(saved))
+  eq(saved[key], { { line = 2 }, { line = 3, condition = "c > 2" } }, "saved breakpoints")
+
+  local get = string.format(
+    [[
+R.dap_at_start = package.loaded.dap ~= nil
+vim.cmd.edit(%q)
+vim.wait(3000, function() return package.loaded.dap ~= nil and next(require("dap.breakpoints").get()) ~= nil end)
+local b = vim.api.nvim_get_current_buf()
+R.lines = vim.tbl_map(function(x) return { x.line, x.condition } end, (require("dap.breakpoints").get(b)[b] or {}))
+table.sort(R.lines, function(x, y) return x[1] < y[1] end)
+vim.api.nvim_buf_set_lines(b, 0, 0, false, { "-- moved" })
+vim.cmd("silent write")
+]],
+    file
+  )
+  local r2 = boot(box, get)
+  eq(r2.dap_at_start, false, "nvim-dap is not loaded at startup")
+  eq(r2.lines, { { 2 }, { 3, "c > 2" } }, "restored")
+  eq(vim.json.decode(read(store))[key], { { line = 3 }, { line = 4, condition = "c > 2" } }, "lines follow edits")
+
+  local r3 = boot(box, string.format('vim.cmd.edit(%q)\nrequire("dap").clear_breakpoints()', file))
+  eq(r3.probe_error, nil, "clear")
+  eq(vim.json.decode(read(store)), vim.empty_dict(), "clear forgets every saved breakpoint")
+
+  write(box.user_file, "return { config = { debug = { persistent_breakpoints = false } } }\n")
+  os.remove(store)
+  boot(box, set)
+  eq(vim.uv.fs_stat(store), nil, "persistent_breakpoints = false saves nothing")
+end)
+
 test("projects: git roots of recent files and session folders; picking one loads its session", function()
   local box = session_box(true)
   local root = vim.uv.fs_realpath(box.dir) or box.dir

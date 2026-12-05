@@ -7,7 +7,7 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 1. فایلی از زبانی باز کنید که بسته‌اش روشن است (مثلاً یک فایل Python با `languages = { "python" }`).
 2. مکان‌نما را روی یک خط ببرید و `<F9>` (یا `<leader>dbt`) را بزنید تا breakpoint گذاشته شود.
 3. `<F5>` (یا `<leader>dc`) را بزنید و یک پیکربندی اجرا را انتخاب کنید.
-4. با `<F10>` (step over)، `<F11>` (step into) و `<S-F11>` (step out) قدم بزنید. `<leader>du` رابط DAP را باز می‌کند و `<leader>de` عبارت زیر مکان‌نما یا متن انتخاب‌شده را ارزیابی می‌کند.
+4. رابط DAP با شروع جلسه باز می‌شود. با `<F10>` (step over)، `<F11>` (step into) و `<S-F11>` (step out) قدم بزنید. `<leader>du` رابط DAP را می‌بندد یا باز می‌کند و `<leader>de` عبارت زیر مکان‌نما یا متن انتخاب‌شده را ارزیابی می‌کند.
 5. `<leader>dt` جلسه را متوقف می‌کند و `<leader>dl` آخرین پیکربندی را دوباره اجرا می‌کند.
 
 همهٔ کلیدهای دیباگ در صفحهٔ [کلیدهای میانبر](keymaps.md) هستند.
@@ -37,6 +37,33 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 | `elixir` | دیباگر ElixirLS (`mix_task`) | mix test؛ mix run |
 
 پیکربندی‌هایی که خودتان برای یک filetype تعریف کنید (در `config.other_configs` یا فایل `.vscode/launch.json` پروژه) حفظ می‌شوند و بسته‌ها هیچ‌وقت آن‌ها را عوض نمی‌کنند.
+
+## launch.json، breakpointها و رابط DAP {#launch-json}
+
+**`.vscode/launch.json`.** CodeArt فایل `launch.json` پوشهٔ کاری را می‌خواند، و اگر نبود، فایل نزدیک‌ترین پوشهٔ بالای فایلی که در آن هستید؛ پس پروژه‌ای که از یک پوشهٔ والد باز شده (یک monorepo یا `~/code`) هم پیکربندی‌هایش را دارد. `${workspaceFolder}` پوشه‌ای است که `.vscode` در آن است. `<F5>` فقط پیکربندی‌های زبان همان فایل را نشان می‌دهد (در فایلی که به هیچ‌کدام نمی‌خورد، مثل README، همه را)، و اگر فقط یکی باشد همان را اجرا می‌کند. کامنت در فایل مشکلی ندارد.
+
+`type` هر پیکربندی VS Code با دیباگر متناظرش در CodeArt اجرا می‌شود، پس `launch.json`ای که برای VS Code نوشته شده بدون تغییر کار می‌کند:
+
+| `type` در VS Code | اجرا با |
+|-------------------|---------|
+| `lldb` (CodeLLDB)، `cppdbg`، `cppvsdbg` (Microsoft C/C++) | codelldb. برای `cppdbg`، `environment` به `env` و `stopAtEntry` به `stopOnEntry` تبدیل می‌شود؛ فیلدهای مخصوص gdb (`MIMode`، `miDebuggerPath`، `setupCommands`) نادیده گرفته می‌شوند |
+| `debugpy` | debugpy (`python`) |
+| `go` | delve |
+| `PowerShell` | PowerShell Editor Services |
+| `lua-local` (Local Lua Debugger) | local-lua-debugger |
+| `rdbg` | rdbg (`ruby`) |
+| `node`، `chrome`، `msedge` | js-debug (`pwa-node`، `pwa-chrome`) |
+| `dotnet` | netcoredbg (`coreclr`) |
+
+`coreclr`، `python`، `java`، `kotlin`، `php`، `dart` و `mix_task` همین حالا همین نام‌ها را دارند. اگر خودتان دیباگری با یکی از این نام‌ها تنظیم کنید (مثلاً `cppdbg` با cpptools مایکروسافت)، همان استفاده می‌شود.
+
+**breakpointها ذخیره می‌شوند.** breakpointها همراه شرط، تعداد برخورد و پیام log برای هر فایل نگه داشته می‌شوند و وقتی فایل را دوباره باز کنید برمی‌گردند، حتی در یک Neovim تازه. با ذخیرهٔ فایل، خط‌هایشان همراه ویرایش‌های شما جابه‌جا می‌شود. `<leader>dbx` (پاک کردن همهٔ breakpointها) همهٔ موارد ذخیره‌شده را فراموش می‌کند، حتی مال فایل‌هایی که باز نیستند. محل ذخیره `codeart/breakpoints.json` در پوشهٔ state نئوویم است (`:echo stdpath("state")`). باز کردن فایلی که breakpoint ذخیره‌شده دارد nvim-dap را بارگذاری می‌کند؛ بقیهٔ فایل‌ها نه.
+
+**رابط DAP** با شروع هر جلسه باز می‌شود: متغیرها در سمت چپ (scopes، watches، call stack و breakpointها)، و خروجی برنامه (console) و REPL در پایین. بعد از پایان برنامه باز می‌ماند تا خروجی را بخوانید؛ `<leader>du` آن را می‌بندد. خطی که برنامه روی آن متوقف شده رنگی می‌شود (`DapStoppedLine`، پیوندخورده به `Visual`؛ برای تغییرش در color scheme خودتان تنظیمش کنید). برنامه‌هایی که دیباگر در ترمینال اجرا می‌کند در console رابط DAP اجرا می‌شوند.
+
+پیش از 2.11، launch.json فقط از پوشهٔ کاری و فقط با نام‌های `type` شناخته‌شده برای nvim-dap خوانده می‌شد؛ breakpointها با خروج از بین می‌رفتند؛ رابط فقط با `<leader>du` باز می‌شد؛ و برنامه‌هایی که در ترمینال اجرا می‌شوند (مثلاً با codelldb) وقتی toggleterm.nvim روشن بود اجرا نمی‌شدند.
+
+nvim-dap-view هم به‌عنوان رابطی سبک‌تر بررسی شد. CodeArt 2.x همان nvim-dap-ui را نگه می‌دارد تا `config.dapui`، `disable_plugins.nvim_dap_ui`، `<leader>du` و `<leader>de` همچنان کار کنند ([تعهد پایداری](stability.md)).
 
 ## فرانت‌اند در Chrome {#front-ends-in-chrome}
 
@@ -115,6 +142,16 @@ M.config = {
 ```
 
 یا در `config.other_configs`، با `preLaunchTask = "${defaultBuildTask}"` در همان پیکربندی. با `disable_plugins.overseer = true` این فیلدها نادیده گرفته می‌شوند.
+
+## تنظیمات
+
+| تنظیم | پیش‌فرض | اثر |
+|-------|---------|-----|
+| `config.debug.launch_json` | `true` | خواندن `.vscode/launch.json` از پوشهٔ کاری یا نزدیک‌ترین پوشهٔ بالای فایل، با نگاشت نام‌های `type` در VS Code به دیباگرهای CodeArt. `false` کار را به nvim-dap می‌سپارد (فقط پوشهٔ کاری) |
+| `config.debug.filter_launch_json` | `true` | فقط پیکربندی‌های launch.json مربوط به زبان فایل (اگر هیچ‌کدام نخورد، همه) |
+| `config.debug.persistent_breakpoints` | `true` | ذخیرهٔ breakpointها برای هر فایل و برگرداندن‌شان هنگام باز کردن فایل |
+| `config.debug.auto_open_ui` | `true` | باز شدن رابط DAP با شروع هر جلسه |
+| `config.dapui` | | گزینه‌هایی که با `require("dapui").setup()` ادغام می‌شوند (مثلاً چیدمان) |
 
 ## رفع مشکل
 

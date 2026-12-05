@@ -422,6 +422,10 @@ These keys are CodeArt's own:
 | `resize.step_v` | `1` | Lines per vertical resize |
 | `inlay_hints.enabled` | `true` | Show inlay hints (types, parameter names) for servers that support them. `<leader>lH` toggles them in a buffer |
 | `code_lens.enabled` | `true` | Show code lens for servers that send it. `<leader>lc` runs the one on the cursor line, `<leader>lC` toggles them in a buffer |
+| `debug.launch_json` | `true` | Read `.vscode/launch.json` from the working directory or the nearest folder above the file, with VS Code debugger types mapped (see [Debugging](debugging.md#launch-json)) |
+| `debug.filter_launch_json` | `true` | Offer only the launch.json configurations for the file's language |
+| `debug.persistent_breakpoints` | `true` | Save breakpoints per file and bring them back when it opens |
+| `debug.auto_open_ui` | `true` | Open the DAP UI when a debug session starts |
 | `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
 | `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
 | `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |
