@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2.10.0] - 2026-12-05
+
+### Highlights
+
+- **Debug front ends in Chrome** in the `web` pack: Launch Chrome against localhost and Attach to Chrome, including `.vscode/launch.json` files with `"type": "chrome"`.
+- **Razor and Blazor** (`csharp.razor`) and an opt-in **easy-dotnet.nvim** (`csharp.easy_dotnet`) in the C# pack, plus a `dotnet watch` template and a .NET debugging guide. An outdated Roslyn server shows a red error in the first Razor buffer, and `DOTNET_ROOT` is set when easy-dotnet would otherwise miss the SDK behind a shim.
+- **Java code generation and Lombok** in the `java` pack: `<leader>lj` organizes imports and generates getters, constructors and extracts, and jdtls starts with Mason's `lombok.jar`.
+- **Helm charts** in the `yaml` pack, and a new **Swift pack** (sourcekit-lsp, format, debug, and `swift` build, run and test tasks).
+- **An opt-in notebooks extra** (`config.extras.notebooks`): open and save Jupyter notebooks, run cells, and get LSP in Quarto and Markdown code cells.
 
 ### Added
 
