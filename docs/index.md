@@ -38,7 +38,7 @@ Then open Neovim, wait for the plugins to install, restart, and run `:CodeArtSet
 - **LSP out of the box:** [mason.nvim](https://github.com/mason-org/mason.nvim) installs servers (`:LspInstall <server>`), [blink.cmp](https://github.com/saghen/blink.cmp) handles completion and signature help, and a built-in end-of-line hint shows the parameter you are typing.
 - **Tests:** [neotest](https://github.com/nvim-neotest/neotest) with an adapter for each language pack: run the nearest test, the file or the whole project, and debug a test (`<leader>T`). See [Testing](testing.md).
 - **Run and build:** [overseer.nvim](https://github.com/stevearc/overseer.nvim) runs Makefile, npm, Cargo, Go and VS Code tasks plus a run template for every pack (`<leader>R`, `:CodeArtBuild`). See [Running and building](running.md).
-- **Opt-in extras:** an editing group (flash, treesitter text objects, grug-far) and a git group (diffview-plus), off by default. See [Extras](extras.md).
+- **Opt-in extras:** an editing group (flash, treesitter text objects, grug-far), a git group (diffview-plus) and a notebooks group (run Jupyter notebooks), off by default. See [Extras](extras.md) and [Notebooks](notebooks.md).
 - **Formatting and linting:** [conform.nvim](https://github.com/stevearc/conform.nvim) (format on save with LSP fallback) and [nvim-lint](https://github.com/mfussenegger/nvim-lint).
 - **Treesitter** highlighting on the nvim-treesitter `main` branch.
 - **Navigation:** [neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim), [Telescope](https://github.com/nvim-telescope/telescope.nvim), [bufferline](https://github.com/akinsho/bufferline.nvim), [which-key](https://github.com/folke/which-key.nvim) and a [dashboard](https://github.com/nvimdev/dashboard-nvim).
@@ -107,7 +107,7 @@ See [Installation](installation.md) for the requirements and the full install.
 - [Setup wizard](setup.md): `:CodeArtSetup` picks your languages, theme and plugins
 - [Migrating to 2.2 – 2.8](migration.md): renamed settings, replaced plugins, moved modules, Rust options and the `user/` folder
 - [Coming from another config](coming-from.md): LunarVim, LazyVim, AstroNvim, NvChad and kickstart.nvim settings in CodeArt
-- [Running and building](running.md) and [Extras](extras.md)
+- [Running and building](running.md), [Extras](extras.md) and [Notebooks](notebooks.md)
 - [Troubleshooting and FAQ](troubleshooting.md)
 - [Contributing and donating](contributing.md)
 - [فارسی](https://artart222.github.io/CodeArt/fa/): the main pages in Persian

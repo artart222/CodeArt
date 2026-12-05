@@ -400,6 +400,24 @@ Git extra (`config.extras = { git = true }`):
 | `<leader>gH` | Diffview: history of this file |
 | `<leader>gX` | Diffview: close |
 
+Notebooks extra (`config.extras = { notebooks = true }`), in `.ipynb`, script, Markdown and Quarto buffers:
+
+| Keys | Mode | Action |
+|------|------|--------|
+| `<leader>ji` | Normal | Start a Jupyter kernel for this buffer |
+| `<leader>jr` | Normal | Run the cell under the cursor |
+| `<leader>jr` | Visual | Run the selection |
+| `<leader>jl` | Normal | Run the current line |
+| `<leader>ja` | Normal | Run all cells (needs a running kernel) |
+| `<leader>jR` | Normal | Run the cell again |
+| `<leader>jo` | Normal | Show the output and move into it |
+| `<leader>jh` | Normal | Hide the output |
+| `<leader>jd` | Normal | Delete the cell's output |
+| `<leader>jk` | Normal | Interrupt the kernel |
+| `<leader>jn` / `<leader>jp` | Normal | Next / previous cell |
+
+See [Notebooks](notebooks.md).
+
 ## Zen and zoom
 
 [snacks.nvim](https://github.com/folke/snacks.nvim) zen (replaces true-zen.nvim). Both maps toggle: press them again to leave the mode.

@@ -8,11 +8,12 @@ M.config = {
     editing = true, -- flash, treesitter text objects, grug-far
     git = true,     -- diffview-plus
     ai = true,      -- codecompanion (see AI)
+    notebooks = true, -- jupytext, molten, quarto (see Notebooks)
   },
 }
 ```
 
-`:CodeArtSetup` offers all three in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
+`:CodeArtSetup` offers all four in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
 
 ## Editing extra
 
@@ -49,6 +50,12 @@ During a merge or rebase with conflicts, `:DiffviewOpen` shows a 3-way merge vie
 
 [CodeCompanion](https://github.com/olimorris/codecompanion.nvim): a chat buffer on `<leader>aa` (in visual mode it adds the selection) and inline edits on `<leader>ai`, with the LLM you set in `config.codecompanion`, including a local model through Ollama. See [AI](ai.md) for choosing the LLM.
 
+## Notebooks extra
+
+`config.extras.notebooks = true`
+
+Jupyter notebooks in Neovim: [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) opens `.ipynb` files as text, [molten-nvim](https://github.com/benlubas/molten-nvim) runs cells in a Jupyter kernel with the output under the cell (`<leader>jr` runs the cell), and [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) with [otter.nvim](https://github.com/jmbuhr/otter.nvim) gives code cells in Markdown and Quarto files their language servers. It needs Python tools that CodeArt cannot install for you; `:checkhealth codeart` tells you what is missing. See [Notebooks](notebooks.md).
+
 ## Turning one plugin off
 
 Each plugin in an extra also has a `disable_plugins` flag. `true` drops that plugin while the rest of the extra stays on:
@@ -65,10 +72,11 @@ M.disable_plugins = {
 | editing | `flash`, `treesitter_textobjects`, `grug_far` |
 | git | `diffview` |
 | ai | `codecompanion` |
+| notebooks | `jupytext`, `molten`, `quarto` |
 
 ## Plugin options
 
-Options are merged into each plugin's setup: `config.flash`, `config.treesitter_textobjects`, `config.grug_far`, `config.diffview` and `config.codecompanion`.
+Options are merged into each plugin's setup: `config.flash`, `config.treesitter_textobjects`, `config.grug_far`, `config.diffview`, `config.codecompanion`, `config.jupytext`, `config.molten`, `config.quarto` and `config.otter`. The notebooks extra also has its own `config.notebooks` table (see [Notebooks](notebooks.md#options)).
 
 ```lua
 M.config = {
