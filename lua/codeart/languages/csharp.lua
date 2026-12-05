@@ -85,6 +85,11 @@ return {
       cond = function()
         return vim.fn.executable("dotnet") == 1
       end,
+      -- mise/asdf shims hide the SDK from easy-dotnet's server unless
+      -- DOTNET_ROOT is set; do this before the plugin starts it.
+      init = function()
+        require("codeart.dotnet").ensure_root()
+      end,
       ft = { "cs", "razor", "fsharp" },
       cmd = "Dotnet",
       dependencies = { "nvim-lua/plenary.nvim" },

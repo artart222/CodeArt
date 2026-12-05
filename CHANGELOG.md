@@ -25,10 +25,12 @@
 ### Fixed
 
 - **Razor with an old Roslyn server:** when `csharp.razor` is on and the Roslyn server CodeArt starts (a `dotnet tool` install, else Mason's `roslyn-language-server`) is older than 5.12.0-1.26453.19, the first `.razor` or `.cshtml` buffer of a session shows a red error with the `dotnet tool install -g roslyn-language-server ...` command that fixes it. It is shown once per session, never at startup, and C# files are not affected.
+- **easy-dotnet with a mise or asdf `dotnet` shim:** when `DOTNET_ROOT` is unset, CodeArt sets it from `dotnet --list-sdks` before easy-dotnet starts its server, so the server can find the SDK (otherwise it reports "No .NET SDKs were found").
 
 ### CI
 
 - The settings tests cover the Razor version check (reading a server's version, the comparison with the minimum, once per session) and use `error("SKIP...", 0)` in the flash.nvim test, so its skip is no longer counted as a failure.
+- The settings tests cover setting `DOTNET_ROOT` from `dotnet --list-sdks` when it is unset, and leaving a value the user already set alone.
 - The settings tests cover the notebooks extra: it loads when on, adds nothing when off, and `:checkhealth` runs. The tests that need pynvim, jupytext and a Jupyter kernel (a real kernel run, the `.ipynb` round trip) skip when they are not installed.
 
 ## [2.9.1] - 2026-12-03
