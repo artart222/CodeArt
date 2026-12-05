@@ -98,6 +98,9 @@ M.disable_plugins = {
   grug_far = false, -- editing extra: <leader>fr search and replace
   diffview = false, -- git extra: diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
   codecompanion = false, -- ai extra: codecompanion.nvim (<leader>aa, <leader>ai)
+  jupytext = false, -- notebooks extra: jupytext.nvim (.ipynb files as text)
+  molten = false, -- notebooks extra: molten-nvim (run cells, output below them, <leader>j)
+  quarto = false, -- notebooks extra: quarto-nvim and otter.nvim (LSP in code cells)
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -207,12 +210,32 @@ M.config = {
   --   ai:      codecompanion.nvim: chat (<leader>aa) and inline edits
   --            (<leader>ai) with the LLM you set in config.codecompanion
   --            (docs/ai.md). Nothing is sent anywhere until you use it.
+  --   notebooks: Jupyter notebooks (docs/notebooks.md): jupytext.nvim opens
+  --            .ipynb files as text, molten-nvim runs cells in a Jupyter
+  --            kernel (keys under <leader>j), quarto-nvim and otter.nvim give
+  --            LSP, completion and diagnostics inside code cells.
   -- Plugin options go in config.flash, config.treesitter_textobjects,
-  -- config.grug_far, config.diffview and config.codecompanion.
+  -- config.grug_far, config.diffview, config.codecompanion,
+  -- config.jupytext, config.molten (molten_* variables without the prefix),
+  -- config.quarto and config.otter.
   extras = {
     editing = false,
     git = false,
     ai = false,
+    notebooks = false,
+  },
+
+  -- Notebooks extra (config.extras.notebooks):
+  --   format   "percent" opens a notebook as a script with `# %%` cells;
+  --            "markdown" opens it as Quarto markdown (.qmd, code in fences).
+  --   markdown true gives LSP in the code cells of Markdown files that hold
+  --            python, r or julia code (quarto files always get it).
+  --   python   the Python that has pynvim and jupyter_client ("" = Neovim's
+  --            own choice). Sets vim.g.python3_host_prog.
+  notebooks = {
+    format = "percent",
+    markdown = true,
+    python = "",
   },
 
   -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the

@@ -352,6 +352,11 @@ if require("codeart.extras").enabled("codecompanion") and is_plugin_installed("c
   which_key.add({ { "<leader>a", group = "AI", mode = { "n", "x" } } })
 end
 
+-- Notebooks extra; the maps are molten's lazy keys (lua/codeart/notebooks.lua).
+if require("codeart.extras").enabled("molten") and is_plugin_installed("molten-nvim") then
+  which_key.add({ { require("codeart.notebooks").prefix, group = "Notebook", mode = { "n", "x" } } })
+end
+
 -- Sessions (config.sessions.enabled); the maps are resession's lazy keys.
 if require("codeart.sessions").enabled() and is_plugin_installed("resession.nvim") then
   which_key.add({ { "<leader>s", group = "Session" } })

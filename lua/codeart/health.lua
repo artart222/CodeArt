@@ -731,6 +731,10 @@ local function check_extras()
       end
     end
   end
+  -- Python, pynvim, jupyter_client, the jupytext command and images.
+  if extras.on("notebooks") then
+    require("codeart.notebooks").health()
+  end
 end
 
 local function check_lsp_ui()

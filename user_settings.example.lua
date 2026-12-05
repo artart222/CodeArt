@@ -115,6 +115,9 @@ M.disable_plugins = {
   -- grug_far = false, -- editing extra: <leader>fr search and replace
   -- diffview = false, -- git extra: diffview-plus.nvim
   -- codecompanion = false, -- ai extra: codecompanion.nvim
+  -- jupytext = false, -- notebooks extra: jupytext.nvim (.ipynb files as text)
+  -- molten = false, -- notebooks extra: molten-nvim (run cells, <leader>j)
+  -- quarto = false, -- notebooks extra: quarto-nvim and otter.nvim (LSP in cells)
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list
@@ -226,10 +229,27 @@ M.config = {
   --   git:     diffview-plus.nvim (<leader>gD diff, <leader>gH file history)
   --   ai:      codecompanion.nvim (<leader>aa chat, <leader>ai inline edit);
   --            pick the LLM in config.codecompanion (docs/ai.md)
+  --   notebooks: Jupyter notebooks (docs/notebooks.md): jupytext.nvim opens
+  --            .ipynb files as text, molten-nvim runs cells in a kernel
+  --            (keys under <leader>j), quarto-nvim + otter.nvim give LSP in
+  --            code cells. Needs Python with pynvim and jupyter_client.
   -- extras = {
   --   editing = false,
   --   git = false,
   --   ai = false,
+  --   notebooks = false,
+  -- },
+
+  -- Notebooks extra: how notebooks open and which Python runs molten.
+  --   format   "percent" (a script with `# %%` cells), "markdown" (code in
+  --            fences) or "quarto" (.qmd, needs the quarto command)
+  --   markdown true: LSP in the code cells of Markdown files with python,
+  --            r or julia code
+  --   python   Python with pynvim and jupyter_client ("" = Neovim's own)
+  -- notebooks = {
+  --   format = "percent",
+  --   markdown = true,
+  --   python = "",
   -- },
 
   -- Run and build tasks (overseer.nvim, <leader>R): options merged into
