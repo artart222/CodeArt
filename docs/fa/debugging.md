@@ -26,7 +26,7 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 | `cpp` | codelldb | مسیر برنامه را می‌پرسد؛ با `-g` کامپایل کنید |
 | `java` | java-debug از طریق jdtls | اجرای کلاس main؛ اول یک فایل `.java` باز کنید تا jdtls اجرا شود |
 | `bash` | bash-debug-adapter | اجرای فایل (با mason-nvim-dap) |
-| `csharp` | netcoredbg | مسیر `.dll` را می‌پرسد (با mason-nvim-dap)؛ اول `dotnet build` بزنید |
+| `csharp` | netcoredbg | NetCoreDbg: Launch مسیر `.dll` را می‌پرسد (با mason-nvim-dap)؛ اول `dotnet build` بزنید. بخش [.NET](#net) را ببینید |
 | `php` | php-debug-adapter (Xdebug) | گوش دادن به Xdebug (پورت 9003)؛ اجرای فایل با Xdebug. افزونهٔ Xdebug باید روی PHP نصب باشد |
 | `zig` | codelldb | مسیر برنامه را می‌پرسد (`zig-out/bin/...`)؛ اول `zig build` بزنید |
 | `ruby` | rdbg (gem debug) | اجرای فایل؛ اجرای فایل با bundle exec؛ RSpec فایل فعلی؛ اتصال به rdbg (پورت 12345) |
@@ -58,6 +58,39 @@ M.config = {
 **Attach to Chrome (port 9222)** به Chromeی وصل می‌شود که خودتان با remote debugging باز کرده‌اید، مثلاً `google-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug` (در macOS: `open -a "Google Chrome" --args --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug`). با این روش پنجرهٔ مرورگر، تب‌ها و ورودهایش بین دو دیباگ می‌مانند.
 
 برای Microsoft Edge یا مرورگری دیگر، یا آدرسی جدا برای هر پروژه، یک پیکربندی با `"type": "chrome"` (یا `"pwa-chrome"`) و `"runtimeExecutable"` برابر مسیر مرورگر در `.vscode/launch.json` بگذارید؛ CodeArt آن را مثل VS Code می‌خواند.
+
+## .NET {#net}
+
+بستهٔ `csharp` با [netcoredbg](https://github.com/Samsung/netcoredbg) دیباگ می‌کند (دیباگر متن‌باز .NET از سامسونگ؛ مجوز vsdbg مایکروسافت فقط برای Visual Studio و VS Code است). mason-nvim-dap آن را با نام adapter `coreclr` و یک پیکربندی به اسم **NetCoreDbg: Launch** ثبت می‌کند:
+
+1. برنامه را با اطلاعات دیباگ بسازید: `dotnet build` (پیکربندی پیش‌فرض Debug)، یا `<leader>Rb` / `:CodeArtBuild`.
+2. در یک فایل `.cs` یک breakpoint بگذارید و `<F5>` را بزنید.
+3. **NetCoreDbg: Launch** را انتخاب کنید و مسیر برنامهٔ ساخته‌شده را بدهید، مثلاً `bin/Debug/net8.0/MyApp.dll` (فایل `.dll`، نه اجرایی native).
+
+برای این‌که هر بار اول ساخته شود، یا برای تعیین آرگومان‌ها، متغیرهای محیطی و پوشهٔ کاری، یک `.vscode/launch.json` بسازید:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "coreclr",
+      "request": "launch",
+      "name": "Build and debug MyApp",
+      "program": "${workspaceFolder}/bin/Debug/net8.0/MyApp.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development" },
+      "preLaunchTask": "${defaultBuildTask}"
+    }
+  ]
+}
+```
+
+- **یک تست:** مکان‌نما را داخل آن بگذارید و `<leader>Td` را بزنید؛ neotest-vstest آن را زیر netcoredbg اجرا می‌کند.
+- **ASP.NET Core و Blazor Server** مثل پروسه‌های معمولی .NET اجرا می‌شوند و به همین روش دیباگ می‌شوند (`ASPNETCORE_ENVIRONMENT` را مثل بالا تنظیم کنید). کد **Blazor WebAssembly** در مرورگر اجرا می‌شود و netcoredbg به آن دسترسی ندارد.
+- **با [`easy_dotnet`](language-packs.md#csharp)** دستور `:Dotnet debug` پروژه و launch profile را (از `Properties/launchSettings.json`) انتخاب می‌کند، آن را می‌سازد و دیباگر را خودش اجرا می‌کند؛ easy-dotnet یک گزینهٔ خودش را هم به پیکربندی‌های `cs` اضافه می‌کند.
+- **macOS:** دانلود netcoredbg در Mason گاهی از سمت upstream خراب بوده است؛ آن را با package manager خودتان نصب کنید تا از PATH پیدا شود. روی Apple silicon از نسخهٔ arm64 netcoredbg همراه .NET SDK نسخهٔ arm64 استفاده کنید.
 
 ## ساختن پیش از دیباگ
 
