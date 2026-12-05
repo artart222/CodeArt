@@ -229,6 +229,15 @@ function M.check(user, defaults)
     for _, key in ipairs(sorted_keys(M.config)) do
       if M.config[key] == "own" and type(defaults.config[key]) == "table" then
         check_flat(user.config[key], "config." .. key .. ".", defaults.config[key])
+        -- One level down for option tables such as config.language_packs.csharp.
+        local tbl = user.config[key]
+        if type(tbl) == "table" then
+          for _, sub in ipairs(sorted_keys(defaults.config[key])) do
+            if type(defaults.config[key][sub]) == "table" then
+              check_flat(tbl[sub], "config." .. key .. "." .. sub .. ".", defaults.config[key][sub])
+            end
+          end
+        end
       end
     end
   end
@@ -317,7 +326,16 @@ function M.types(user, defaults)
       elseif kind == "own" then
         if add("config." .. key, value, { "table" }) and type(defaults.config[key]) == "table" then
           for sub, default in pairs(defaults.config[key]) do
-            add("config." .. key .. "." .. sub, value[sub], { type(default) })
+            local path = "config." .. key .. "." .. sub
+            if
+              add(path, value[sub], { type(default) })
+              and type(default) == "table"
+              and type(value[sub]) == "table"
+            then
+              for k, d in pairs(default) do
+                add(path .. "." .. k, value[sub][k], { type(d) })
+              end
+            end
           end
         end
       elseif M.config_types[key] then

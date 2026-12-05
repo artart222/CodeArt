@@ -1,7 +1,8 @@
 -- Web: JavaScript, TypeScript (and JSX/TSX), HTML, CSS/SCSS and JSON.
 -- vtsls for JS/TS, the VS Code HTML, CSS, JSON and ESLint servers, prettier
 -- for formatting (a project's own prettier in node_modules wins), JSON
--- schemas from SchemaStore, and js-debug (VS Code's JavaScript debugger) for Node.js. Needs Node.js.
+-- schemas from SchemaStore, and js-debug (VS Code's JavaScript debugger) for
+-- Node.js and for front ends in Chrome (pwa-chrome). Needs Node.js.
 
 local prettier_fts = {
   "javascript",
@@ -21,6 +22,34 @@ for _, ft in ipairs(prettier_fts) do
 end
 
 local js_fts = { "javascript", "javascriptreact", "typescript", "typescriptreact" }
+-- Front-end files debugged in the browser (vue: with the vue pack).
+local browser_fts = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" }
+
+-- Debug the app in Chrome: launch it against the dev server's URL
+-- (config.language_packs.web.chrome_url, Vite's http://localhost:5173 by
+-- default), or attach to a Chrome started with --remote-debugging-port=9222.
+local function chrome_configs()
+  return {
+    {
+      type = "pwa-chrome",
+      request = "launch",
+      name = "Launch Chrome against localhost",
+      url = function()
+        return require("codeart.languages.util").option("web", "chrome_url")
+      end,
+      webRoot = "${workspaceFolder}",
+      sourceMaps = true,
+    },
+    {
+      type = "pwa-chrome",
+      request = "attach",
+      name = "Attach to Chrome (port 9222)",
+      port = 9222,
+      webRoot = "${workspaceFolder}",
+      sourceMaps = true,
+    },
+  }
+end
 
 return {
   name = "web",
@@ -72,28 +101,35 @@ return {
   linters_by_ft = {}, -- the ESLint language server lints projects with an ESLint config
   treesitter = { "javascript", "typescript", "tsx", "jsdoc", "html", "css", "scss", "json" },
   dap = function(dap)
-    if not dap.adapters["pwa-node"] then
-      local adapter = require("codeart.languages.install").bin("js-debug-adapter")
-      if adapter then
-        dap.adapters["pwa-node"] = {
-          type = "server",
-          host = "localhost",
-          port = "${port}",
-          executable = { command = adapter, args = { "${port}" } },
-        }
+    -- js-debug's server debugs Node.js (pwa-node) and Chrome (pwa-chrome).
+    local adapter
+    for _, name in ipairs({ "pwa-node", "pwa-chrome" }) do
+      if not dap.adapters[name] then
+        adapter = adapter or require("codeart.languages.install").bin("js-debug-adapter")
+        if adapter then
+          dap.adapters[name] = {
+            type = "server",
+            host = "localhost",
+            port = "${port}",
+            executable = { command = adapter, args = { "${port}" } },
+          }
+        end
       end
     end
-    -- VS Code launch.json files use "node"; point it at the same adapter.
-    if not dap.adapters.node and dap.adapters["pwa-node"] then
-      dap.adapters.node = function(cb, config)
-        if config.type == "node" then
-          config.type = "pwa-node"
-        end
-        local a = dap.adapters["pwa-node"]
-        if type(a) == "function" then
-          a(cb, config)
-        else
-          cb(a)
+    -- VS Code launch.json files use "node" and "chrome"; point them at the
+    -- same adapters.
+    for alias, name in pairs({ node = "pwa-node", chrome = "pwa-chrome" }) do
+      if not dap.adapters[alias] and dap.adapters[name] then
+        dap.adapters[alias] = function(cb, config)
+          if config.type == alias then
+            config.type = name
+          end
+          local a = dap.adapters[name]
+          if type(a) == "function" then
+            a(cb, config)
+          else
+            cb(a)
+          end
         end
       end
     end
@@ -116,9 +152,11 @@ return {
             end,
             cwd = "${workspaceFolder}",
           },
+          unpack(chrome_configs()),
         }
       end
     end
+    require("codeart.languages.util").set_configs(dap, { "vue" }, chrome_configs())
   end,
   -- Jest and Vitest. Each adapter only claims files in projects that list
   -- its runner in package.json, so both can be on.

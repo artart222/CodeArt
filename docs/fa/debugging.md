@@ -19,7 +19,7 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 | بسته | دیباگر | پیکربندی‌های اجرا |
 |------|--------|-------------------|
 | `python` | debugpy | اجرای فایل؛ اجرای فایل با آرگومان. اگر `$VIRTUAL_ENV`، `$CONDA_PREFIX`، `./.venv` یا `./venv` باشد از همان استفاده می‌کند |
-| `web` | js-debug (`pwa-node`) | اجرای فایل با Node.js؛ اتصال به یک پروسهٔ Node.js |
+| `web` | js-debug (`pwa-node` و `pwa-chrome`) | اجرای فایل با Node.js؛ اتصال به یک پروسهٔ Node.js؛ اجرای Chrome روی localhost؛ اتصال به Chrome (پورت 9222). فایل‌های `.vue` دو پیکربندی Chrome را می‌گیرند (بستهٔ `web` را همراه `vue` روشن کنید). بخش [فرانت‌اند در Chrome](#front-ends-in-chrome) را ببینید |
 | `lua` | local-lua-debugger | اجرای فایل Lua با luajit (یا lua) |
 | `go` | delve | دیباگ پکیج؛ دیباگ فایل؛ دیباگ تست‌ها |
 | `rust` | codelldb | مسیر برنامه را می‌پرسد (`target/debug/...`)؛ اول `cargo build` بزنید |
@@ -36,6 +36,28 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 | `elixir` | دیباگر ElixirLS (`mix_task`) | mix test؛ mix run |
 
 پیکربندی‌هایی که خودتان برای یک filetype تعریف کنید (در `config.other_configs` یا فایل `.vscode/launch.json` پروژه) حفظ می‌شوند و بسته‌ها هیچ‌وقت آن‌ها را عوض نمی‌کنند.
+
+## فرانت‌اند در Chrome {#front-ends-in-chrome}
+
+بستهٔ `web` کد JavaScript و TypeScript را که در مرورگر اجرا می‌شود (React، Vue، Svelte، صفحه‌های ساده و ...) هم با همان js-debug دیباگ می‌کند، پس چیز دیگری لازم نیست نصب کنید. فقط Google Chrome (یا Chromium) باید نصب باشد؛ js-debug خودش آن را پیدا می‌کند.
+
+1. سرور توسعه را مثل همیشه اجرا کنید (`npm run dev`، یا تسک `npm` در `<leader>R`).
+2. در یک فایل `.ts`، `.tsx`، `.js`، `.jsx` یا `.vue` یک breakpoint بگذارید و `<F5>` را بزنید.
+3. گزینهٔ **Launch Chrome against localhost** را انتخاب کنید. CodeArt یک پنجرهٔ تازهٔ Chrome روی صفحهٔ سرور توسعه باز می‌کند و روی breakpointها می‌ایستد. source mapهای Vite، webpack و ابزارهای مشابه کد bundle‌شده را به فایل‌های خودتان برمی‌گردانند؛ `webRoot` پوشهٔ پروژه است.
+
+**Launch Chrome against localhost** به‌طور پیش‌فرض `http://localhost:5173` (سرور توسعهٔ Vite) را باز می‌کند. برای Create React App، Next.js یا پورت دیگر، آدرس را در `user/settings.lua` بنویسید:
+
+```lua
+M.config = {
+  language_packs = {
+    web = { chrome_url = "http://localhost:3000" },
+  },
+}
+```
+
+**Attach to Chrome (port 9222)** به Chromeی وصل می‌شود که خودتان با remote debugging باز کرده‌اید، مثلاً `google-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug` (در macOS: `open -a "Google Chrome" --args --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-debug`). با این روش پنجرهٔ مرورگر، تب‌ها و ورودهایش بین دو دیباگ می‌مانند.
+
+برای Microsoft Edge یا مرورگری دیگر، یا آدرسی جدا برای هر پروژه، یک پیکربندی با `"type": "chrome"` (یا `"pwa-chrome"`) و `"runtimeExecutable"` برابر مسیر مرورگر در `.vscode/launch.json` بگذارید؛ CodeArt آن را مثل VS Code می‌خواند.
 
 ## ساختن پیش از دیباگ
 

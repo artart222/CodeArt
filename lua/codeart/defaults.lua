@@ -122,8 +122,15 @@ M.config = {
   -- Language packs (see `languages` above). auto_install: install missing
   -- pack tools and parsers in the background after startup (UI only).
   -- With false, run :CodeArtLanguages install yourself.
+  -- Options of single packs go in a table named after the pack
+  -- (docs/language-packs.md#pack-options).
   language_packs = {
     auto_install = true,
+    web = {
+      -- The page "Launch Chrome against localhost" opens (Vite's dev server;
+      -- Create React App and Next.js use http://localhost:3000).
+      chrome_url = "http://localhost:5173",
+    },
   },
 
   -- Merge into conform.nvim setup. Shipped example enables format-on-save with LSP

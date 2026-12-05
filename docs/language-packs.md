@@ -24,7 +24,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 |------|------------------|-----------|--------|----------|---------------|
 | `lua` | lua_ls | stylua ¹ | lua_ls | local-lua-debugger | Node.js and luajit (or lua 5.1–5.4) for debugging |
 | `python` | basedpyright, ruff | ruff format | ruff (server) | debugpy | Python |
-| `web` | vtsls, html, cssls, jsonls, eslint | prettier ² | eslint (server) | js-debug (Node.js) | Node.js / npm |
+| `web` | vtsls, html, cssls, jsonls, eslint | prettier ² | eslint (server) | js-debug (Node.js and Chrome) | Node.js / npm |
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
@@ -108,6 +108,24 @@ M.config = {
 ```
 
 The background install only runs when Neovim has a UI. Headless and scripted runs (`nvim --headless`, CI) never install anything.
+
+### Pack options
+
+Some packs have options. They go in `config.language_packs`, in a table named after the pack:
+
+```lua
+M.config = {
+  language_packs = {
+    web = { chrome_url = "http://localhost:3000" },
+  },
+}
+```
+
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `web.chrome_url` | `"http://localhost:5173"` | The page **Launch Chrome against localhost** opens (see [Debugging](debugging.md#front-ends-in-chrome)) |
+
+A misspelled option is reported after startup and in `:checkhealth codeart`, like any other setting.
 
 ### Rust and rustaceanvim
 

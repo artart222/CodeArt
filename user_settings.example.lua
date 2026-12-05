@@ -139,9 +139,11 @@ M.config = {
   -- colorscheme = "tokyonight",
 
   -- Language packs (see M.languages above). Set auto_install = false to
-  -- install pack tools only with :CodeArtLanguages install.
+  -- install pack tools only with :CodeArtLanguages install. Options of
+  -- single packs go in a table named after the pack.
   -- language_packs = {
   --   auto_install = true,
+  --   web = { chrome_url = "http://localhost:5173" }, -- page Chrome debugging opens
   -- },
 
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.

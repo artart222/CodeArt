@@ -24,7 +24,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 |------|-----------|----------|------|--------|-------------------|
 | `lua` | lua_ls | stylua ¹ | lua_ls | local-lua-debugger | برای دیباگ: Node.js و luajit (یا lua 5.1 تا 5.4) |
 | `python` | basedpyright و ruff | ruff format | ruff (سرور) | debugpy | Python |
-| `web` | vtsls، html، cssls، jsonls، eslint | prettier ² | eslint (سرور) | js-debug (Node.js) | Node.js / npm |
+| `web` | vtsls، html، cssls، jsonls، eslint | prettier ² | eslint (سرور) | js-debug (Node.js و Chrome) | Node.js / npm |
 | `go` | gopls | goimports و gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (با rustaceanvim ⁵) | rustfmt ³ | rust-analyzer | codelldb | cargo (rustup) |
 | `cpp` | clangd | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
@@ -106,6 +106,24 @@ M.config = {
 ```
 
 نصب پس‌زمینه فقط وقتی Neovim رابط کاربری دارد اجرا می‌شود؛ در اجرای headless و اسکریپت‌ها (مثل CI) هیچ چیزی نصب نمی‌شود.
+
+### گزینه‌های بسته‌ها {#pack-options}
+
+بعضی بسته‌ها گزینه دارند. این گزینه‌ها در `config.language_packs` و در جدولی هم‌نام بسته قرار می‌گیرند:
+
+```lua
+M.config = {
+  language_packs = {
+    web = { chrome_url = "http://localhost:3000" },
+  },
+}
+```
+
+| گزینه | پیش‌فرض | کارش |
+|-------|---------|------|
+| `web.chrome_url` | `"http://localhost:5173"` | صفحه‌ای که **Launch Chrome against localhost** باز می‌کند ([دیباگ](debugging.md#front-ends-in-chrome) را ببینید) |
+
+اگر نام گزینه‌ای را اشتباه بنویسید، مثل هر تنظیم دیگر بعد از شروع و در `:checkhealth codeart` گزارش می‌شود.
 
 ## تنظیمات شما اولویت دارند
 
