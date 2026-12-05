@@ -2467,11 +2467,17 @@ end
 package.loaded["codeart.languages.swift"] = nil
 R.xcrun_cmd = require("codeart.languages.swift").lsp_config.sourcekit.cmd
 vim.fn.executable = executable
+local swift = require("codeart.languages.swift")
+local fake = { adapters = { ["lldb-dap"] = { type = "executable", command = "lldb-dap" } }, configurations = { swift = { { type = "codelldb", name = "from mason-nvim-dap" } } } }
+swift.dap(fake)
+swift.dap(fake)
+R.dap_types = vim.tbl_map(function(c) return c.type end, fake.configurations.swift)
 ]]
   )
   eq(r.lsp, { "sourcekit" }, "servers")
   eq(r.sourcekit.filetypes, { "swift" }, "sourcekit-lsp leaves C and C++ to clangd")
   eq(r.xcrun_cmd, { "xcrun", "sourcekit-lsp" }, "xcrun fallback")
+  eq(r.dap_types, { "lldb-dap", "codelldb" }, "the lldb-dap launch configuration comes first, once")
   eq(r.fmt, { "swift" }, "formatters (swift format)")
   eq(r.mason, { "codelldb" }, "only codelldb from Mason")
   eq(r.treesitter, { "swift" }, "parsers")

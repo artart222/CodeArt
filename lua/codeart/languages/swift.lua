@@ -54,18 +54,30 @@ return {
     else
       util.codelldb(dap)
     end
-    util.set_configs(dap, { "swift" }, {
-      {
-        type = adapter,
-        request = "launch",
-        name = "Launch executable (swift build first)",
-        program = function()
-          return util.ask_program(".build/debug/")
-        end,
-        cwd = "${workspaceFolder}",
-        stopOnEntry = false,
-      },
-    })
+    local launch = {
+      type = adapter,
+      request = "launch",
+      name = "Launch executable (swift build first)",
+      program = function()
+        return util.ask_program(".build/debug/")
+      end,
+      cwd = "${workspaceFolder}",
+      stopOnEntry = false,
+    }
+    if adapter == "codelldb" then
+      util.set_configs(dap, { "swift" }, { launch })
+      return
+    end
+    -- mason-nvim-dap may have added its codelldb configuration for Swift
+    -- already: put the lldb-dap one first.
+    local list = dap.configurations.swift or {}
+    for _, c in ipairs(list) do
+      if c.type == "lldb-dap" then
+        return
+      end
+    end
+    table.insert(list, 1, launch)
+    dap.configurations.swift = list
   end,
   needs = "swift",
   mason = { "codelldb" },
