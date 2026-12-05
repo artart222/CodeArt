@@ -42,6 +42,9 @@
 | `af` / `if`، `ac` / `ic`، `aa` / `ia` | Visual، Operator | text objectهای تابع، کلاس و پارامتر |
 | `]f` / `[f`، `]c` / `[c` | Normal، Visual، Operator | تابع / کلاس بعدی و قبلی (در حالت diff، `]c` / `[c` همان کار خود Vim را می‌کنند) |
 | `<leader>fr` | Normal، Visual | جست‌وجو و جایگزینی در پروژه (grug-far) |
+| `<leader>ji` / `<leader>jr` / `<leader>jl` / `<leader>ja` | Normal (`jr` در Visual هم) | extra نوت‌بوک‌ها: شروع kernel / اجرای سلول (یا متن انتخاب‌شده) / اجرای خط / اجرای همهٔ سلول‌ها |
+| `<leader>jR` / `<leader>jo` / `<leader>jh` / `<leader>jd` / `<leader>jk` | Normal | اجرای دوبارهٔ سلول / نشان دادن خروجی / پنهان کردن خروجی / حذف خروجی / قطع kernel |
+| `<leader>jn` / `<leader>jp` | Normal | سلول بعدی / قبلی. جزئیات در صفحهٔ [نوت‌بوک‌ها](notebooks.md) |
 
 ## کلیدهای LSP خود Neovim
 

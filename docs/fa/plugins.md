@@ -66,6 +66,15 @@
 |--------|--------|------|
 | [codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim) | گفت‌وگو با LLM (`<leader>aa`) و ویرایش درون‌خطی (`<leader>ai`)؛ [افزونهٔ اختیاری](extras.md) AI، به‌طور پیش‌فرض خاموش ([هوش مصنوعی](ai.md) را ببینید) | `config.extras.ai`، سپس `codecompanion` |
 
+## نوت‌بوک‌ها {#notebooks}
+
+| افزونه | کاربرد | پرچم |
+|--------|--------|------|
+| [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) | باز کردن و ذخیرهٔ فایل‌های `.ipynb` به‌صورت متن؛ [افزونهٔ اختیاری](extras.md) نوت‌بوک‌ها، به‌طور پیش‌فرض خاموش ([نوت‌بوک‌ها](notebooks.md) را ببینید) | `config.extras.notebooks`، سپس `jupytext` |
+| [molten-nvim](https://github.com/benlubas/molten-nvim) | اجرای سلول‌ها در یک kernel جوپیتر با خروجی زیر سلول (`<leader>j`)؛ افزونهٔ اختیاری نوت‌بوک‌ها | `config.extras.notebooks`، سپس `molten` |
+| [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) | سلول‌های Quarto و Markdown؛ افزونهٔ اختیاری نوت‌بوک‌ها | `config.extras.notebooks`، سپس `quarto` |
+| [otter.nvim](https://github.com/jmbuhr/otter.nvim) | LSP، تکمیل و diagnostic داخل سلول‌های کد (وابستگی quarto-nvim)؛ افزونهٔ اختیاری نوت‌بوک‌ها | `config.extras.notebooks`، سپس `quarto` |
+
 ## Git و ترمینال {#git-and-terminal}
 
 | افزونه | کاربرد | پرچم |

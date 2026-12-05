@@ -31,6 +31,7 @@ nav:
   - اجرای تست‌ها: testing.md
   - اجرا و ساخت پروژه: running.md
   - افزونه‌های اختیاری: extras.md
+  - نوت‌بوک‌ها: notebooks.md
   - هوش مصنوعی: ai.md
   - راه دور و کانتینرها: remote.md
   - LSP، قالب‌بندی و Treesitter: lsp-treesitter.md

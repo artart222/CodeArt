@@ -60,7 +60,7 @@ M.disable_plugins = {
 - **neotest** (اجرای تست‌ها، `<leader>T`) به‌طور پیش‌فرض روشن است؛ `neotest = true` خاموشش می‌کند. صفحهٔ [اجرای تست‌ها](testing.md).
 - **overseer** (اجرا و ساخت پروژه، `<leader>R`) به‌طور پیش‌فرض روشن است و با اولین استفاده بارگذاری می‌شود؛ `overseer = true` خاموشش می‌کند. صفحهٔ [اجرا و ساخت پروژه](running.md).
 - **schemastore** (schemaهای JSON برای jsonls، فقط با بستهٔ `web`) به‌طور پیش‌فرض روشن است؛ `schemastore = true` خاموشش می‌کند.
-- **flash**، **treesitter_textobjects**، **grug_far** و **diffview** فقط وقتی extra مربوطشان روشن باشد نصب می‌شوند؛ `true` فقط همان یکی را حذف می‌کند. صفحهٔ [افزونه‌های اختیاری](extras.md).
+- **flash**، **treesitter_textobjects**، **grug_far**، **diffview**، **jupytext**، **molten** و **quarto** فقط وقتی extra مربوطشان روشن باشد نصب می‌شوند؛ `true` فقط همان یکی را حذف می‌کند. صفحهٔ [افزونه‌های اختیاری](extras.md).
 - **lsp_file_operations**: تغییر نام یا جابه‌جایی فایل در neo-tree به سرور زبان خبر داده می‌شود تا importها به‌روز شوند. `lsp_file_operations = true` خاموشش می‌کند.
 
 فهرست کامل پرچم‌ها در [مرجع پیکربندی (انگلیسی)](https://artart222.github.io/CodeArt/configuration/#mdisable_plugins) آمده است.
@@ -178,6 +178,7 @@ M.config = {
   extras = {
     editing = true, -- flash روی s / S، text objectهای treesitter، grug-far روی <leader>fr
     git = true,     -- diffview-plus: <leader>gD، <leader>gH، <leader>gX
+    notebooks = true, -- jupytext، molten، quarto: اجرای نوت‌بوک‌های Jupyter (<leader>j)
   },
 }
 ```
