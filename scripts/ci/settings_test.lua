@@ -2485,6 +2485,62 @@ test("csharp: an error, once, when a Razor file opens and the Roslyn server is t
   eq(count_notes(r, "Razor and Blazor need"), 0, "no error without csharp.razor")
 end)
 
+test("csharp: DOTNET_ROOT is taken from `dotnet --list-sdks` when unset, and left alone when set", function()
+  local dotnet = require("codeart.dotnet")
+  eq(dotnet.root_from_list_sdks(""), nil, "empty")
+  eq(dotnet.root_from_list_sdks("not a listing\n"), nil, "no path")
+  eq(dotnet.root_from_list_sdks("11.0.100 [/usr/local/share/dotnet/sdk]\n"), "/usr/local/share/dotnet", "one SDK")
+  eq(
+    dotnet.root_from_list_sdks("8.0.400 [/opt/dotnet/sdk]\n11.0.100 [/usr/local/share/dotnet/sdk]\n"),
+    "/usr/local/share/dotnet",
+    "the last (newest) SDK wins"
+  )
+  -- Restore DOTNET_ROOT even if a later check fails.
+  local prev_root, prev_path = vim.env.DOTNET_ROOT, vim.env.PATH
+  local function restore()
+    vim.env.DOTNET_ROOT, vim.env.PATH = prev_root, prev_path
+  end
+  local ok, err = pcall(function()
+    vim.env.DOTNET_ROOT = "/already/set"
+    eq(dotnet.ensure_root(), "/already/set", "does not override a set value")
+    eq(vim.env.DOTNET_ROOT, "/already/set", "env unchanged")
+
+    local box = new_box()
+    local root = vim.fs.joinpath(box.dir, "dotnet-root")
+    local muxer = vim.fs.joinpath(root, vim.fn.has("win32") == 1 and "dotnet.exe" or "dotnet")
+    write(muxer, "")
+    local bin = vim.fs.joinpath(box.dir, "bin")
+    local sep = vim.fn.has("win32") == 1 and ";" or ":"
+    if vim.fn.has("win32") == 1 then
+      write(vim.fs.joinpath(bin, "dotnet.cmd"), string.format("@echo 11.0.100 [%s\\sdk]\r\n", root:gsub("/", "\\")))
+    else
+      local script = vim.fs.joinpath(bin, "dotnet")
+      write(script, string.format("#!/bin/sh\necho '11.0.100 [%s/sdk]'\n", root))
+      vim.uv.fs_chmod(script, 493)
+    end
+    vim.env.DOTNET_ROOT = nil
+    vim.env.PATH = bin .. sep .. (prev_path or "")
+    eq(dotnet.ensure_root(), root, "sets DOTNET_ROOT from list-sdks")
+    eq(vim.env.DOTNET_ROOT, root, "env")
+
+    -- No muxer at the listed path: leave DOTNET_ROOT unset.
+    vim.env.DOTNET_ROOT = nil
+    write(
+      vim.fs.joinpath(bin, vim.fn.has("win32") == 1 and "dotnet.cmd" or "dotnet"),
+      "#!/bin/sh\necho '1.0.0 [/no/such/dotnet/sdk]'\n"
+    )
+    if vim.fn.has("win32") ~= 1 then
+      vim.uv.fs_chmod(vim.fs.joinpath(bin, "dotnet"), 493)
+    end
+    eq(dotnet.ensure_root(), nil, "missing muxer")
+    eq(vim.env.DOTNET_ROOT, nil, "env stays unset")
+  end)
+  restore()
+  if not ok then
+    error(err, 0)
+  end
+end)
+
 test("csharp: a wrong type or a typo in config.language_packs.csharp is reported", function()
   local box = new_box()
   write(box.user_file, "return { config = { language_packs = { csharp = { razr = true } } } }\n")
