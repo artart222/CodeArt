@@ -254,9 +254,10 @@ local function test(name, fn)
   if ok then
     passed = passed + 1
     print("ok    " .. name)
-  elseif type(err) == "string" and err:find("^SKIP") then
+  elseif type(err) == "string" and (err:find("^SKIP") or err:find(":%d+: SKIP")) then
+    local reason = err:match("^SKIP%s*(.*)") or err:match(":%d+: SKIP%s*(.*)") or err
     skipped = skipped + 1
-    print("skip  " .. name .. " (" .. err:sub(6):gsub("\n.*", "") .. ")")
+    print("skip  " .. name .. " (" .. reason:gsub("\n.*", "") .. ")")
   else
     failed = failed + 1
     failures[#failures + 1] = name
@@ -2491,7 +2492,7 @@ end)
 
 test("csharp: :CodeArtRazorSetup installs or updates the server as a .NET tool and checks its version", function()
   if vim.fn.has("win32") == 1 then
-    error("SKIP the stand-in dotnet is a shell script")
+    error("SKIP the stand-in dotnet is a shell script", 0)
   end
   local function run(opts)
     local box = new_box()
