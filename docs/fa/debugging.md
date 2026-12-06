@@ -120,6 +120,26 @@ M.config = {
 - **با [`easy_dotnet`](language-packs.md#csharp)** دستور `:Dotnet debug` پروژه و launch profile را (از `Properties/launchSettings.json`) انتخاب می‌کند، آن را می‌سازد و دیباگر را خودش اجرا می‌کند؛ easy-dotnet یک گزینهٔ خودش را هم به پیکربندی‌های `cs` اضافه می‌کند.
 - **Apple silicon:** CodeArt نسخهٔ arm64 سامسونگ از netcoredbg را نصب می‌کند (بستهٔ خود Mason به نسخهٔ Intel اشاره می‌کند که برنامه‌های .NET SDK نسخهٔ arm64 را نمی‌تواند دیباگ کند و در نسخهٔ فعلی اصلاً وجود ندارد). این بسته از یک registry کوچک Mason در خود CodeArt (`lua/codeart/mason_registry/`) می‌آید که فقط روی Apple silicon پیش از registry اصلی mason-org قرار می‌گیرد؛ `language_packs.csharp.netcoredbg_arm64 = false` آن را خاموش می‌کند و `config.mason.registries` خودتان جای آن را می‌گیرد. اگر netcoredbg را پیش از 2.11 نصب کرده‌اید و نسخهٔ Intel است، `:checkhealth codeart` هشدار می‌دهد: `:MasonUninstall netcoredbg` و بعد `:MasonInstall netcoredbg` را اجرا کنید. روی Macهای Intel و Linux همان بستهٔ Mason مثل قبل استفاده می‌شود.
 
+### sharpdbg به جای netcoredbg {#sharpdbg}
+
+[SharpDbg](https://github.com/MattParkerDev/sharpdbg) یک دیباگر جدیدتر برای .NET است که با C# نوشته شده (مقدارهای `DebuggerDisplay` و `DebuggerTypeProxy` را نشان می‌دهد، کاری که netcoredbg نمی‌کند). پیش‌فرض نیست و باید روشنش کنید:
+
+```lua
+M.config = {
+  language_packs = {
+    csharp = { debugger = "sharpdbg" }, -- پیش‌فرض: "netcoredbg"
+  },
+}
+```
+
+آن‌وقت Mason به جای netcoredbg بستهٔ `sharpdbg` را نصب می‌کند (یک ابزار .NET است: `dotnet` باید روی PATH باشد) و CodeArt آن را به عنوان adapter با نام `coreclr` ثبت می‌کند و با `sharpdbg --interpreter=vscode` اجرا می‌کند. هر چیزی که بالا آمد همان‌طور کار می‌کند: **SharpDbg: Launch** روی `<F5>` (همان مراحل؛ وقتی پیکربندی خود netcoredbg نصب نباشد نمایش داده می‌شود)، فایل‌های `.vscode/launch.json` با `"type": "coreclr"` (یا `"dotnet"`)، `<leader>Td` برای یک تست (neotest-vstest دیباگر را به پروسهٔ تست وصل می‌کند) و `:Dotnet debug` با `easy_dotnet` که CodeArt مقدار `debugger.engine` آن را `"sharpdbg"` می‌گذارد (easy-dotnet نسخهٔ خودش را همراه دارد؛ اگر `config.easy_dotnet.debugger` بگذارید مال شما برنده است و `debugger.bin_path` روی engine غلبه می‌کند).
+
+سه نکته:
+
+- **Mason از NuGet عقب است.** بستهٔ Mason هنگام نوشتن این متن 0.1.13 بود و NuGet 0.1.22 داشت. نسخهٔ جدیدتر را با `:MasonInstall sharpdbg@0.1.22` (یا هر نسخه‌ای که می‌خواهید) نصب کنید؛ CodeArt همان را که نصب است استفاده می‌کند.
+- **نسخه‌های 0.1.18 به بعد runtime نسخهٔ .NET 11 می‌خواهند** (نسخه‌های قبل‌تر روی runtimeهای قدیمی‌تر هم اجرا می‌شوند). `:checkhealth codeart` نسخهٔ نصب‌شده را نشان می‌دهد و اگر .NET 11 لازم باشد و نصب نباشد هشدار می‌دهد.
+- **هنوز hot reload نیست:** SharpDbg قابلیت Edit and Continue ندارد. `dotnet watch` (در `<leader>R`) وقتی برنامه را بدون دیباگر اجرا می‌کنید باز هم برنامه‌های ASP.NET و Blazor را دوباره بارگذاری می‌کند.
+
 ## ساختن پیش از دیباگ
 
 اگر نام یک task را در `preLaunchTask` بگذارید، پیش از شروع دیباگ اجرا می‌شود و دیباگ فقط وقتی شروع می‌شود که آن task موفق باشد. `postDebugTask` بعد از پایان دیباگ اجرا می‌شود. `"${defaultBuildTask}"` همان task ساخت پروژه است که `:CodeArtBuild` اجرا می‌کند (CMake، Cargo، `go build`، `dotnet build`، `zig build` و ...)؛ هر نام دیگری یکی از taskهای `<leader>R` است، مثل `"zig build"` یا `"cmake build"`. این taskها با [overseer.nvim](https://github.com/stevearc/overseer.nvim) اجرا می‌شوند (صفحهٔ [اجرا و ساخت پروژه](running.md))، پس خروجی‌شان در فهرست taskها (`<leader>Rl`) است.

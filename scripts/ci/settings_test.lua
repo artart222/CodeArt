@@ -2701,6 +2701,119 @@ test("csharp: a wrong type or a typo in config.language_packs.csharp is reported
   )
 end)
 
+test(
+  'csharp: debugger = "sharpdbg" installs sharpdbg and registers it as the coreclr adapter; the default is unchanged',
+  function()
+    local probe = CSHARP_PROBE
+      .. [[
+R.dap_packs = {}
+local setups = {}
+for _, d in ipairs(tools.dap) do
+  R.dap_packs[#R.dap_packs + 1] = d.name
+  setups[d.name] = d.setup
+end
+R.needs = {}
+for _, m in ipairs(tools.mason) do
+  R.needs[m.name] = m.needs
+end
+local install = require("codeart.languages.install")
+local bin = install.bin
+install.bin = function(name)
+  return name == "sharpdbg" and "/mason/bin/sharpdbg" or bin(name)
+end
+local dap = { adapters = {}, configurations = {} }
+if setups.csharp then
+  setups.csharp(dap)
+end
+install.bin = bin
+R.adapter = dap.adapters.coreclr
+R.config_names = vim.tbl_map(function(c)
+  return c.name
+end, dap.configurations.cs or {})
+R.config_type = dap.configurations.cs and dap.configurations.cs[1].type
+-- A coreclr adapter and cs configurations that are already there stay.
+local keep = { adapters = {}, configurations = { cs = { { name = "mine", type = "coreclr" } } } }
+if setups.csharp then
+  setups.csharp(keep)
+end
+R.kept_configs = vim.tbl_map(function(c)
+  return c.name
+end, keep.configurations.cs)
+]]
+    local box = new_box()
+    write(box.user_file, 'return { languages = { "csharp" } }\n')
+    local r = boot(box, probe)
+    eq(r.mason, { "roslyn-language-server", "csharpier", "netcoredbg" }, "netcoredbg by default")
+    eq(r.dap_packs, {}, "mason-nvim-dap sets netcoredbg up")
+    eq(r.adapter, nil, "no adapter from the pack")
+    eq(r.issues, {}, "issues")
+
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { language_packs = { csharp = { debugger = "netcoredbg" } } } }\n'
+    )
+    r = boot(box, probe)
+    eq(r.mason, { "roslyn-language-server", "csharpier", "netcoredbg" }, "netcoredbg when asked for")
+
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { language_packs = { csharp = { debugger = "sharpdbg" } } } }\n'
+    )
+    r = boot(box, probe)
+    eq(r.mason, { "roslyn-language-server", "csharpier", "sharpdbg" }, "sharpdbg instead of netcoredbg")
+    eq(r.needs.sharpdbg, { "dotnet" }, "Mason installs it with dotnet tool install")
+    eq(r.dap_packs, { "csharp" }, "the pack sets the adapter up")
+    eq(
+      r.adapter,
+      { type = "executable", command = "/mason/bin/sharpdbg", args = { "--interpreter=vscode" } },
+      "adapter"
+    )
+    eq(r.config_names, { "SharpDbg: Launch" }, "launch configuration")
+    eq(r.config_type, "coreclr", "launch configuration type")
+    eq(r.kept_configs, { "mine" }, "configurations of yours are kept")
+    eq(r.issues, {}, "issues")
+
+    -- easy-dotnet: its debugger engine (bin_path is left to you).
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { language_packs = { csharp = { debugger = "sharpdbg", easy_dotnet = true } } } }\n'
+    )
+    r = boot(box, probe)
+    eq(r.easy_opts.debugger, { engine = "sharpdbg" }, "easy-dotnet engine")
+    check(r.easy_opts.debugger.bin_path == nil, "no bin_path")
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { easy_dotnet = { debugger = { engine = "dncdbg" } }, language_packs = { csharp = { debugger = "sharpdbg", easy_dotnet = true } } } }\n'
+    )
+    r = boot(box, probe)
+    eq(r.easy_opts.debugger.engine, "dncdbg", "your easy_dotnet.debugger.engine wins")
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { language_packs = { csharp = { easy_dotnet = true } } } }\n'
+    )
+    r = boot(box, probe)
+    eq(r.easy_opts.debugger, nil, "easy-dotnet keeps its own default with netcoredbg")
+
+    -- A value that is neither: netcoredbg stays, and :checkhealth codeart
+    -- reports it (as it does wrong types).
+    write(
+      box.user_file,
+      'return { languages = { "csharp" }, config = { language_packs = { csharp = { debugger = "vsdbg" } } } }\n'
+    )
+    r = boot(box, probe)
+    eq(r.mason, { "roslyn-language-server", "csharpier", "netcoredbg" }, "netcoredbg for an unknown debugger")
+    local wrong = require("codeart.schema").types({ config = { language_packs = { csharp = { debugger = "vsdbg" } } } })
+    check(
+      #wrong == 1
+        and wrong[1].message
+          == '`config.language_packs.csharp.debugger` should be "netcoredbg" or "sharpdbg" (got "vsdbg")',
+      vim.inspect(wrong)
+    )
+    local issues = require("codeart.schema").types({ config = { language_packs = { csharp = { debugger = 1 } } } })
+    check(#issues == 1 and issues[1].message:find("should be a string", 1, true), "type issue: " .. vim.inspect(issues))
+  end
+)
+
 test("yaml: Helm chart templates get the helm filetype and helm_ls while the pack is on", function()
   local box = new_box()
   local chart = vim.fs.joinpath(box.dir, "chart")

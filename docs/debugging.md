@@ -122,6 +122,26 @@ To build first on every run, and to set arguments, environment variables or the 
 - **With [`easy_dotnet`](language-packs.md#csharp)**, `:Dotnet debug` picks the project and launch profile (`Properties/launchSettings.json`), builds it and starts the debugger for you; easy-dotnet also adds its own entry to the `cs` configurations.
 - **Apple silicon:** CodeArt installs Samsung's arm64 build of netcoredbg (Mason's own package points at an Intel build, which cannot debug programs of an arm64 .NET SDK and is not even in the current release). It comes from a small Mason registry in CodeArt (`lua/codeart/mason_registry/`), listed before mason-org's on Apple silicon only; `language_packs.csharp.netcoredbg_arm64 = false` turns that off, and your own `config.mason.registries` replace it. If you installed netcoredbg before 2.11, `:checkhealth codeart` warns when it is the Intel build: run `:MasonUninstall netcoredbg`, then `:MasonInstall netcoredbg`. On Intel Macs and Linux, Mason's package is used as before.
 
+### sharpdbg instead of netcoredbg {#sharpdbg}
+
+[SharpDbg](https://github.com/MattParkerDev/sharpdbg) is a newer .NET debugger, written in C# (it shows `DebuggerDisplay` and `DebuggerTypeProxy` values, which netcoredbg does not). It is opt-in:
+
+```lua
+M.config = {
+  language_packs = {
+    csharp = { debugger = "sharpdbg" }, -- default: "netcoredbg"
+  },
+}
+```
+
+Mason then installs its `sharpdbg` package instead of netcoredbg (a .NET tool: `dotnet` must be on PATH) and CodeArt registers it as the `coreclr` adapter, run as `sharpdbg --interpreter=vscode`. Everything above works the same: **SharpDbg: Launch** on `<F5>` (same steps; it appears when netcoredbg's own configuration is not installed), `.vscode/launch.json` files with `"type": "coreclr"` (or `"dotnet"`), `<leader>Td` for a single test (neotest-vstest attaches the debugger to the test host), and `:Dotnet debug` with `easy_dotnet`, whose `debugger.engine` CodeArt sets to `"sharpdbg"` (easy-dotnet bundles its own copy; a `config.easy_dotnet.debugger` of yours wins, and `debugger.bin_path` would override the engine).
+
+Three things to know:
+
+- **Mason lags NuGet.** Mason's package was at 0.1.13 when this was written; NuGet had 0.1.22. Install a newer one with `:MasonInstall sharpdbg@0.1.22` (or whichever version you want); CodeArt uses what is installed.
+- **Versions 0.1.18 and later need the .NET 11 runtime** (earlier ones run on older runtimes). `:checkhealth codeart` shows the installed version and warns when it needs .NET 11 and none is installed.
+- **No hot reload yet:** SharpDbg has no Edit and Continue. `dotnet watch` (`<leader>R`) still reloads ASP.NET and Blazor apps when you run them without the debugger.
+
 ## Your own launch configurations
 
 Add them in `config.other_configs` (it runs after everything else loads), or in a `.vscode/launch.json` in your project (read when you start a session; see [launch.json](#launch-json)). Configurations you set for a filetype are kept; packs never replace them.

@@ -572,7 +572,47 @@ local function check_languages()
   end
   -- Apple silicon: an Intel netcoredbg (Mason's package before 2.11) cannot
   -- debug programs of an arm64 .NET SDK.
-  if vim.tbl_contains(languages.names, "csharp") and vim.uv.os_uname().machine == "arm64" and fn.has("mac") == 1 then
+  local sharpdbg = vim.tbl_contains(languages.names, "csharp")
+    and require("codeart.languages.util").csharp_debugger() == "sharpdbg"
+  if sharpdbg then
+    -- sharpdbg 0.1.18 and later need the .NET 11 runtime; Mason has an
+    -- older version (docs/debugging.md#net).
+    local install = require("codeart.languages.install")
+    local bin = install.bin("sharpdbg")
+    -- Not installed: the pack tools check above says so.
+    if bin then
+      local version
+      local dir = install.package_path("sharpdbg")
+      local receipt = dir and vim.fs.joinpath(dir, "mason-receipt.json")
+      local fd = receipt and io.open(receipt, "r")
+      if fd then
+        local ok, data = pcall(vim.json.decode, fd:read("*a"))
+        fd:close()
+        local src = ok and type(data) == "table" and (data.source or data.primary_source) or nil
+        local id = type(src) == "table" and src.id
+        version = type(id) == "string" and id:match("@([%w%.%-]+)$") or nil
+      end
+      health.ok("csharp: sharpdbg " .. (version or "") .. " is the .NET debugger")
+      local minor = version and tonumber(version:match("^0%.1%.(%d+)"))
+      if minor and minor >= 18 and fn.executable("dotnet") == 1 then
+        local runtimes = fn.system({ "dotnet", "--list-runtimes" })
+        if not runtimes:find("Microsoft.NETCore.App 11%.") then
+          health.warn(
+            "csharp: sharpdbg " .. version .. " needs the .NET 11 runtime, which `dotnet --list-runtimes` does not list",
+            {
+              "Install .NET 11 (https://dotnet.microsoft.com/download), or install an older sharpdbg: :MasonInstall sharpdbg@0.1.13",
+            }
+          )
+        end
+      end
+    end
+  end
+  if
+    not sharpdbg
+    and vim.tbl_contains(languages.names, "csharp")
+    and vim.uv.os_uname().machine == "arm64"
+    and fn.has("mac") == 1
+  then
     local util = require("codeart.languages.util")
     local bin = require("codeart.languages.install").bin("netcoredbg")
     local real = bin and (vim.uv.fs_realpath(bin) or bin)
