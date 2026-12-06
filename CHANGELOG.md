@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2.11.0] - 2026-12-07
+
+### Highlights
+
+- **`.vscode/launch.json` like VS Code**, persistent breakpoints, and a DAP UI that opens when a debug session starts.
+- **An `r` pack**: the R languageserver, air in `air.toml` projects, R.nvim for the console, treesitter, and run templates.
+- **A `clojure` pack** for Clojure, ClojureScript, Fennel and Common Lisp: clojure-lsp, Conjure, nvim-paredit, and `lein` / `deps.edn` tasks.
+- **CMake in the `cpp` pack**: cmake-tools.nvim under `<leader>m` (configure, build, run and debug) plus neocmakelsp.
+- **C# improvements**: `:CodeArtRazorSetup` installs or updates the Roslyn server, an opt-in **sharpdbg** debugger, and a working **arm64 netcoredbg** on Apple silicon.
 
 ### Added
 
