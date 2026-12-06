@@ -3050,12 +3050,21 @@ R.g_doc_word = vim.g["conjure#mapping#doc_word"]
 R.g_fennel = vim.g["conjure#filetype#fennel"]
 R.g_user = vim.g["conjure#log#hud#enabled"]
 local rt = require("codeart.run_templates")
+-- Do not edit the file: clojure-lsp would start and, with a stubbed
+-- lein, prompt to retry a classpath command (that hung this test).
 local function names(file)
-  vim.cmd.edit(vim.fn.fnameescape(file))
+  local executable = vim.fn.executable
+  vim.fn.executable = function(name)
+    if vim.tbl_contains({ "clojure", "lein", "bb", "fennel", "sbcl" }, name) then
+      return 1
+    end
+    return executable(name)
+  end
   local out = {}
-  for _, t in ipairs(rt.generate({ dir = vim.fs.dirname(file), filetype = vim.bo.filetype, codeart_file = file })) do
+  for _, t in ipairs(rt.generate({ dir = vim.fs.dirname(file), filetype = "clojure", codeart_file = file })) do
     out[#out + 1] = t.name
   end
+  vim.fn.executable = executable
   table.sort(out)
   return out
 end
