@@ -100,6 +100,9 @@ jobs:
       XDG_CACHE_HOME: ${{ github.workspace }}/.ci-xdg/cache
       CODEART_INSTALL_TIMEOUT: "1200"
       PACK: ${{ matrix.pack }}
+      # Mason's r-languageserver installs the R package from GitHub. remotes
+      # otherwise uses a bundled PAT that GitHub now rejects (HTTP 401).
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
 
