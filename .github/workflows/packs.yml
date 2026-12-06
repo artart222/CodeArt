@@ -130,6 +130,17 @@ jobs:
           java-version: "25"
       - if: matrix.pack == 'kotlin'
         uses: gradle/actions/setup-gradle@v6
+      # The Clojure CLI and Leiningen need a JDK (clojure-lsp is a native binary).
+      - if: matrix.pack == 'clojure'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: matrix.pack == 'clojure'
+        uses: DeLaGuardo/setup-clojure@13.5
+        with:
+          cli: latest
+          lein: latest
       - if: matrix.pack == 'php'
         uses: shivammathur/setup-php@v2
         with:

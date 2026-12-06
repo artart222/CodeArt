@@ -145,6 +145,14 @@ M.config = {
       -- package downloads the Intel one, which cannot debug arm64 .NET).
       netcoredbg_arm64 = true,
     },
+    clojure = {
+      -- Conjure: evaluate code in a running REPL (nREPL for Clojure, Fennel,
+      -- Swank for Common Lisp). Settings go in config.conjure.
+      conjure = true,
+      -- nvim-paredit: structural editing (slurp, barf, drag, raise).
+      -- Options go in config.nvim_paredit.
+      paredit = true,
+    },
     cpp = {
       -- cmake-tools.nvim in CMake projects: presets, build and launch
       -- targets, build through overseer, debug with codelldb (<leader>m).

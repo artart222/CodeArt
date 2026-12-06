@@ -49,6 +49,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (کامپایلر و Dialyzer) | دیباگر ElixirLS | Elixir (و Erlang/OTP) |
 | `r` | r_language_server (languageserver زبان R) | air ⁹، وگرنه styler (از راه سرور) | lintr (از راه سرور) | – | R (Mason سرور را با همین R می‌سازد)؛ make و یک کامپایلر C برای کنسول [R.nvim](#r) |
+| `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (از راه clojure-lsp) | clj-kondo (از راه clojure-lsp) | – | Clojure CLI یا Leiningen (و یک JDK) برای REPL و کارها |
 
 1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
@@ -95,6 +96,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `ex`، `exs`، `phoenix`، `heex` | `elixir` |
 | `swiftui` | `swift` |
 | `rlang`، `rstats`، `rmd`، `rmarkdown` | `r` |
+| `clj`، `cljs`، `clojurescript`، `edn`، `bb`، `babashka`، `lisp`، `commonlisp`، `fennel`، `fnl` | `clojure` |
 
 ## دستور :CodeArtLanguages
 
@@ -132,6 +134,8 @@ M.config = {
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: نسخهٔ arm64 سامسونگ از netcoredbg به جای نسخهٔ Intel در Mason ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `r.r_nvim` | `true` | R.nvim، کنسول R ([R](#r) را ببینید) |
+| `clojure.conjure` | `true` | Conjure، کلاینت REPL برای زبان‌های Lisp ([Clojure و Lispها](#clojure) را ببینید) |
+| `clojure.paredit` | `true` | nvim-paredit، ویرایش ساختاری برای زبان‌های Lisp ([Clojure و Lispها](#clojure) را ببینید) |
 
 اگر نام گزینه‌ای را اشتباه بنویسید، مثل هر تنظیم دیگر بعد از شروع و در `:checkhealth codeart` گزارش می‌شود.
 
@@ -235,6 +239,44 @@ sourcekit-lsp در یک Swift package (`Package.swift`) بهترین کار را
 | `\kr` | فایل R Markdown یا Quarto را render می‌کند |
 
 R.nvim بار اول که R را اجرا می‌کند دو ابزار کوچک (rnvimserver و بستهٔ nvimcom در R) را می‌سازد و برای این کار make و یک کامپایلر C لازم دارد (در Windows برنامهٔ Rtools). language server خود R.nvim خاموش است تا تکمیل خودکار و خطاها فقط از یک سرور بیایند؛ تنظیمات R.nvim در `config.r_nvim` قرار می‌گیرد و `language_packs.r.r_nvim = false` آن را خاموش می‌کند. `<leader>R` گزینه‌های `Rscript <file>` و render فایل R Markdown، و در یک بستهٔ R (فایل `DESCRIPTION`) گزینه‌های `R CMD INSTALL .`، `R CMD build .` و `testthat::test_local()` را پیشنهاد می‌دهد.
+
+### Clojure و Lispها {#clojure}
+
+بستهٔ `clojure` برای فایل‌های Clojure، ClojureScript و EDN سرور [clojure-lsp](https://clojure-lsp.io/) را اجرا می‌کند (پکیج `clojure-lsp` در Mason که یک برنامهٔ native است): تکمیل، رفتن به تعریف، ارجاع‌ها، تغییر نام و refactorها به شکل code action، خطاهای [clj-kondo](https://github.com/clj-kondo/clj-kondo) و قالب‌بندی [cljfmt](https://github.com/weavejester/cljfmt) (فایل `.cljfmt.edn` پروژه را می‌خواند). پارسرهای treesitter برای Clojure، Common Lisp و Fennel هم نصب می‌شوند. نام‌های `lisp`، `fennel` و `fnl` همین بسته را انتخاب می‌کنند، پس `languages = { "fennel" }` هم کار می‌کند.
+
+**REPL با Conjure.** [Conjure](https://github.com/Olical/conjure) کد را در یک REPL در حال اجرا اجرا می‌کند و نتیجه را در یک پنجرهٔ کوچک log کنار کدتان نشان می‌دهد. فقط به فایل‌های Clojure، Fennel و Common Lisp وصل می‌شود (نه Python، Lua و R که خودش هم پشتیبانی می‌کند). در پروژه یک nREPL اجرا کنید؛ Conjure از راه فایل `.nrepl-port` که سرور می‌نویسد وصل می‌شود:
+
+- `<leader>R` دستور `lein repl` (پروژهٔ Leiningen) یا `clojure nREPL` (پروژهٔ `deps.edn`) را پیشنهاد می‌دهد. دومی nREPL را با [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) بالا می‌آورد تا تکمیل و مستندات Conjure کار کنند و لازم نیست در پروژه‌تان alias جدا بنویسید.
+- کلیدها روی local leader هستند (`\`، مگر این‌که `maplocalleader` را عوض کرده باشید):
+
+| کلیدها | کارشان |
+|--------|--------|
+| `\ee` / `\er` | فرم زیر مکان‌نما / بیرونی‌ترین فرم («root») را اجرا می‌کند |
+| `\eb` / `\ef` | بافر / یک فایل را اجرا می‌کند |
+| `\E` | انتخاب (در حالت visual) یا یک motion را اجرا می‌کند |
+| `\ew` | کلمهٔ زیر مکان‌نما را اجرا می‌کند |
+| `\lg` / `\ls` / `\lv` | log را باز و بسته / در split / در split عمودی باز می‌کند |
+| `\lr` | log را پاک می‌کند |
+
+کلید `K` همان hover سرور زبان می‌ماند (جست‌وجوی مستندات خود Conjure خاموش است تا با آن تداخل نکند). تنظیمات Conjure در `config.conjure` می‌روند، بدون پیشوند `conjure#` (`conjure = { ["log#hud#enabled"] = false }` همان `vim.g["conjure#log#hud#enabled"]` است). برای Fennel یک فرایند `fennel` اجرا می‌شود؛ برای استفاده از [nfnl](https://github.com/Olical/nfnl) بنویسید `config.conjure = { ["filetype#fennel"] = "conjure.client.fennel.nfnl" }`.
+
+**ویرایش ساختاری با nvim-paredit.** [nvim-paredit](https://github.com/julienvincent/nvim-paredit) کد را با treesitter به شکل فرم ویرایش می‌کند (خودش هرگز پرانتزها را متعادل نمی‌کند):
+
+| کلیدها | کارشان |
+|--------|--------|
+| `>)` / `<)` | slurp / barf به جلو: عنصر بعدی را داخل می‌کشد یا آخرین عنصر را بیرون می‌اندازد |
+| `<(` / `>(` | slurp / barf به عقب |
+| `>e` / `<e` | عنصر را به راست / چپ می‌کشد |
+| `>f` / `<f` | فرم را به راست / چپ می‌کشد |
+| `\o` / `\O` | فرم / عنصر را raise می‌کند (جای والدش می‌نشیند) |
+| `\@` | splice: پرانتزهای دور مکان‌نما را برمی‌دارد |
+| `af` / `if`، `ae` / `ie` | text object: یک فرم، یک عنصر |
+
+در بافرهای Lisp، کلیدهای `W`، `B` و `E` عنصر به عنصر حرکت می‌کنند و `(` / `)` به ابتدا و انتهای فرمِ دربرگیرنده می‌پرند. تنظیماتش در `config.nvim_paredit` می‌رود (مثلاً `nvim_paredit = { use_default_keys = false }`).
+
+nvim-autopairs در بافرهای Lisp برای `'` و `` ` `` جفت نمی‌سازد، چون آن‌جا برای quote کردن کد هستند. `<leader>R` این‌ها را هم پیشنهاد می‌دهد: `lein run`، `lein test` و `lein uberjar`، `clojure -M <file>` برای اسکریپت بیرون از پروژهٔ Leiningen، `bb <file>` برای فایل `.bb`، `fennel <file>` و `sbcl --script <file>`. این بسته جز clojure-lsp چیزی از Mason لازم ندارد، اما REPL و کارها به [Clojure CLI](https://clojure.org/guides/install_clojure) یا [Leiningen](https://leiningen.org/) نیاز دارند و هر دو JDK می‌خواهند؛ `:checkhealth codeart` می‌گوید چه چیزی کم است. سرور زبان Fennel در بسته نیست (fennel-ls به LuaRocks نیاز دارد)؛ Fennel هایلایت، Conjure و paredit دارد.
+
+`language_packs.clojure.conjure = false` و `language_packs.clojure.paredit = false` این دو افزونه را خاموش می‌کنند.
 
 ### چارت‌های Helm {#helm}
 

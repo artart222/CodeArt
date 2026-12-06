@@ -136,6 +136,13 @@ local CHECKS = {
     dap = { elixir = "mix_task" },
     needs = { lsp = { "elixir" }, format = { "mix" }, run = { "elixir" } },
   },
+  clojure = {
+    lsp = { ["src/hello/core.clj"] = { "clojure_lsp" } },
+    format = { "fmt.clj" },
+    run = { ["hello.clj"] = { "clojure nREPL", "clojure -M hello.clj" } },
+    exec = { "clojure -M hello.clj" },
+    needs = { run = { "clojure" } },
+  },
 }
 
 local problems, skipped = {}, {}
