@@ -49,6 +49,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (compiler, Dialyzer) | ElixirLS's debug adapter | Elixir (and Erlang/OTP) |
 | `r` | r_language_server (the R languageserver) | air ⁹, else styler (through the server) | lintr (through the server) | – | R (Mason builds the languageserver with it); make and a C compiler for [R.nvim](#r)'s console |
+| `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (through clojure-lsp) | clj-kondo (through clojure-lsp) | – | The Clojure CLI or Leiningen (and a JDK) for the REPL and the tasks |
 
 1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
@@ -97,6 +98,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `ex`, `exs`, `phoenix`, `heex` | `elixir` |
 | `swiftui` | `swift` |
 | `rlang`, `rstats`, `rmd`, `rmarkdown` | `r` |
+| `clj`, `cljs`, `clojurescript`, `edn`, `bb`, `babashka`, `lisp`, `commonlisp`, `fennel`, `fnl` | `clojure` |
 
 ## :CodeArtLanguages
 
@@ -134,6 +136,8 @@ M.config = {
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
+| `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
+| `clojure.paredit` | `true` | nvim-paredit, structural editing for the Lisps (see [Clojure and Lisps](#clojure)) |
 
 A misspelled option is reported after startup and in `:checkhealth codeart`, like any other setting.
 
@@ -237,6 +241,44 @@ The `r` pack needs R on PATH ([CRAN](https://cran.r-project.org/), `brew install
 | `\kr` | Render the R Markdown or Quarto file |
 
 The first time it starts R, R.nvim builds two small helpers (rnvimserver and the nvimcom R package), which needs make and a C compiler (Rtools on Windows). R.nvim's own language server is off, so completion and diagnostics come from one server; its options go in `config.r_nvim`, and `language_packs.r.r_nvim = false` turns it off. `<leader>R` offers `Rscript <file>`, rendering an R Markdown file, and in a package (a `DESCRIPTION` file) `R CMD INSTALL .`, `R CMD build .` and `testthat::test_local()`.
+
+### Clojure and Lisps {#clojure}
+
+The `clojure` pack runs [clojure-lsp](https://clojure-lsp.io/) (Mason's `clojure-lsp`, a native program) for Clojure, ClojureScript and EDN files: completion, go to definition, references, rename and refactors as code actions, [clj-kondo](https://github.com/clj-kondo/clj-kondo) diagnostics and [cljfmt](https://github.com/weavejester/cljfmt) formatting (it reads your project's `.cljfmt.edn`). It also installs the treesitter parsers for Clojure, Common Lisp and Fennel. The aliases `lisp`, `fennel` and `fnl` select the same pack, so `languages = { "fennel" }` works.
+
+**A REPL with Conjure.** [Conjure](https://github.com/Olical/conjure) evaluates code in a running REPL and prints the result in a small log window next to your code. It only attaches to Clojure, Fennel and Common Lisp files (not to Python, Lua or R files, which it also supports). Start an nREPL in your project, and Conjure connects to it through the `.nrepl-port` file the server writes:
+
+- `<leader>R` offers `lein repl` (Leiningen projects) or `clojure nREPL` (`deps.edn` projects; it starts nREPL with [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) for Conjure's completion and documentation, no `:nrepl` alias needed in your project).
+- Keys on the local leader (`\` unless you set `maplocalleader`):
+
+| Keys | What they do |
+|------|--------------|
+| `\ee` / `\er` | Evaluate the form under the cursor / the outermost ("root") form |
+| `\eb` / `\ef` | Evaluate the buffer / a file |
+| `\E` | Evaluate the selection (visual mode) or a motion |
+| `\ew` | Evaluate the word under the cursor |
+| `\lg` / `\ls` / `\lv` | Toggle / split / vertical-split the log |
+| `\lr` | Clear the log |
+
+`K` stays the language server's hover (Conjure's own documentation lookup is off so the two do not fight). Conjure's options go in `config.conjure`, written without the `conjure#` prefix (`conjure = { ["log#hud#enabled"] = false }` is `vim.g["conjure#log#hud#enabled"]`). For Fennel it starts a `fennel` process; set `config.conjure = { ["filetype#fennel"] = "conjure.client.fennel.nfnl" }` to use [nfnl](https://github.com/Olical/nfnl) instead.
+
+**Structural editing with nvim-paredit.** [nvim-paredit](https://github.com/julienvincent/nvim-paredit) edits code as forms, with treesitter (it never rebalances parentheses on its own):
+
+| Keys | What they do |
+|------|--------------|
+| `>)` / `<)` | Slurp / barf forwards: pull the next element in or push the last one out |
+| `<(` / `>(` | Slurp / barf backwards |
+| `>e` / `<e` | Drag the element right / left |
+| `>f` / `<f` | Drag the form right / left |
+| `\o` / `\O` | Raise the form / the element (replace its parent) |
+| `\@` | Splice: remove the parentheses around the cursor |
+| `af` / `if`, `ae` / `ie` | Text objects: a form, an element |
+
+In Lisp buffers `W`, `B` and `E` move by element and `(` / `)` jump to the start and end of the enclosing form. Its options go in `config.nvim_paredit` (for example `nvim_paredit = { use_default_keys = false }`).
+
+nvim-autopairs does not pair `'` and `` ` `` in Lisp buffers, where they quote code. `<leader>R` also offers `lein run`, `lein test` and `lein uberjar`, `clojure -M <file>` for a script outside a Leiningen project, `bb <file>` for a `.bb` file, `fennel <file>` and `sbcl --script <file>`. The pack needs no program from Mason except clojure-lsp, but the REPL and the tasks need the [Clojure CLI](https://clojure.org/guides/install_clojure) or [Leiningen](https://leiningen.org/), and both need a JDK; `:checkhealth codeart` says what is missing. There is no Fennel language server in the pack (fennel-ls needs LuaRocks); Fennel gets highlighting, Conjure and paredit.
+
+`language_packs.clojure.conjure = false` and `language_packs.clojure.paredit = false` turn the two plugins off.
 
 ### Helm charts {#helm}
 

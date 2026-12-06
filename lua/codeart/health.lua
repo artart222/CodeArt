@@ -606,6 +606,19 @@ local function check_languages()
       )
     end
   end
+  if vim.tbl_contains(languages.names, "clojure") then
+    -- clojure-lsp is a native program; the REPL and the run templates need
+    -- the Clojure CLI or Leiningen (both need a JDK).
+    if fn.executable("clojure") == 1 or fn.executable("lein") == 1 then
+      health.ok("clojure: the Clojure CLI or Leiningen is there for the REPL (Conjure) and the run templates")
+    else
+      local cmd = hints.advice("clojure")
+      health.info(
+        "clojure: no clojure or lein on PATH, so Conjure has no REPL to start and <leader>R has no Clojure tasks"
+          .. (cmd and (" (" .. cmd .. ")") or "")
+      )
+    end
+  end
   if vim.tbl_contains(languages.names, "r") and require("codeart.languages.util").option("r", "r_nvim") ~= false then
     -- R.nvim compiles its helpers (rnvimserver, and the nvimcom R package)
     -- the first time it starts R.

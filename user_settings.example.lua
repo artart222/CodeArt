@@ -152,6 +152,7 @@ M.config = {
   --   -- csharp.netcoredbg_arm64 = true: Samsung's arm64 netcoredbg on Apple silicon
   --   cpp = { cmake = true }, -- cmake-tools.nvim in CMake projects (<leader>m)
   --   r = { r_nvim = true }, -- R.nvim, the R console
+  --   clojure = { conjure = true, paredit = true }, -- Conjure (REPL), nvim-paredit
   -- },
 
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.

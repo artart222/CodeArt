@@ -917,7 +917,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 27, "number of built-in packs")
+  eq(#L.builtin, 28, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -974,7 +974,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 27, "active packs")
+  eq(#r.lang_names, 28, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2908,6 +2908,75 @@ R.cmd_is_function = type(cfg.cmd) == "function"
     #r.issues == 1 and r.issues[1]:find("did you mean `config.language_packs.r.r_nvim`", 1, true),
     vim.inspect(r.issues)
   )
+end)
+
+test("clojure: clojure-lsp, Conjure for the Lisps only, nvim-paredit, lein and deps.edn templates", function()
+  local box = new_box()
+  local proj = vim.fs.joinpath(box.dir, "clj")
+  write(vim.fs.joinpath(proj, "deps", "deps.edn"), '{:paths ["src"]}\n')
+  write(vim.fs.joinpath(proj, "deps", "src", "a.clj"), "(ns a)\n")
+  write(vim.fs.joinpath(proj, "lein", "project.clj"), '(defproject x "0.1")\n')
+  write(vim.fs.joinpath(proj, "lein", "src", "b.clj"), "(ns b)\n")
+  write(vim.fs.joinpath(proj, "loose", "c.clj"), "(+ 1 2)\n")
+  local probe = [=[
+local L = require("codeart.languages")
+local tools = L.get_tools()
+R.lsp = tools.lsp
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.treesitter = tools.treesitter
+R.aliases = { L.aliases.clj, L.aliases.fennel, L.aliases.lisp, L.aliases.edn }
+local specs = {}
+for _, s in ipairs(L.plugin_specs(false)) do specs[s[1]] = s end
+local conj, par = specs["Olical/conjure"], specs["julienvincent/nvim-paredit"]
+R.conjure_enabled = conj and conj.enabled
+R.paredit_enabled = par and par.enabled
+R.conjure_ft = conj and conj.ft
+if conj and conj.init then conj.init() end
+R.g_filetypes = vim.g["conjure#filetypes"]
+R.g_doc_word = vim.g["conjure#mapping#doc_word"]
+R.g_fennel = vim.g["conjure#filetype#fennel"]
+R.g_user = vim.g["conjure#log#hud#enabled"]
+local rt = require("codeart.run_templates")
+local function names(file)
+  vim.cmd.edit(vim.fn.fnameescape(file))
+  local out = {}
+  for _, t in ipairs(rt.generate({ dir = vim.fs.dirname(file), filetype = vim.bo.filetype, codeart_file = file })) do
+    out[#out + 1] = t.name
+  end
+  table.sort(out)
+  return out
+end
+local proj = PROJ
+R.deps = names(proj .. "/deps/src/a.clj")
+R.lein = names(proj .. "/lein/src/b.clj")
+R.loose = names(proj .. "/loose/c.clj")
+]=]
+  probe = probe:gsub("PROJ", string.format("%q", proj))
+  write(box.user_file, 'return { languages = { "clj" }, config = { conjure = { ["log#hud#enabled"] = false } } }\n')
+  local r = boot(box, probe)
+  eq(r.lsp, { "clojure_lsp" }, "servers")
+  eq(r.mason, { "clojure-lsp" }, "mason packages")
+  eq(r.treesitter, { "clojure", "commonlisp", "fennel" }, "parsers")
+  eq(r.aliases, { "clojure", "clojure", "clojure", "clojure" }, "aliases")
+  eq(r.conjure_enabled, true, "Conjure on by default")
+  eq(r.paredit_enabled, true, "nvim-paredit on by default")
+  eq(r.conjure_ft, { "clojure", "fennel", "lisp" }, "Conjure filetypes")
+  eq(r.g_filetypes, { "clojure", "fennel", "lisp" }, "Conjure only takes the Lisps")
+  eq(r.g_doc_word, false, "K stays the language server's hover")
+  eq(r.g_fennel, "conjure.client.fennel.stdio", "Fennel through a fennel process")
+  eq(r.g_user, false, "config.conjure becomes conjure# globals")
+  eq(r.deps, { "clojure -M a.clj", "clojure nREPL" }, "deps.edn templates")
+  eq(r.lein, { "lein repl", "lein run", "lein test", "lein uberjar" }, "Leiningen templates (no clojure -M)")
+  eq(r.loose, { "clojure -M c.clj" }, "a loose file")
+  eq(r.issues, {}, "issues")
+  write(
+    box.user_file,
+    'return { languages = { "clojure" }, config = { language_packs = { clojure = { conjure = false, paredit = false } } } }\n'
+  )
+  r = boot(box, probe)
+  eq(r.conjure_enabled, false, "conjure = false")
+  eq(r.paredit_enabled, false, "paredit = false")
+  eq(r.issues, {}, "issues with the options off")
 end)
 
 test("java: jdtls runs Lombok as a javaagent when Mason's jdtls has lombok.jar", function()

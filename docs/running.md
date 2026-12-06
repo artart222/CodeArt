@@ -68,6 +68,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `vue` | `package.json` with `vue-tsc` installed | `vue-tsc --noEmit`. The project's scripts (`vite`, `vite build`, ...) come from `package.json` |
 | `dart` | `pubspec.yaml`; a `.dart` file outside a project | `dart pub get`, `dart run`, `dart test`, `dart analyze` (the `flutter` ones when `pubspec.yaml` uses Flutter); `dart run <file>` |
 | `tex` | a `.tex` file; a `.typ` file | `latexmk -pdf <file>`, `latexmk -c` (`tectonic <file>` without latexmk); `typst compile <file>`, `typst watch <file>` (with the typst CLI) |
+| `clojure` | `project.clj`; `deps.edn`; a `.clj` / `.bb` / `.fnl` / `.lisp` file | `lein run`, `lein test`, `lein repl` (an nREPL for Conjure), `lein uberjar`; `clojure nREPL` (cider-nrepl for Conjure) in a `deps.edn` project; `clojure -M <file>` (outside a Leiningen project), `bb <file>`, `fennel <file>`, `sbcl --script <file>` |
 | `nix` | `flake.nix`; `default.nix`; a `.nix` file | `nix build`, `nix run`, `nix flake check`, `nix flake update`; `nix-build` (without a flake); `nix eval <file>` |
 | `r` | `DESCRIPTION` (an R package); an `.R` file; an `.Rmd` file | `R CMD INSTALL .`, `R CMD build .`, `testthat::test_local()` (with `tests/testthat`); `Rscript <file>`; `rmarkdown::render()` |
 | `elixir` | a `.exs` file, or a `.ex` file outside a Mix project | `elixir <file>`. Mix projects get every `mix` task (`mix test`, `mix phx.server`, ...) from overseer |
