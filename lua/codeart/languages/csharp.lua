@@ -1,6 +1,7 @@
 -- C#: roslyn-language-server (the server behind VS Code's C# extension),
 -- CSharpier for formatting and netcoredbg for debugging (set up by
--- mason-nvim-dap). Needs the .NET SDK (dotnet) on PATH.
+-- mason-nvim-dap), or sharpdbg when asked. Needs the .NET SDK (dotnet) on
+-- PATH.
 --
 -- Options (config.language_packs.csharp, docs/language-packs.md#csharp):
 --   razor        Razor and Blazor (.razor, .cshtml) through roslyn.nvim,
@@ -9,10 +10,13 @@
 --   easy_dotnet  easy-dotnet.nvim: :Dotnet for solutions, projects, run,
 --                watch, tests, NuGet packages, new items and secrets.
 --                CodeArt's language server and debugger stay in charge.
+--   debugger     "netcoredbg" (default) or "sharpdbg": Mason's sharpdbg
+--                package as the coreclr adapter (docs/debugging.md#net).
 
 local util = require("codeart.languages.util")
 local razor = util.option("csharp", "razor") == true
 local easy_dotnet = util.option("csharp", "easy_dotnet") == true
+local debugger = util.csharp_debugger()
 
 -- A roslyn-language-server installed with `dotnet tool install -g`: newer
 -- than Mason's, which Razor cohosting may need. nil when there is none.
@@ -46,8 +50,9 @@ end
 local mason = {
   { "roslyn-language-server", needs = "dotnet" },
   { "csharpier", needs = "dotnet" },
-  "netcoredbg",
 }
+-- sharpdbg is a .NET tool: Mason installs it with `dotnet tool install`.
+mason[#mason + 1] = debugger == "sharpdbg" and { "sharpdbg", needs = "dotnet" } or "netcoredbg"
 if razor then
   mason[#mason + 1] = { "html-lsp", needs = "npm" }
 end
@@ -100,6 +105,9 @@ return {
           -- Keep CodeArt's Roslyn (roslyn_ls, or roslyn.nvim with razor):
           -- two servers would report everything twice.
           lsp = { enabled = false },
+          -- easy-dotnet's own debugger engine (it bundles all of them; a
+          -- bin_path would override this).
+          debugger = debugger == "sharpdbg" and { engine = "sharpdbg" } or nil,
           -- neotest-vstest runs the tests (<leader>T); easy-dotnet's own
           -- runner is still on :Dotnet testrunner.
           test_runner = { auto_start_testrunner = false, neotest_integration = true },
@@ -113,14 +121,37 @@ return {
   -- vim.g.neotest_vstest.
   test_plugins = { { "Nsidorenco/neotest-vstest" } },
   test = function()
-    -- mason-nvim-dap registers netcoredbg as the "coreclr" adapter;
-    -- neotest-vstest looks for "netcoredbg" unless told otherwise.
+    -- mason-nvim-dap registers netcoredbg as the "coreclr" adapter (so does
+    -- the pack's `dap` for sharpdbg); neotest-vstest looks for "netcoredbg"
+    -- unless told otherwise.
     vim.g.neotest_vstest = vim.tbl_deep_extend("keep", vim.g.neotest_vstest or {}, {
-      dap_settings = { type = "coreclr" },
+      dap_settings = { type = "coreclr", name = debugger .. " - attach" },
     })
     return require("codeart.languages.util").neotest_adapter("neotest-vstest")
   end,
   mason = mason,
+  -- With sharpdbg: the "coreclr" adapter (what netcoredbg is otherwise, set
+  -- up by mason-nvim-dap, which runs first), so launch.json files with
+  -- "type": "coreclr", easy-dotnet and neotest-vstest's attach keep working.
+  dap = debugger == "sharpdbg" and function(dap)
+    local bin = require("codeart.languages.install").bin("sharpdbg")
+    if bin then
+      dap.adapters.coreclr = { type = "executable", command = bin, args = { "--interpreter=vscode" } }
+    end
+    -- netcoredbg's launch configuration comes with mason-nvim-dap; this is
+    -- the same one when netcoredbg is not installed.
+    require("codeart.languages.util").set_configs(dap, { "cs" }, {
+      {
+        type = "coreclr",
+        name = "SharpDbg: Launch",
+        request = "launch",
+        program = function()
+          return vim.fn.input("Path to the built .dll: ", vim.fn.getcwd() .. "/bin/Debug/", "file")
+        end,
+        cwd = "${workspaceFolder}",
+      },
+    })
+  end or nil,
   -- Run templates (<leader>R, :CodeArtRun; docs/running.md).
   run = {
     {

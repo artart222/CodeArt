@@ -34,7 +34,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `yaml` | yamlls، helm_ls ([چارت‌های Helm](#helm)) | yamlls | yamlls (schema) | – | Node.js / npm؛ helm برای کارهای چارت |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
-| `csharp` | roslyn_ls (با [`razor`](#csharp) از راه roslyn.nvim) | csharpier | roslyn_ls | netcoredbg | .NET SDK (dotnet)؛ Node.js / npm برای markup فایل‌های Razor |
+| `csharp` | roslyn_ls (با [`razor`](#csharp) از راه roslyn.nvim) | csharpier | roslyn_ls | netcoredbg ([یا sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet)؛ Node.js / npm برای markup فایل‌های Razor |
 | `swift` | sourcekit ([sourcekit-lsp، از toolchain](#swift)) | swift format (Swift 6 به بعد) | sourcekit (کامپایلر) | lldb-dap از toolchain، وگرنه codelldb | Swift: در macOS برنامهٔ Xcode یا Command Line Tools، جاهای دیگر [swift.org](https://www.swift.org/install/) (از Mason فقط codelldb نصب می‌شود) |
 | `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
 | `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
@@ -132,6 +132,7 @@ M.config = {
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
+| `csharp.debugger` | `"netcoredbg"` | مقدار `"sharpdbg"` به جای netcoredbg با [SharpDbg](https://github.com/MattParkerDev/sharpdbg) دیباگ می‌کند ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: نسخهٔ arm64 سامسونگ از netcoredbg به جای نسخهٔ Intel در Mason ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `r.r_nvim` | `true` | R.nvim، کنسول R ([R](#r) را ببینید) |
 | `clojure.conjure` | `true` | Conjure، کلاینت REPL برای زبان‌های Lisp ([Clojure و Lispها](#clojure) را ببینید) |

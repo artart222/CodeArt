@@ -21,6 +21,14 @@ function M.option(pack, key)
   return type(defaults) == "table" and defaults[key] or nil
 end
 
+---The C# debugger: "netcoredbg" (the default) or "sharpdbg", from
+---config.language_packs.csharp.debugger. Anything else counts as netcoredbg
+---(the settings check reports it).
+---@return "netcoredbg"|"sharpdbg"
+function M.csharp_debugger()
+  return M.option("csharp", "debugger") == "sharpdbg" and "sharpdbg" or "netcoredbg"
+end
+
 ---Whether Mason should list CodeArt's registry (lua/codeart/mason_registry)
 ---before mason-org's: on Apple silicon Macs, unless
 ---config.language_packs.csharp.netcoredbg_arm64 is false.

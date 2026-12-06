@@ -34,7 +34,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `yaml` | yamlls, helm_ls ([Helm charts](#helm)) | yamlls | yamlls (schemas) | – | Node.js / npm; helm for the chart tasks |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
-| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg | .NET SDK (dotnet); Node.js / npm for Razor markup |
+| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg ([or sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet); Node.js / npm for Razor markup |
 | `swift` | sourcekit ([sourcekit-lsp, from the toolchain](#swift)) | swift format (Swift 6+) | sourcekit (the compiler) | lldb-dap from the toolchain, else codelldb | Swift: Xcode or the Command Line Tools on macOS, [swift.org](https://www.swift.org/install/) elsewhere (nothing but codelldb comes from Mason) |
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
@@ -134,6 +134,7 @@ M.config = {
 | `csharp.razor` | `false` | Razor and Blazor (`.razor`, `.cshtml`) through roslyn.nvim (see [C# and .NET](#csharp)) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
+| `csharp.debugger` | `"netcoredbg"` | `"sharpdbg"` debugs .NET with [SharpDbg](https://github.com/MattParkerDev/sharpdbg) instead of netcoredbg (see [.NET debugging](debugging.md#net)) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 | `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
@@ -172,7 +173,7 @@ cmake-tools.nvim's options go in `config.cmake_tools`; `language_packs.cpp.cmake
 
 ### C# and .NET {#csharp}
 
-The `csharp` pack starts roslyn_ls (Mason's `roslyn-language-server`, the server behind VS Code's C# extension), formats with CSharpier and debugs with netcoredbg (see [Debugging](debugging.md#net)). `.razor` and `.cshtml` files are highlighted by the treesitter `razor` parser either way. Two options add more:
+The `csharp` pack starts roslyn_ls (Mason's `roslyn-language-server`, the server behind VS Code's C# extension), formats with CSharpier and debugs with netcoredbg (see [Debugging](debugging.md#net); `debugger = "sharpdbg"` [switches to SharpDbg](debugging.md#sharpdbg)). `.razor` and `.cshtml` files are highlighted by the treesitter `razor` parser either way. Two options add more:
 
 ```lua
 M.config = {

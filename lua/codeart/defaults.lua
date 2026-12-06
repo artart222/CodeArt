@@ -144,6 +144,9 @@ M.config = {
       -- Apple silicon: install Samsung's arm64 build of netcoredbg (Mason's
       -- package downloads the Intel one, which cannot debug arm64 .NET).
       netcoredbg_arm64 = true,
+      -- The .NET debugger: "netcoredbg" (Samsung's) or "sharpdbg" (a newer
+      -- debugger written in C#, see docs/debugging.md#net).
+      debugger = "netcoredbg",
     },
     clojure = {
       -- Conjure: evaluate code in a running REPL (nREPL for Clojure, Fennel,
