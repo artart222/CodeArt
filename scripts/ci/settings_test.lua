@@ -2862,6 +2862,57 @@ R.treesitter = tools.treesitter
   eq(r.fts["chart/templates/d.yaml"], "yaml", "no helm detection without the yaml pack")
 end)
 
+test("python: extra_roots go to basedpyright as extraPaths and workspace folders; off by default", function()
+  local box = new_box()
+  local work = vim.fs.joinpath(box.dir, "work")
+  vim.fn.mkdir(vim.fs.joinpath(work, "app"), "p")
+  vim.fn.mkdir(vim.fs.joinpath(work, "shared"), "p")
+  local probe = string.format(
+    [[
+vim.cmd.cd(%q)
+package.loaded["codeart.languages.python"] = nil
+local pack = require("codeart.languages.python")
+local cfg = pack.lsp_config.basedpyright
+R.extra = cfg.settings.basedpyright.analysis.extraPaths
+R.mode = cfg.settings.basedpyright.analysis.typeCheckingMode
+R.has_before_init = cfg.before_init ~= nil
+if cfg.before_init then
+  local params = { workspaceFolders = { { uri = vim.uri_from_fname(vim.fn.getcwd()), name = "app" } } }
+  cfg.before_init(params, {})
+  R.folders = vim.tbl_map(function(f) return vim.uri_to_fname(f.uri) end, params.workspaceFolders)
+end
+R.roots = require("codeart.languages.util").python_roots(true)
+]],
+    vim.fs.joinpath(work, "app")
+  )
+  write(box.user_file, 'return { languages = { "python" } }\n')
+  local r = boot(box, probe)
+  eq(r.extra, nil, "no extraPaths by default")
+  eq(r.has_before_init, false, "no extra workspace folders by default")
+  eq(r.mode, "standard", "typeCheckingMode kept")
+
+  write(
+    box.user_file,
+    'return { languages = { "python" }, config = { language_packs = { python = { extra_roots = { "../shared", "../missing" } } } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.issues, {}, "no settings issues")
+  local shared = vim.fs.normalize(vim.uv.fs_realpath(vim.fs.joinpath(work, "shared")))
+  local function real(list)
+    return vim.tbl_map(function(p)
+      return vim.fs.normalize(vim.uv.fs_realpath(p) or p)
+    end, list or {})
+  end
+  eq(real(r2.extra), { shared }, "extraPaths: the existing extra folder, absolute")
+  eq(r2.mode, "standard", "typeCheckingMode kept")
+  eq(#r2.folders, 2, "workspace folders: the project and the extra folder")
+  eq(real(r2.folders)[2], shared, "the extra folder")
+  eq(#r2.roots, 2, "python_roots(true): the working directory first")
+
+  local issues = require("codeart.schema").types({ config = { language_packs = { python = { extra_roots = "x" } } } })
+  check(#issues == 1 and issues[1].path == "config.language_packs.python.extra_roots", vim.inspect(issues))
+end)
+
 test("java: spring is off by default; java.spring adds spring-boot.nvim, the server and its jdtls bundles", function()
   local box = new_box()
   -- A stand-in Mason root with the Spring Boot tools' files.

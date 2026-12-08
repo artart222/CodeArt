@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Python multi-root workspaces.** `language_packs.python.extra_roots = { "../shared-lib", ... }` gives basedpyright more project folders, as `extraPaths` and as workspace folders: imports from them resolve, and go to definition, references and the workspace symbol search reach across all of them. `require("codeart.languages.util").python_roots(true)` returns the working directory and those folders, for a grep or file search across every root. See [Python: several projects at once](docs/language-packs.md#python).
 - **Spring Boot in the `java` pack (opt-in).** `language_packs.java.spring = true` installs Mason's `vscode-spring-boot-tools` and loads [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim): in Spring Boot projects the Spring Boot language server completes and validates `application.yml` / `application.properties` keys and values, and the workspace symbol search and `:SpringBoot` list beans (`@+`), request mappings (`@/`) and annotations. jdtls starts with the tools' extension jars as bundles. `<leader>R` gets `mvn spring-boot:run`, `mvn spring-boot:test-run`, `gradle bootRun` and `gradle bootTestRun` in Spring Boot projects; `:checkhealth codeart` says whether the server is installed. Options go in `config.spring_boot`. See [Java](docs/language-packs.md#java).
 
 ## [2.11.1] - 2026-12-08

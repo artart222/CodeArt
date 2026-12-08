@@ -131,6 +131,7 @@ M.config = {
 | `web.chrome_url` | `"http://localhost:5173"` | صفحه‌ای که **Launch Chrome against localhost** باز می‌کند ([دیباگ](debugging.md#front-ends-in-chrome) را ببینید) |
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
+| `python.extra_roots` | `{}` | پوشه‌های پروژهٔ بیشتر برای basedpyright: import، رفتن به تعریف و جست‌وجوی نماد در چند پروژه ([Python](#python) را ببینید) |
 | `java.spring` | `false` | Spring Boot: language server اسپرینگ بوت (تکمیل و اعتبارسنجی `application.yml` / `.properties`، beanها، endpointها) از طریق spring-boot.nvim ([Java](#java) را ببینید) |
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
 | `csharp.debugger` | `"netcoredbg"` | مقدار `"sharpdbg"` به جای netcoredbg با [SharpDbg](https://github.com/MattParkerDev/sharpdbg) دیباگ می‌کند ([دیباگ .NET](debugging.md#net) را ببینید) |
@@ -235,6 +236,39 @@ CodeArt بعد از آن بستهٔ `vscode-spring-boot-tools` را از Mason �
 - **`<leader>R`** در پروژه‌های Spring Boot کنار کارهای معمول Maven و Gradle، `mvn spring-boot:run` / `gradle bootRun` و `mvn spring-boot:test-run` / `gradle bootTestRun` را هم دارد (اجرای برنامه با کلاس‌پث تست، برای Testcontainers). `mvn test` / `gradle test` و neotest تست‌ها را اجرا می‌کنند.
 
 تنظیمات spring-boot.nvim در `config.spring_boot` قرار می‌گیرد (مثلاً `ls_path` برای سروری بیرون از Mason، `log_file`، یا `project_filter` برای اجرا در پروژه‌های دیگر). `:checkhealth codeart` می‌گوید سرور نصب شده است یا نه. سرور Java 21 یا تازه‌تر می‌خواهد که Java 25 مورد نیاز jdtls آن را پوشش می‌دهد.
+
+### Python: چند پروژه با هم {#python}
+
+از workspace چندریشه‌ای VS Code آمده‌اید، یا روی یک برنامه و کتابخانه‌ای که import می‌کند هم‌زمان کار می‌کنید؟ Neovim را در یکی از آن‌ها باز کنید و بقیه را در `extra_roots` بنویسید:
+
+```lua
+M.config = {
+  language_packs = {
+    python = { extra_roots = { "../shared-lib", "~/work/api" } },
+  },
+}
+```
+
+مسیرها مطلق هستند، با `~` شروع می‌شوند، یا نسبت به پوشه‌ای هستند که Neovim در آن باز شده است؛ پوشه‌هایی که وجود ندارند کنار گذاشته می‌شوند. basedpyright آن‌ها را به‌عنوان `extraPaths` می‌گیرد (پس `import shared_lib` به سورس می‌رسد، نه به یک بستهٔ ناموجود) و به‌عنوان workspace folderهای اضافه، پس آن‌ها را index می‌کند: رفتن به تعریف (`gd`)، references، hover و جست‌وجوی نمادهای workspace (`:lua vim.lsp.buf.workspace_symbol()`) همهٔ پروژه‌ها را پوشش می‌دهند و import از ریشه‌ای دیگر دیگر «resolve نشده» گزارش نمی‌شود. پروژه‌ای که با `pip install -e` / `uv pip install -e` در virtual environment شما نصب شده بدون این هم کار می‌کند؛ `extra_roots` برای پوشه‌هایی است که نصب نشده‌اند.
+
+**جست‌وجو در همهٔ ریشه‌ها.** `<leader>fw` و `<leader>ff` در پوشهٔ کاری جست‌وجو می‌کنند. برای جست‌وجو در همهٔ ریشه‌ها در `user/keymaps.lua` کلید اضافه کنید؛ `require("codeart.languages.util").python_roots(true)` پوشهٔ کاری و بعد `extra_roots` را برمی‌گرداند:
+
+```lua
+local roots = function()
+  return require("codeart.languages.util").python_roots(true)
+end
+-- Telescope (the default picker)
+vim.keymap.set("n", "<leader>fW", function()
+  require("telescope.builtin").live_grep({ search_dirs = roots() })
+end, { desc = "Grep in every project root" })
+vim.keymap.set("n", "<leader>fF", function()
+  require("telescope.builtin").find_files({ search_dirs = roots() })
+end, { desc = "Find files in every project root" })
+-- With config.picker = "snacks":
+--   Snacks.picker.grep({ dirs = roots() }) and Snacks.picker.files({ dirs = roots() })
+```
+
+برای یک بار، `:lua vim.lsp.buf.add_workspace_folder("~/other-project")` تا وقتی Neovim باز است یک پوشه به سرورهای بافر فعلی اضافه می‌کند (`:lua vim.lsp.buf.list_workspace_folders()` آن‌ها را نشان می‌دهد). تنظیمات `basedpyright` خودتان در `config.lsp` همچنان بر `extra_roots` مقدم است.
 
 ### Swift {#swift}
 
