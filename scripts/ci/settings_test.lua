@@ -2780,8 +2780,14 @@ end, keep.configurations.cs)
       'return { languages = { "csharp" }, config = { language_packs = { csharp = { debugger = "sharpdbg", easy_dotnet = true } } } }\n'
     )
     r = boot(box, probe)
-    eq(r.easy_opts.debugger, { engine = "sharpdbg" }, "easy-dotnet engine")
-    check(r.easy_opts.debugger.bin_path == nil, "no bin_path")
+    if vim.fn.has("mac") == 1 then
+      -- easy-dotnet's bundled sharpdbg cannot attach on macOS: :Dotnet debug
+      -- keeps its netcoredbg there.
+      eq(r.easy_opts.debugger, nil, "no easy-dotnet engine on macOS")
+    else
+      eq(r.easy_opts.debugger, { engine = "sharpdbg" }, "easy-dotnet engine")
+      check(r.easy_opts.debugger.bin_path == nil, "no bin_path")
+    end
     write(
       box.user_file,
       'return { languages = { "csharp" }, config = { easy_dotnet = { debugger = { engine = "dncdbg" } }, language_packs = { csharp = { debugger = "sharpdbg", easy_dotnet = true } } } }\n'

@@ -106,8 +106,11 @@ return {
           -- two servers would report everything twice.
           lsp = { enabled = false },
           -- easy-dotnet's own debugger engine (it bundles all of them; a
-          -- bin_path would override this).
-          debugger = debugger == "sharpdbg" and { engine = "sharpdbg" } or nil,
+          -- bin_path would override this). Not on macOS: the sharpdbg
+          -- easy-dotnet bundles fails to attach there ("Attach to process
+          -- failed: Value does not fall within the expected range"), so
+          -- :Dotnet debug keeps its bundled netcoredbg (an arm64 build).
+          debugger = debugger == "sharpdbg" and vim.fn.has("mac") == 0 and { engine = "sharpdbg" } or nil,
           -- neotest-vstest runs the tests (<leader>T); easy-dotnet's own
           -- runner is still on :Dotnet testrunner.
           test_runner = { auto_start_testrunner = false, neotest_integration = true },
