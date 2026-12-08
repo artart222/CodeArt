@@ -18,4 +18,9 @@ overseer.setup(opts)
 -- Maven, Gradle, go, Python, single files, ... (lua/codeart/run_templates.lua).
 require("codeart.run_templates").register(overseer)
 
+-- Android extra: the Gradle tasks of an Android project (lua/codeart/android.lua).
+if require("codeart.extras").on("android") then
+  require("codeart.android").register(overseer)
+end
+
 return overseer

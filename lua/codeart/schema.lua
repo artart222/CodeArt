@@ -90,6 +90,7 @@ M.config = {
   sessions = "own",
   extras = "own",
   notebooks = "own",
+  android = "own",
   inlay_hints = "own",
   code_lens = "own",
   language_packs = "own",

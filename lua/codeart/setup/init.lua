@@ -10,7 +10,7 @@
 --   5. optional plugins (pick several, then "Done"), with neotest,
 --      sessions (config.sessions.enabled), overseer and the opt-in extras
 --      (config.extras.editing, config.extras.git, config.extras.ai, config.extras.notebooks,
---      config.extras.minimap)
+--      config.extras.minimap, config.extras.android)
 --   6. format on save
 -- Then it shows the resulting user/settings.lua and writes it only when
 -- you confirm. An existing file is copied to user/settings.lua.bak first,
@@ -73,6 +73,11 @@ M.optional_plugins = {
     key = "extras_minimap",
     label = "minimap extra: xmap.nvim, a code minimap beside the window (<leader>Mm)",
     setting = { "config", "extras", "minimap" },
+  },
+  {
+    key = "extras_android",
+    label = "android extra: Gradle tasks, devices, logcat and the emulator for Android apps (<leader>A)",
+    setting = { "config", "extras", "android" },
   },
 }
 

@@ -265,6 +265,9 @@ M.config = {
   --            LSP, completion and diagnostics inside code cells.
   --   minimap: xmap.nvim, an Xcode-style minimap beside the window with
   --            Tree-sitter symbols (<leader>Mm toggles, <leader>Mf focuses).
+  --   android: Android apps (docs/extras.md#android-extra): Gradle tasks,
+  --            the device to run on, logcat and the emulator on <leader>A
+  --            and :CodeArtAndroid. Options in config.android.
   -- Plugin options go in config.flash, config.treesitter_textobjects,
   -- config.grug_far, config.diffview, config.codecompanion,
   -- config.jupytext, config.molten (molten_* variables without the prefix),
@@ -275,6 +278,35 @@ M.config = {
     ai = false,
     notebooks = false,
     minimap = false,
+    android = false,
+  },
+
+  -- Android extra (config.extras.android):
+  --   sdk               the Android SDK folder ("" = ANDROID_HOME, then
+  --                     ANDROID_SDK_ROOT, sdk.dir in local.properties, then
+  --                     where Android Studio installs it)
+  --   variant           build variant for build / install / run ("debug",
+  --                     "release", "freeDebug", ...)
+  --   module            the app module ("" = "app" or the first module that
+  --                     applies com.android.application); when set, the
+  --                     variant's tasks run as :<module>:<task>
+  --   package           application id for run and logcat ("" = applicationId
+  --                     from the app module's build file)
+  --   logcat_level      lowest logcat priority shown: "V", "D", "I", "W", "E"
+  --                     or "F"
+  --   logcat_max_lines  older logcat lines are dropped past this
+  --   gradle_tasks      more Gradle tasks for the <leader>Ag picker
+  --   emulator_args     extra arguments for `emulator -avd <name>`, e.g.
+  --                     { "-no-snapshot-load" }
+  android = {
+    sdk = "",
+    variant = "debug",
+    module = "",
+    package = "",
+    logcat_level = "I",
+    logcat_max_lines = 10000,
+    gradle_tasks = {},
+    emulator_args = {},
   },
 
   -- Notebooks extra (config.extras.notebooks):

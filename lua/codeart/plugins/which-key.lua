@@ -357,6 +357,11 @@ if require("codeart.extras").enabled("xmap") and is_plugin_installed("xmap.nvim"
   which_key.add({ { require("codeart.extras").minimap_prefix, group = "Minimap" } })
 end
 
+-- Android extra; the maps are set in lua/codeart/android.lua.
+if require("codeart.extras").on("android") then
+  which_key.add({ { require("codeart.android").prefix, group = "Android" } })
+end
+
 -- Notebooks extra; the maps are molten's lazy keys (lua/codeart/notebooks.lua).
 if require("codeart.extras").enabled("molten") and is_plugin_installed("molten-nvim") then
   which_key.add({ { require("codeart.notebooks").prefix, group = "Notebook", mode = { "n", "x" } } })
