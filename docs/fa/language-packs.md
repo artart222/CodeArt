@@ -277,6 +277,15 @@ R.nvim بار اول که R را اجرا می‌کند دو ابزار کوچک
 
 nvim-autopairs در بافرهای Lisp برای `'` و `` ` `` جفت نمی‌سازد، چون آن‌جا برای quote کردن کد هستند. `<leader>R` این‌ها را هم پیشنهاد می‌دهد: `lein run`، `lein test` و `lein uberjar`، `clojure -M <file>` برای اسکریپت بیرون از پروژهٔ Leiningen، `bb <file>` برای فایل `.bb`، `fennel <file>` و `sbcl --script <file>`. این بسته جز clojure-lsp چیزی از Mason لازم ندارد، اما REPL و کارها به [Clojure CLI](https://clojure.org/guides/install_clojure) یا [Leiningen](https://leiningen.org/) نیاز دارند و هر دو JDK می‌خواهند؛ `:checkhealth codeart` می‌گوید چه چیزی کم است. سرور زبان Fennel در بسته نیست (fennel-ls به LuaRocks نیاز دارد)؛ Fennel هایلایت، Conjure و paredit دارد.
 
+**پوشه‌های کش.** clojure-lsp و clj-kondo کش خود را در پوشهٔ پروژه می‌نویسند: `.lsp/.cache/` و `.clj-kondo/.cache/` (به‌علاوهٔ پوشه‌هایی که clj-kondo از وابستگی‌ها به `.clj-kondo/` وارد می‌کند). کش‌ها را از git بیرون نگه دارید، ولی `.lsp/config.edn` و `.clj-kondo/config.edn` را اگر دارید نگه دارید، چون تنظیمات پروژهٔ شما هستند:
+
+```gitignore
+# clojure-lsp and clj-kondo caches
+.lsp/.cache/
+.clj-kondo/.cache/
+.clj-kondo/*/
+```
+
 `language_packs.clojure.conjure = false` و `language_packs.clojure.paredit = false` این دو افزونه را خاموش می‌کنند.
 
 ### چارت‌های Helm {#helm}

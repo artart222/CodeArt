@@ -279,6 +279,15 @@ In Lisp buffers `W`, `B` and `E` move by element and `(` / `)` jump to the start
 
 nvim-autopairs does not pair `'` and `` ` `` in Lisp buffers, where they quote code. `<leader>R` also offers `lein run`, `lein test` and `lein uberjar`, `clojure -M <file>` for a script outside a Leiningen project, `bb <file>` for a `.bb` file, `fennel <file>` and `sbcl --script <file>`. The pack needs no program from Mason except clojure-lsp, but the REPL and the tasks need the [Clojure CLI](https://clojure.org/guides/install_clojure) or [Leiningen](https://leiningen.org/), and both need a JDK; `:checkhealth codeart` says what is missing. There is no Fennel language server in the pack (fennel-ls needs LuaRocks); Fennel gets highlighting, Conjure and paredit.
 
+**Cache folders.** clojure-lsp and clj-kondo write their caches into the project: `.lsp/.cache/` and `.clj-kondo/.cache/` (plus `.clj-kondo/` folders imported from your dependencies). Keep the caches out of git, but keep `.lsp/config.edn` and `.clj-kondo/config.edn` if you have them, because those are your project's settings:
+
+```gitignore
+# clojure-lsp and clj-kondo caches
+.lsp/.cache/
+.clj-kondo/.cache/
+.clj-kondo/*/
+```
+
 `language_packs.clojure.conjure = false` and `language_packs.clojure.paredit = false` turn the two plugins off.
 
 ### Helm charts {#helm}
