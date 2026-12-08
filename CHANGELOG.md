@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [2.13.0] - 2026-12-08
+
+### Highlights
+
+- **An Android extra** (`config.extras.android`): Gradle tasks through overseer, an `adb` device picker, an emulator launcher, and a logcat buffer filtered to your app, under `<leader>A` and `:CodeArtAndroid`, with SDK detection and `:checkhealth` warnings. No plugins are added.
+- **The `java` pack** no longer offers `gradle run` in Android projects.
 
 ### Added
 
