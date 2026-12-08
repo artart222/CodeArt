@@ -431,6 +431,23 @@ Minimap extra (`config.extras = { minimap = true }`):
 | `<leader>Ms` | Minimap: choose the symbols it shows |
 | `<leader>Mr` | Minimap: refresh |
 
+Android extra (`config.extras = { android = true }`):
+
+| Keys | Action |
+|------|--------|
+| `<leader>Ag` | Android: run a Gradle task |
+| `<leader>Ab` | Android: build (`assemble<Variant>`) |
+| `<leader>Ai` | Android: install on the device |
+| `<leader>Ar` | Android: install and start the app |
+| `<leader>At` | Android: unit tests (`gradle test`) |
+| `<leader>Ad` | Android: pick the device |
+| `<leader>Ae` | Android: start an emulator |
+| `<leader>Al` | Android: logcat (start / stop) |
+| `<leader>Ac` | Android: clear the logcat buffer |
+| `<leader>AI` | Android: SDK, project and device |
+
+See [Android extra](extras.md#android-extra).
+
 ## Zen and zoom
 
 [snacks.nvim](https://github.com/folke/snacks.nvim) zen (replaces true-zen.nvim). Both maps toggle: press them again to leave the mode.

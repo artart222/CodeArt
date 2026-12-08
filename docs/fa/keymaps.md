@@ -47,6 +47,8 @@
 | `<leader>jR` / `<leader>jo` / `<leader>jh` / `<leader>jd` / `<leader>jk` | Normal | اجرای دوبارهٔ سلول / نشان دادن خروجی / پنهان کردن خروجی / حذف خروجی / قطع kernel |
 | `<leader>jn` / `<leader>jp` | Normal | سلول بعدی / قبلی. جزئیات در صفحهٔ [نوت‌بوک‌ها](notebooks.md) |
 | `<leader>Mm` / `<leader>Mf` / `<leader>Ms` / `<leader>Mr` | Normal | extra مینی‌مپ: باز و بسته کردن / رفتن به داخل مینی‌مپ / انتخاب نمادها / دوباره کشیدن |
+| `<leader>Ag` / `<leader>Ab` / `<leader>Ai` / `<leader>Ar` / `<leader>At` | Normal | extra اندروید: انتخاب تسک Gradle / ساختن / نصب روی دستگاه / نصب و اجرای برنامه / تست‌های واحد |
+| `<leader>Ad` / `<leader>Ae` / `<leader>Al` / `<leader>Ac` / `<leader>AI` | Normal | extra اندروید: انتخاب دستگاه / روشن کردن شبیه‌ساز / شروع و توقف logcat / پاک کردن logcat / اطلاعات SDK و پروژه. جزئیات در [افزونه‌های اختیاری](extras.md#android-extra) |
 
 ## کلیدهای LSP خود Neovim
 
