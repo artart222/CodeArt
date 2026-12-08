@@ -15,6 +15,10 @@
 
 - **`java`: no `gradle run` task in Android projects.** Android apps have no `run` task (the plugin for that is `application`), so the `java` pack's `gradle run` template is no longer offered when the project uses the Android Gradle plugin; with the Android extra on, use `<leader>Ar` instead.
 
+### Fixed
+
+- **Android extra: the `android:` templates in `<leader>Rp` pick the device too.** Before a task that needs a device (`install...`, `uninstall...`, `connected...`) starts, also when it is rerun with `<leader>Rr`, the device is checked against `adb devices`: the picked device while it is connected, else the only connected one, else the picker asks. Cancelling the picker does not start the task.
+
 ## [2.12.0] - 2026-12-08
 
 ### Highlights

@@ -530,8 +530,76 @@ function M.install()
   return M.task(M.variant_task("install"))
 end
 
+-- overseer component "codeart_android_device": before an overseer task that
+-- needs a device starts (install..., uninstall..., connected...; also when
+-- it is rerun), pick the device the way the <leader>A keys do: the picked
+-- device while it is connected, else the only connected one, else ask.
+-- Gradle gets the serial as ANDROID_SERIAL. When no device is chosen, the
+-- task does not start. overseer loads components with
+-- require("overseer.component.<name>"), so it is provided through
+-- package.preload instead of a file in lua/overseer/.
+local DEVICE_COMPONENT = "codeart_android_device"
+
+local function device_component()
+  return {
+    desc = "Pick the Android device before a Gradle task that needs one starts",
+    editable = false,
+    serializable = false,
+    constructor = function()
+      -- Set while the device is being picked, and for the start scheduled
+      -- after the picker.
+      local waiting, resolved = false, false
+      return {
+        on_pre_start = function(_, task)
+          if resolved then
+            -- The start scheduled after the picker: the device is known. The
+            -- start after that (a rerun) checks the device again.
+            resolved = false
+            return
+          end
+          if waiting then
+            return false
+          end
+          local gradle_task = task.metadata.android_task
+          if not gradle_task or not M.needs_device(gradle_task) then
+            return
+          end
+          local serial = M.connected_serial()
+          if serial then
+            task.env = vim.tbl_extend("force", task.env or {}, { ANDROID_SERIAL = serial })
+            return
+          end
+          waiting = true
+          M.device(function(picked)
+            waiting = false
+            task.env = vim.tbl_extend("force", task.env or {}, { ANDROID_SERIAL = picked })
+            resolved = true
+            -- After this start attempt has been refused.
+            vim.schedule(function()
+              if not task:is_disposed() then
+                task:start()
+              end
+            end)
+          end, function()
+            waiting = false
+            M.warn_not_started(task.name)
+            if not task:is_disposed() then
+              task:dispose(true)
+            end
+          end)
+          return false
+        end,
+      }
+    end,
+  }
+end
+
 ---The overseer template provider (registered from lua/codeart/plugins/overseer.lua).
 function M.register(overseer)
+  local module = "overseer.component." .. DEVICE_COMPONENT
+  if not package.loaded[module] and not package.preload[module] then
+    package.preload[module] = device_component
+  end
   overseer.register_template({
     name = "codeart-android",
     generator = function(opts, cb)
@@ -548,7 +616,13 @@ function M.register(overseer)
           name = name,
           tags = tag and { tag } or nil,
           builder = function()
-            return { cmd = { g, task }, cwd = root, env = M.env(root), name = name }
+            local defn = { cmd = { g, task }, cwd = root, env = M.env(root), name = name }
+            if M.needs_device(task) then
+              -- The device is picked when the task starts, also on a rerun.
+              defn.components = { "default", DEVICE_COMPONENT }
+              defn.metadata = { android_task = task }
+            end
+            return defn
           end,
         }
       end
@@ -607,15 +681,21 @@ end
 
 ---Pick the device to use from the connected ones (or start an emulator);
 ---`cb(serial)` after.
-function M.pick_device(cb)
+---@param on_cancel? fun() called when no device gets picked (cancelled, not ready, adb missing)
+function M.pick_device(cb, on_cancel)
+  local function cancel()
+    if on_cancel then
+      on_cancel()
+    end
+  end
   local adb = M.need("adb")
   if not adb then
-    return
+    return cancel()
   end
   local list, err = M.devices(adb)
   if not list then
     warn("adb devices failed: " .. tostring(err))
-    return
+    return cancel()
   end
   if #list == 0 then
     notify("No device is connected. Plug one in with USB debugging on, or start an emulator.")
@@ -629,10 +709,10 @@ function M.pick_device(cb)
     end,
   }, function(d)
     if not d then
-      return
+      return cancel()
     end
     if d.start_emulator then
-      return M.emulator(nil, cb)
+      return M.emulator(nil, cb, on_cancel)
     end
     if d.state ~= "device" then
       warn(
@@ -644,7 +724,7 @@ function M.pick_device(cb)
             or "Reconnect it, then pick it again."
         )
       )
-      return
+      return cancel()
     end
     M.state.serial = d.serial
     notify("Using " .. device_label(d))
@@ -656,24 +736,52 @@ end
 
 ---`cb(serial)` with the device to use: the picked one while it is
 ---connected, else the only connected one, else ask.
-function M.device(cb)
+---@param on_cancel? fun() called when no device gets picked
+function M.device(cb, on_cancel)
   local adb = M.need("adb")
   if not adb then
+    if on_cancel then
+      on_cancel()
+    end
     return
+  end
+  local serial = M.connected_serial(adb)
+  if serial then
+    return cb(serial)
+  end
+  M.pick_device(cb, on_cancel)
+end
+
+---An overseer task that needs a device was not started: no device was picked.
+function M.warn_not_started(name)
+  warn(name .. " was not started: no Android device was picked.")
+end
+
+---The device to use without asking, checked against `adb devices` now: the
+---picked one while it is still connected (ready), else the only ready one
+---(which becomes the picked one). nil when there is no such device, so the
+---user has to pick; a picked device that disconnected is forgotten.
+---@param adb? string
+---@return string? serial
+function M.connected_serial(adb)
+  adb = adb or M.tool("adb", M.root())
+  if not adb then
+    return nil
   end
   local ready = vim.tbl_filter(function(d)
     return d.state == "device"
   end, M.devices(adb) or {})
   for _, d in ipairs(ready) do
     if d.serial == M.state.serial then
-      return cb(d.serial)
+      return d.serial
     end
   end
   if #ready == 1 then
     M.state.serial = ready[1].serial
-    return cb(ready[1].serial)
+    return ready[1].serial
   end
-  M.pick_device(cb)
+  -- Several ready devices and none picked, or the picked one is gone.
+  return nil
 end
 
 ---Start the app (its launcher activity) on `serial`.
@@ -751,7 +859,7 @@ function M.avds(emulator)
 end
 
 ---Poll adb until a new emulator has booted, then use it.
-function M.wait_for_emulator(adb, before, avd, cb)
+function M.wait_for_emulator(adb, before, avd, cb, on_cancel)
   local timer = assert(vim.uv.new_timer())
   local tries = 0
   local function finish()
@@ -787,6 +895,9 @@ function M.wait_for_emulator(adb, before, avd, cb)
       if tries >= 120 then
         finish()
         warn("The emulator has not booted after 4 minutes. Pick it with " .. M.prefix .. "d when it is up.")
+        if on_cancel then
+          on_cancel()
+        end
       end
     end)
   )
@@ -794,10 +905,16 @@ end
 
 ---Start the AVD `name` (asks when nil), detached from Neovim. Once it has
 ---booted it becomes the device and `cb(serial)` runs.
-function M.emulator(name, cb)
+---@param on_cancel? fun() called when no emulator gets started or booted
+function M.emulator(name, cb, on_cancel)
+  local function cancel()
+    if on_cancel then
+      on_cancel()
+    end
+  end
   local emulator = M.need("emulator")
   if not emulator then
-    return
+    return cancel()
   end
   local function start(avd)
     local adb = M.tool("adb", M.root())
@@ -809,11 +926,13 @@ function M.emulator(name, cb)
     local ok, err = pcall(vim.system, cmd, { detach = true, stdout = false, stderr = false })
     if not ok then
       warn("Could not start the emulator: " .. tostring(err))
-      return
+      return cancel()
     end
     notify(string.format("Starting the %s emulator. It becomes the device once it has booted.", avd))
     if adb then
-      M.wait_for_emulator(adb, before, avd, cb)
+      M.wait_for_emulator(adb, before, avd, cb, on_cancel)
+    else
+      cancel()
     end
   end
   if name and name ~= "" then
@@ -822,15 +941,17 @@ function M.emulator(name, cb)
   local avds, err = M.avds(emulator)
   if not avds then
     warn("emulator -list-avds failed: " .. tostring(err))
-    return
+    return cancel()
   end
   if #avds == 0 then
     warn("No Android virtual devices. Create one in Android Studio's Device Manager or with avdmanager create avd.")
-    return
+    return cancel()
   end
   vim.ui.select(avds, { prompt = "Start an emulator:" }, function(avd)
     if avd then
       start(avd)
+    else
+      cancel()
     end
   end)
 end
