@@ -5147,8 +5147,17 @@ case "$1" in
   version) echo "Android Debug Bridge version 1.0.41" ;;
   devices)
     echo "List of devices attached"
-    echo "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64 transport_id:1"
-    echo "R58N12ABCDE            unauthorized usb:1-1 transport_id:2"
+    case "$CODEART_ADB_DEVICE_SET" in
+      two)
+        echo "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64 transport_id:1"
+        echo "emulator-5556          device product:sdk_gphone64 model:Pixel_Tablet transport_id:2"
+        ;;
+      none) ;;
+      *)
+        echo "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64 transport_id:1"
+        echo "R58N12ABCDE            unauthorized usb:1-1 transport_id:2"
+        ;;
+    esac
     ;;
   shell)
     case "$2" in
@@ -5292,6 +5301,156 @@ end
   check(has_note(r, "Started dev%.codeart%.sample on emulator%-5554"), vim.inspect(r.notes))
   eq(r.gradle_ok, true, "assembleDebug through overseer")
   check(text:find("gradlew assembleDebug serial=emulator-5554", 1, true), text)
+end)
+
+test("android: overseer android: templates pick the device before Gradle starts", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in adb and gradlew are shell scripts", 0)
+  end
+  local box, proj, _, log = android_box()
+  local r = boot(
+    box,
+    string.format(
+      [[
+_G.__codeart_async = function(R, done)
+  local file = %q
+  vim.cmd.edit(file)
+  local a = require("codeart.android")
+  local overseer = require("overseer")
+  local root = a.root()
+  -- vim.ui.select answers with the item whose serial is `answer`, or
+  -- cancels when answer is nil; prompts records each prompt.
+  local answer, prompts = nil, {}
+  vim.ui.select = function(items, opts, cb)
+    prompts[#prompts + 1] = opts.prompt
+    for _, item in ipairs(items) do
+      if answer ~= nil and type(item) == "table" and item.serial == answer then
+        return cb(item)
+      end
+    end
+    cb(nil)
+  end
+  local function gradle_runs()
+    local runs = {}
+    for _, line in ipairs(vim.fn.filereadable(vim.env.CODEART_ANDROID_LOG) == 1 and vim.fn.readfile(vim.env.CODEART_ANDROID_LOG) or {}) do
+      if line:find("^gradlew ") then
+        runs[#runs + 1] = line
+      end
+    end
+    return runs
+  end
+  local function wait_runs(n)
+    vim.wait(15000, function()
+      return #gradle_runs() >= n
+    end)
+    vim.wait(300)
+  end
+  -- Run an "android: <task>" template the way <leader>Rp does, then rerun it.
+  local done_step
+  local function run_template(key, name, rerun)
+    local run = require("codeart.run")
+    run.templates(root, function(templates)
+      for _, t in ipairs(templates) do
+        if t.name == name then
+          run.start(t, root, function()
+            wait_runs(1)
+            if rerun then
+              run.rerun()
+              wait_runs(2)
+            end
+            R[key] = { runs = gradle_runs(), prompts = vim.deepcopy(prompts) }
+            os.remove(vim.env.CODEART_ANDROID_LOG)
+            prompts = {}
+            done_step()
+          end)
+          return
+        end
+      end
+      R.missing = name
+      done_step()
+    end)
+  end
+  local steps = {}
+  local index = 0
+  done_step = function()
+    index = index + 1
+    steps[index]()
+  end
+  steps = {
+    -- 1. Two devices, none picked: the picker asks; the second is chosen.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = nil
+      answer = "emulator-5556"
+      run_template("two_none_picked", "android: installDebug")
+    end,
+    -- 2. Two devices, the picked one disconnected: ask again, do not reuse it.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = "R58N12ABCDE"
+      answer = "emulator-5554"
+      run_template("two_stale", "android: connectedAndroidTest")
+    end,
+    -- 3. The picker is cancelled: Gradle does not start.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = nil
+      answer = nil
+      run_template("two_cancelled", "android: installDebug")
+    end,
+    -- 4. Two devices, none picked, a task that needs no device: no prompt.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = nil
+      answer = nil
+      run_template("no_device_needed", "android: assembleDebug")
+    end,
+    -- 5. One ready device, and a rerun: used without asking, both times.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = ""
+      a.state.serial = nil
+      answer = nil
+      run_template("one_device_rerun", "android: installDebug", true)
+    end,
+    function()
+      done()
+    end,
+  }
+  done_step()
+end
+]],
+      vim.fs.joinpath(proj, "app", "src", "main", "java", "dev", "codeart", "sample", "Main.java")
+    )
+  )
+  local function case(key)
+    local c = r[key]
+    check(c ~= nil, key .. " ran: " .. vim.inspect(r.missing))
+    return c or { runs = {}, prompts = {} }
+  end
+  local c = case("two_none_picked")
+  eq(c.prompts, { "Android device:" }, "two devices, none picked: the picker asks")
+  eq(c.runs, { "gradlew installDebug serial=emulator-5556" }, "installDebug gets the picked device")
+  c = case("two_stale")
+  eq(c.prompts, { "Android device:" }, "the picked device disconnected: the picker asks again")
+  eq(c.runs, { "gradlew connectedAndroidTest serial=emulator-5554" }, "not the disconnected serial")
+  c = case("two_cancelled")
+  eq(c.prompts, { "Android device:" }, "cancelled: the picker asked once")
+  eq(c.runs, {}, "cancelled: Gradle did not start")
+  check(
+    has_note(r, "android: installDebug was not started: no Android device was picked", vim.log.levels.WARN),
+    vim.inspect(r.notes)
+  )
+  c = case("no_device_needed")
+  eq(c.prompts, {}, "assembleDebug does not ask for a device")
+  eq(#c.runs, 1, "assembleDebug ran")
+  check(c.runs[1]:find("^gradlew assembleDebug serial=$") ~= nil, vim.inspect(c.runs))
+  c = case("one_device_rerun")
+  eq(c.prompts, {}, "one ready device: no prompt, also on a rerun")
+  eq(
+    c.runs,
+    { "gradlew installDebug serial=emulator-5554", "gradlew installDebug serial=emulator-5554" },
+    "both runs on it"
+  )
 end)
 
 test("android: without overseer, Gradle runs in a terminal split", function()
