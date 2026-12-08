@@ -918,7 +918,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 28, "number of built-in packs")
+  eq(#L.builtin, 29, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -939,7 +939,10 @@ test("languages: every built-in pack loads and passes validation", function()
     check(#(pack.mason or {}) > 0 or pack.needs ~= nil, name .. ": mason (or needs, for tools from an SDK)")
     if plugins then
       for _, server in ipairs(vim.list_extend(vim.deepcopy(pack.lsp), vim.tbl_keys(pack.lsp_managed or {}))) do
-        check(has("nvim-lspconfig/lsp/" .. server .. ".lua"), name .. ": unknown server " .. server)
+        check(
+          has("nvim-lspconfig/lsp/" .. server .. ".lua") or (pack.lsp_config or {})[server] ~= nil,
+          name .. ": unknown server " .. server
+        )
       end
       for _, list in pairs(pack.formatters_by_ft or {}) do
         for _, f in ipairs(list) do
@@ -975,7 +978,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 28, "active packs")
+  eq(#r.lang_names, 29, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2985,6 +2988,83 @@ R.runners = require("codeart.health").test_runners.kotlin
   eq(r.java, { false, true }, "neotest-java leaves .kt files alone")
   eq(r.dir, vim.fs.joinpath(proj, "build", "test-results", "test"), "Gradle 9 report folder fallback")
   eq(r.runners, { "gradle" }, "health checks for gradle")
+end)
+
+test("erlang: elp by default, erlangls by setting; only the picked server is installed and started", function()
+  local box = new_box()
+  local proj = vim.fs.joinpath(box.dir, "erl")
+  write(vim.fs.joinpath(proj, "app", "rebar.config"), "{erl_opts, [debug_info]}.\n")
+  write(vim.fs.joinpath(proj, "app", "src", "a.erl"), "-module(a).\n")
+  write(vim.fs.joinpath(proj, "loose", "b.erl"), "-module(b).\n-export([main/0]).\nmain() -> ok.\n")
+  write(vim.fs.joinpath(proj, "loose", "s.escript"), "#!/usr/bin/env escript\nmain(_) -> ok.\n")
+  local probe = [=[
+local L = require("codeart.languages")
+local tools = L.get_tools()
+R.lsp = tools.lsp
+R.mason = vim.tbl_map(function(m) return m.name .. ":" .. table.concat(m.needs, ",") end, tools.mason)
+R.exclude = tools.lsp_exclude
+R.treesitter = tools.treesitter
+R.formatters = tools.formatters_by_ft.erlang
+R.aliases = { L.aliases.erl, L.aliases.otp, L.aliases.rebar3 }
+local cfg = tools.lsp_config.erlangls
+R.erlangls_cmd = cfg and cfg.cmd and cfg.cmd[1] or nil
+local rt = require("codeart.run_templates")
+local function names(file)
+  vim.cmd.edit(vim.fn.fnameescape(file))
+  local out = {}
+  for _, t in ipairs(rt.generate({ dir = vim.fs.dirname(file), filetype = vim.bo.filetype, codeart_file = file })) do
+    out[#out + 1] = t.name
+  end
+  table.sort(out)
+  return out
+end
+local proj = PROJ
+R.app = names(proj .. "/app/src/a.erl")
+R.loose = names(proj .. "/loose/b.erl")
+R.script = names(proj .. "/loose/s.escript")
+vim.cmd("checkhealth codeart")
+vim.wait(500)
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]=]
+  probe = probe:gsub("PROJ", string.format("%q", proj))
+  write(box.user_file, 'return { languages = { "erl" } }\n')
+  local r = boot(box, probe)
+  eq(r.lsp, { "elp" }, "servers")
+  eq(r.mason, { "elp:erl" }, "mason packages")
+  eq(r.exclude, { "erlangls" }, "Erlang LS is never started next to ELP")
+  eq(r.treesitter, { "erlang" }, "parsers")
+  eq(r.formatters, { "erlfmt" }, "erlfmt when installed")
+  eq(r.aliases, { "erlang", "erlang", "erlang" }, "aliases")
+  eq(r.app, { "rebar3 compile", "rebar3 ct", "rebar3 dialyzer", "rebar3 eunit", "rebar3 shell" }, "rebar3 project")
+  eq(r.loose, { "erl b.erl" }, "a module outside a project")
+  eq(r.script, { "escript s.escript" }, "an escript")
+  check(r.health:find("language server ELP", 1, true), "health names ELP")
+  eq(r.issues, {}, "issues")
+
+  write(
+    box.user_file,
+    'return { languages = { "erlang" }, config = { language_packs = { erlang = { server = "erlangls" } } } }\n'
+  )
+  r = boot(box, probe)
+  eq(r.lsp, { "erlangls" }, "servers with erlangls")
+  eq(r.mason, { "erlang-ls:rebar3" }, "Mason builds Erlang LS with rebar3")
+  eq(r.exclude, { "elp" }, "ELP is never started next to Erlang LS")
+  eq(r.erlangls_cmd, "erlang_ls", "CodeArt's erlangls config (nvim-lspconfig dropped it)")
+  check(r.health:find("language server Erlang LS", 1, true), "health names Erlang LS")
+  eq(r.issues, {}, "issues with erlangls")
+
+  write(
+    box.user_file,
+    'return { languages = { "erlang" }, config = { language_packs = { erlang = { server = "erls" } } } }\n'
+  )
+  r = boot(box, probe)
+  eq(r.lsp, { "elp" }, "an unknown value falls back to elp")
+  local wrong = require("codeart.schema").types({ config = { language_packs = { erlang = { server = "erls" } } } })
+  check(
+    #wrong == 1
+      and wrong[1].message == '`config.language_packs.erlang.server` should be "elp" or "erlangls" (got "erls")',
+    vim.inspect(wrong)
+  )
 end)
 
 test("java: spring is off by default; java.spring adds spring-boot.nvim, the server and its jdtls bundles", function()

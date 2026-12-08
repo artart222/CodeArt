@@ -70,6 +70,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `nix` | `flake.nix`؛ `default.nix`؛ فایل `.nix` | `nix build`، `nix run`، `nix flake check`، `nix flake update`؛ `nix-build` (بدون flake)؛ `nix eval <file>` |
 | `r` | `DESCRIPTION` (بستهٔ R)؛ فایل `.R`؛ فایل `.Rmd` | `R CMD INSTALL .`، `R CMD build .`، `testthat::test_local()` (با پوشهٔ `tests/testthat`)؛ `Rscript <file>`؛ `rmarkdown::render()` |
 | `clojure` | `project.clj`؛ `deps.edn`؛ فایل `.clj` / `.bb` / `.fnl` / `.lisp` | `lein run`، `lein test`، `lein repl` (یک nREPL برای Conjure)، `lein uberjar`؛ `clojure nREPL` (با cider-nrepl برای Conjure) در پروژهٔ `deps.edn`؛ `clojure -M <file>` (بیرون از پروژهٔ Leiningen)، `bb <file>`، `fennel <file>`، `sbcl --script <file>` |
+| `erlang` | `rebar.config`؛ یک escript؛ فایل `.erl` بیرون از پروژهٔ rebar3 | `rebar3 compile`، `rebar3 shell`، `rebar3 eunit`، `rebar3 ct`، `rebar3 dialyzer`؛ `escript <file>`؛ `erl <file>` (کامپایل ماژول و فراخوانی `main/0`) |
 | `elixir` | فایل `.exs`، یا فایل `.ex` بیرون از پروژهٔ Mix | `elixir <file>`. پروژه‌های Mix همهٔ کارهای `mix` (`mix test`، `mix phx.server` و ...) را از overseer می‌گیرند |
 
 کاری که برای یک فایل است فایلش را به خاطر می‌سپارد: `<leader>Rr` حتی بعد از رفتن به بافر دیگر همان را دوباره اجرا می‌کند.

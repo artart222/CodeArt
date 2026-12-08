@@ -166,6 +166,12 @@ jobs:
         with:
           otp-version: "28"
           elixir-version: "1.19"
+      # Mason's ELP is built for OTP 27; Erlang LS is built with rebar3.
+      - if: matrix.pack == 'erlang'
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          rebar3-version: "3"
       - if: matrix.pack == 'tex'
         run: sudo apt-get install -y latexmk texlive-latex-base chktex
       - if: matrix.pack == 'csharp'
@@ -223,6 +229,18 @@ jobs:
           CODEART_PACK_STRICT: ${{ (matrix.pack != 'swift' || env.SWIFT_FOUND == '1') && '1' || '0' }}
         run: nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
         timeout-minutes: 15
+
+      # The erlang pack has two servers (language_packs.erlang.server): the
+      # steps above checked ELP, the default; check Erlang LS too.
+      - name: Erlang LS (erlang.server = "erlangls")
+        if: matrix.pack == 'erlang'
+        env:
+          CODEART_PACK_STRICT: "1"
+        run: |
+          printf 'return { languages = { "erlang" }, config = { language_packs = { erlang = { server = "erlangls" } } } }\n' > user/settings.lua
+          nvim --headless --cmd "luafile scripts/ci/install_check.lua"
+          nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
+        timeout-minutes: 25
 
       # The other packs' neotest fixtures run in ci.yml (job neotest).
       - name: Tests through neotest

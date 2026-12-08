@@ -158,6 +158,7 @@ M.config = {
   --   cpp = { cmake = true }, -- cmake-tools.nvim in CMake projects (<leader>m)
   --   r = { r_nvim = true }, -- R.nvim, the R console
   --   clojure = { conjure = true, paredit = true }, -- Conjure (REPL), nvim-paredit
+  --   erlang = { server = "elp" }, -- or "erlangls" (Erlang LS)
   -- },
 
   -- conform.nvim. Default: format on save with LSP fallback. Formatters are opt-in.

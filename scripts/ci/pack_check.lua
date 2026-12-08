@@ -154,6 +154,24 @@ local CHECKS = {
     dap = { java = "java" },
     needs = { lsp = { "java" }, run = { "mvn" } },
   },
+  -- A rebar3 project. packs.yml runs this once with the default server (ELP)
+  -- and once with erlang.server = "erlangls"; only Erlang LS formats.
+  erlang = {
+    lsp = { ["src/hello.erl"] = false },
+    format = { "src/fmt.erl" },
+    run = {
+      ["hello.escript"] = {
+        "escript hello.escript",
+        "rebar3 compile",
+        "rebar3 shell",
+        "rebar3 eunit",
+        "rebar3 ct",
+        "rebar3 dialyzer",
+      },
+    },
+    exec = { "escript hello.escript" },
+    needs = { lsp = { "erl" }, format = { "erl" }, run = { "escript", "rebar3" } },
+  },
   clojure = {
     lsp = { ["src/hello/core.clj"] = { "clojure_lsp" } },
     format = { "fmt.clj" },
@@ -393,6 +411,13 @@ vim.api.nvim_create_autocmd("VimEnter", {
           if name == "java" and require("codeart.languages.util").option("java", "spring") ~= true then
             -- Without java.spring nothing starts for application.yml.
             c.lsp["src/main/resources/application.yml"] = nil
+          end
+          if name == "erlang" then
+            c.lsp["src/hello.erl"] = { pack.lsp[1] }
+            if pack.lsp[1] ~= "erlangls" then
+              -- ELP does not format (and erlfmt has no Mason package).
+              c.format = nil
+            end
           end
           checked = checked + 1
           out("== " .. name)

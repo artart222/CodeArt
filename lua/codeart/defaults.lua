@@ -20,10 +20,10 @@ M.extra_which_keys = {}
 
 -- Language packs: language servers, formatters, linters, treesitter parsers
 -- and a debugger per language, installed with Mason (lua/codeart/languages/).
--- Built-in: bash, cpp (C/C++), csharp, dart, docker, elixir, go, java,
--- kotlin, lua, markdown, nix, php, powershell, python, r, ruby, rust, sql,
--- swift, terraform, tex (LaTeX, Typst), toml, vue, web (JavaScript,
--- TypeScript, HTML, CSS, JSON), yaml, zig.
+-- Built-in: bash, clojure, cpp (C/C++), csharp, dart, docker, elixir,
+-- erlang, go, java, kotlin, lua, markdown, nix, php, powershell, python, r,
+-- ruby, rust, sql, swift, terraform, tex (LaTeX, Typst), toml, vue, web
+-- (JavaScript, TypeScript, HTML, CSS, JSON), yaml, zig.
 -- Your own packs go in <config>/user/languages/<name>.lua. Setting this replaces
 -- the list. Use {} to turn every pack off.
 M.languages = { "lua" }
@@ -165,6 +165,12 @@ M.config = {
       -- endpoints, :SpringBoot) and its jdtls extension. Options go in
       -- config.spring_boot.
       spring = false,
+    },
+    erlang = {
+      -- The language server: "elp" (WhatsApp's Erlang Language Platform) or
+      -- "erlangls" (Erlang LS, archived upstream; Mason builds it with
+      -- rebar3). Only the one picked is installed and started.
+      server = "elp",
     },
     clojure = {
       -- Conjure: evaluate code in a running REPL (nREPL for Clojure, Fennel,
