@@ -61,7 +61,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 8. nil and nixfmt come from Nix, not Mason (Mason builds nil with cargo, which needs Nix too, and has nixfmt for Linux x64 only): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. They are used from PATH; `:CodeArtLanguages install` installs nothing for this pack.
 9. Only in projects with an `air.toml` or `.air.toml`. Elsewhere the R languageserver formats with styler (the tidyverse style).
 
-These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart), `elixir` (neotest-elixir). See [Testing](testing.md#per-language).
+These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `kotlin` (neotest-gradle), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart), `elixir` (neotest-elixir). See [Testing](testing.md#per-language).
 
 In the `web` pack, jsonls validates and completes JSON files against the [SchemaStore](https://www.schemastore.org/) catalog (`package.json`, `tsconfig.json`, `.eslintrc.json`, ...) through [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim); jsonls downloads a schema the first time a file needs it. Your own `json.schemas` in `config.lsp.jsonls` replace the catalog. `disable_plugins.schemastore = true` turns SchemaStore off.
 

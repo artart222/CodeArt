@@ -226,7 +226,7 @@ jobs:
 
       # The other packs' neotest fixtures run in ci.yml (job neotest).
       - name: Tests through neotest
-        if: contains(fromJSON('["php", "ruby", "dart", "elixir"]'), matrix.pack)
+        if: contains(fromJSON('["kotlin", "php", "ruby", "dart", "elixir"]'), matrix.pack)
         env:
           CODEART_FIXTURES_STRICT: "1"
         run: nvim -l scripts/ci/neotest_fixtures.lua "$PACK"

@@ -36,6 +36,7 @@ Failed tests also show up as diagnostics in the file, so `<leader>lgj` / `<leade
 | `rust` | [rustaceanvim](https://github.com/mrcjkb/rustaceanvim)'s adapter | `cargo test`, through rust-analyzer's runnables | cargo and rust-analyzer. Tests are found once rust-analyzer has loaded the project; save the file if the summary is empty right after opening it |
 | `cpp` | [neotest-ctest](https://github.com/orjangj/neotest-ctest) | CTest: GoogleTest, Catch2, doctest and CppUTest tests that CMake registers | CMake. See [C and C++](#c-and-c) |
 | `java` | [neotest-java](https://github.com/rcasia/neotest-java) | JUnit 5 (JUnit Platform console launcher) | Java, jdtls running for the project (the class path comes from it) and `:NeotestJava setup` once to download the launcher |
+| `kotlin` | [neotest-gradle](https://github.com/weilbith/neotest-gradle) | `gradle test --tests ...` (the project's `gradlew` when there is one): JUnit 4 / 5 and kotlin.test tests, results from Gradle's JUnit XML reports | A JDK and Gradle (or `gradlew`). See [Kotlin](#kotlin) |
 | `csharp` | [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | The .NET SDK's test platform (xUnit, NUnit, MSTest, ...; C# and F#) | .NET SDK (`dotnet`) |
 | `php` | [neotest-phpunit](https://github.com/olimorris/neotest-phpunit) | PHPUnit (`vendor/bin/phpunit`) | PHP and `composer install` in the project |
 | `ruby` | [neotest-rspec](https://github.com/olimorris/neotest-rspec) | RSpec (`*_spec.rb`), with `bundle exec` in a Bundler project. Minitest runs from the Rakefile's tasks (`:CodeArtRun`) | Ruby and `bundle install` in the project |
@@ -56,6 +57,10 @@ neotest-ctest runs what CTest knows about, so:
 ### Java
 
 Run `:NeotestJava setup` once after turning the Java pack on; it downloads the JUnit Platform console launcher. Open a Java file first so jdtls starts: neotest-java asks it for the class path and compiles through it.
+
+### Kotlin
+
+neotest-gradle finds `@Test` functions in `*Test.kt` files under a `build.gradle` / `build.gradle.kts` project and runs them with Gradle, so Maven-only Kotlin projects and Kotest specs (`StringSpec`, `FunSpec`, ...) are not covered; run those with `<leader>R` (`mvn test`, `gradle test`). CodeArt gives it only `.kt` files and keeps neotest-java on `.java` files, so a project with both languages works with the `java` and `kotlin` packs on. Gradle 9 dropped the `testResultsDir` property the adapter asks for; CodeArt then reads the reports from `build/test-results/test`. The first run is slow while Gradle starts its daemon and compiles.
 
 ### C#
 

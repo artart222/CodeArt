@@ -34,6 +34,7 @@ CodeArt تست‌ها را از داخل ویرایشگر با [neotest](https:/
 | `rust` | adapter افزونهٔ [rustaceanvim](https://github.com/mrcjkb/rustaceanvim) | `cargo test` از طریق rust-analyzer | cargo و rust-analyzer. تست‌ها بعد از اینکه rust-analyzer پروژه را بارگذاری کرد پیدا می‌شوند؛ اگر خلاصه درست بعد از باز کردن فایل خالی بود، فایل را ذخیره کنید |
 | `cpp` | [neotest-ctest](https://github.com/orjangj/neotest-ctest) | CTest: تست‌های GoogleTest، Catch2، doctest و CppUTest که CMake ثبتشان کرده | CMake. بخش «C و C++» در پایین |
 | `java` | [neotest-java](https://github.com/rcasia/neotest-java) | JUnit 5 | Java، jdtls در حال اجرا برای پروژه و یک بار `:NeotestJava setup` |
+| `kotlin` | [neotest-gradle](https://github.com/weilbith/neotest-gradle) | `gradle test --tests ...` (یا `gradlew` پروژه اگر باشد): تست‌های JUnit 4 / 5 و kotlin.test، نتیجه از گزارش‌های JUnit XML گریدل | JDK و Gradle (یا `gradlew`). بخش «Kotlin» در پایین |
 | `csharp` | [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | سکوی تست .NET SDK (xUnit، NUnit، MSTest و ...) | .NET SDK (`dotnet`) |
 | `php` | [neotest-phpunit](https://github.com/olimorris/neotest-phpunit) | PHPUnit (`vendor/bin/phpunit`) | PHP و `composer install` در پروژه |
 | `ruby` | [neotest-rspec](https://github.com/olimorris/neotest-rspec) | RSpec (`*_spec.rb`)، در پروژهٔ Bundler با `bundle exec`. Minitest با کارهای Rakefile (`:CodeArtRun`) اجرا می‌شود | Ruby و `bundle install` در پروژه |
@@ -52,6 +53,10 @@ CodeArt تست‌ها را از داخل ویرایشگر با [neotest](https:/
 ### Java
 
 بعد از روشن کردن بستهٔ Java یک بار `:NeotestJava setup` را اجرا کنید تا JUnit Console Launcher دانلود شود. اول یک فایل Java باز کنید تا jdtls اجرا شود؛ neotest-java مسیر کلاس‌ها را از آن می‌گیرد.
+
+### Kotlin
+
+neotest-gradle تابع‌های `@Test` را در فایل‌های `*Test.kt` پروژه‌ای که `build.gradle` / `build.gradle.kts` دارد پیدا می‌کند و با Gradle اجرا می‌کند؛ پس پروژه‌های Kotlin فقط با Maven و specهای Kotest (`StringSpec`، `FunSpec` و ...) پشتیبانی نمی‌شوند و باید با `<leader>R` (`mvn test`، `gradle test`) اجرا شوند. CodeArt فقط فایل‌های `.kt` را به آن می‌دهد و فایل‌های `.java` را برای neotest-java نگه می‌دارد، پس پروژه‌ای که هر دو زبان را دارد با روشن بودن بسته‌های `java` و `kotlin` درست کار می‌کند. Gradle 9 ویژگی `testResultsDir` را که این adapter می‌پرسد حذف کرده؛ در این حالت CodeArt گزارش‌ها را از `build/test-results/test` می‌خواند. اجرای اول کند است، چون Gradle دیمن خود را راه می‌اندازد و کد را کامپایل می‌کند.
 
 ### C#
 

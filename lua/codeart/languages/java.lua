@@ -284,7 +284,15 @@ return {
   -- :NeotestJava setup once to download the JUnit console launcher.
   test_plugins = { { "rcasia/neotest-java" } },
   test = function()
-    return require("codeart.languages.util").neotest_adapter("neotest-java", {})
+    local adapter = require("codeart.languages.util").neotest_adapter("neotest-java", {})
+    -- Its file check matches *Test.kt too; Kotlin tests belong to the kotlin
+    -- pack's Gradle adapter.
+    local is_test_file = adapter.is_test_file
+    return setmetatable({
+      is_test_file = function(file)
+        return not file:match("%.kts?$") and is_test_file(file)
+      end,
+    }, { __index = adapter })
   end,
   mason = (function()
     local list = {
