@@ -3036,6 +3036,12 @@ R.aliases = { L.aliases.erl, L.aliases.otp, L.aliases.rebar3 }
 local cfg = tools.lsp_config.erlangls
 R.erlangls_cmd = cfg and cfg.cmd and cfg.cmd[1] or nil
 local rt = require("codeart.run_templates")
+-- Run templates are only offered when their program is on PATH; the test
+-- does not need Erlang installed.
+local executable = vim.fn.executable
+vim.fn.executable = function(name)
+  return vim.tbl_contains({ "rebar3", "erl", "erlc", "escript" }, name) and 1 or executable(name)
+end
 local function names(file)
   vim.cmd.edit(vim.fn.fnameescape(file))
   local out = {}
