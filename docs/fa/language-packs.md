@@ -34,7 +34,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `yaml` | yamlls، helm_ls ([چارت‌های Helm](#helm)) | yamlls | yamlls (schema) | – | Node.js / npm؛ helm برای کارهای چارت |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls و docker_compose_language_service | – | hadolint | – | Node.js / npm |
-| `csharp` | roslyn_ls (با [`razor`](#csharp) از راه roslyn.nvim) | csharpier | roslyn_ls | netcoredbg ([یا sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet)؛ Node.js / npm برای markup فایل‌های Razor |
+| `csharp` | roslyn_ls (با [`razor`](#csharp) از راه roslyn.nvim)، lemminx ([`xaml`](#csharp)) | csharpier | roslyn_ls | netcoredbg ([یا sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet)؛ Node.js / npm برای markup فایل‌های Razor |
 | `swift` | sourcekit ([sourcekit-lsp، از toolchain](#swift)) | swift format (Swift 6 به بعد) | sourcekit (کامپایلر) | lldb-dap از toolchain، وگرنه codelldb | Swift: در macOS برنامهٔ Xcode یا Command Line Tools، جاهای دیگر [swift.org](https://www.swift.org/install/) (از Mason فقط codelldb نصب می‌شود) |
 | `sql` | sqls و sqruff | sqruff ⁶ | sqruff (سرور) | – | Go برای sqls |
 | `php` | phpactor | pint یا php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP؛ Node.js برای دیباگر |
@@ -133,6 +133,7 @@ M.config = {
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
 | `python.extra_roots` | `{}` | پوشه‌های پروژهٔ بیشتر برای basedpyright: import، رفتن به تعریف و جست‌وجوی نماد در چند پروژه ([Python](#python) را ببینید) |
 | `java.spring` | `false` | Spring Boot: language server اسپرینگ بوت (تکمیل و اعتبارسنجی `application.yml` / `.properties`، beanها، endpointها) از طریق spring-boot.nvim ([Java](#java) را ببینید) |
+| `csharp.xaml` | `false` | فایل‌های `.xaml` / `.axaml` به شکل XML، با parser ‏xml و lemminx ([C# و .NET](#csharp) را ببینید) |
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
 | `csharp.debugger` | `"netcoredbg"` | مقدار `"sharpdbg"` به جای netcoredbg با [SharpDbg](https://github.com/MattParkerDev/sharpdbg) دیباگ می‌کند ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: نسخهٔ arm64 سامسونگ از netcoredbg به جای نسخهٔ Intel در Mason ([دیباگ .NET](debugging.md#net) را ببینید) |
@@ -194,6 +195,26 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 (با `dotnet tool update -g ...` و همین آرگومان‌ها به‌روز می‌شود؛ اگر ترجیح می‌دهید خودتان اجرایش کنید.) فایل‌های C# با سرور Mason هم در هر حال کار می‌کنند.
 
 **`easy_dotnet = true`: [easy-dotnet.nvim](https://github.com/GustavEikaas/easy-dotnet.nvim).** دستور `:Dotnet` را برای کارهای solution explorer یک IDE اضافه می‌کند: `:Dotnet run`، `watch`، `build`، `test` و `debug` با انتخاب پروژه و launch profile، `:Dotnet add package` (جستجو در NuGet)، `:Dotnet outdated`، `:Dotnet new` (پروژه و فایل از روی قالب)، `:Dotnet secrets`، ارجاع‌های solution و پروژه، و تکمیل خودکار پکیج‌ها در `.csproj`. به سرور خودش نیاز دارد که یک ابزار .NET است: `dotnet tool install -g EasyDotnet` (اگر نصب نباشد، easy-dotnet اولین بار که بارگذاری شود خودش آن را نصب می‌کند). فقط وقتی `dotnet` روی PATH باشد بارگذاری می‌شود. اگر `DOTNET_ROOT` تنظیم نشده باشد، CodeArt آن را از روی خروجی `dotnet --list-sdks` می‌گذارد تا سرور easy-dotnet بتواند SDK را پشت shimهایی مثل mise یا asdf پیدا کند (وگرنه سرور می‌گوید SDK پیدا نشد).
+
+**`xaml = true`: فایل‌های XAML.** فایل‌های `.xaml` (WPF، WinUI، .NET MAUI) و `.axaml` (Avalonia) به شکل XML باز می‌شوند، با parser درخت‌نحوی `xml` و [lemminx](https://github.com/eclipse-lemminx/lemminx)، language server ‏XML از Red Hat (بستهٔ `lemminx` در Mason، یک برنامهٔ native): تگ‌های ناجور یا بسته‌نشده همان موقع تایپ گزارش می‌شوند، تگ‌ها تکمیل و بسته می‌شوند و فایل قالب‌بندی می‌شود. هیچ‌کدام خود XAML را نمی‌شناسند (کنترل‌ها، propertyها، bindingها): language serverی برای XAML نیست که Mason نصبش کند. lemminx به فایل‌های XML دیگر مثل `.csproj` و `Directory.Build.props` هم وصل می‌شود.
+
+**Analyzerهای اضافهٔ Roslyn** {#csharp-analyzers}. Roslyn همان analyzerهایی را اجرا می‌کند که پروژه‌هایتان به آن‌ها ارجاع می‌دهند (همان‌هایی که `dotnet build` اجرا می‌کند)، پس در CodeArt چیزی برای تنظیم نیست. بسته را به یک پروژه اضافه کنید:
+
+```sh
+dotnet add package Roslynator.Analyzers   # or StyleCop.Analyzers, SonarAnalyzer.CSharp, Meziantou.Analyzer, ...
+```
+
+یا یک‌جا به همهٔ پروژه‌های زیر یک پوشه، در یک `Directory.Build.props` کنار solution:
+
+```xml
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Roslynator.Analyzers" Version="4.15.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
+```
+
+یک DLL محلی analyzer هم همان‌جا به شکل `<Analyzer Include="path/to/MyAnalyzers.dll" />` می‌آید. شدت قانون‌ها را در `.editorconfig` تعیین کنید (`dotnet_diagnostic.RCS1102.severity = warning`؛ مقدار `none` یکی را خاموش می‌کند). بعد `dotnet restore` (یا `dotnet build`) را اجرا کنید و سرور را دوباره راه بیندازید (`:lsp restart roslyn_ls` یا بستن و باز کردن Neovim): خطاهای analyzerها کنار خطاهای خود Roslyn نشان داده می‌شوند. Roslyn پروژه‌ها را از طریق solution بارگذاری می‌کند، پس در پوشه‌ای که باز می‌کنید یک `.sln` یا `.slnx` داشته باشید (`dotnet new sln` و بعد `dotnet sln add <project>.csproj`)؛ پوشه‌ای که فقط `.csproj` دارد به شکل فایل‌های جدا باز می‌شود، بدون analyzerهای پروژه. خطاها برای فایل‌های باز گزارش می‌شوند؛ برای کل solution این تنظیم را در `config.lsp` برای `roslyn_ls` بگذارید: `["csharp|background_analysis"] = { dotnet_analyzer_diagnostics_scope = "fullSolution" }`.
 
 CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخلی easy-dotnet خاموش است تا خطاها دو بار گزارش نشوند) و adapter نئوتست خودش را هم (`<leader>T`)؛ اجراکنندهٔ تست easy-dotnet با `:Dotnet testrunner` باز می‌شود. گزینه‌هایش در `config.easy_dotnet` قرار می‌گیرند. اگر می‌خواهید easy-dotnet خودش Roslyn را اجرا کند، `config.easy_dotnet = { lsp = { enabled = true } }` را بگذارید و سرور CodeArt را با `vim.lsp.enable("roslyn_ls", false)` در `config.lsp` خاموش کنید (بدون `razor`).
 

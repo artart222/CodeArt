@@ -2821,6 +2821,45 @@ end, keep.configurations.cs)
   end
 )
 
+test("csharp: xaml = true detects .xaml / .axaml as XML with the xml parser and lemminx; off by default", function()
+  local box = new_box()
+  local probe = [[
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.treesitter = tools.treesitter
+R.lemminx = tools.lsp_config.lemminx
+R.xaml = vim.filetype.match({ filename = "MainWindow.xaml" }) or "none"
+R.axaml = vim.filetype.match({ filename = "App.axaml" }) or "none"
+]]
+  write(box.user_file, 'return { languages = { "csharp" } }\n')
+  local r = boot(box, probe)
+  check(not vim.tbl_contains(r.lsp, "lemminx"), "no lemminx by default")
+  check(not vim.tbl_contains(r.mason, "lemminx"), "lemminx not installed by default")
+  eq(r.xaml, "none", ".xaml not detected by default")
+
+  write(
+    box.user_file,
+    'return { languages = { "csharp" }, config = { language_packs = { csharp = { xaml = true } } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.issues, {}, "no settings issues")
+  check(vim.tbl_contains(r2.lsp, "roslyn_ls") and vim.tbl_contains(r2.lsp, "lemminx"), vim.inspect(r2.lsp))
+  check(vim.tbl_contains(r2.mason, "lemminx"), "lemminx from Mason")
+  check(vim.tbl_contains(r2.treesitter, "xml"), "xml parser")
+  eq(r2.xaml, "xml", ".xaml")
+  eq(r2.axaml, "xml", ".axaml")
+  eq(r2.lemminx.settings.xml.validation.noGrammar, "ignore", "no grammar hint")
+
+  -- With razor on too, Roslyn moves to roslyn.nvim and lemminx stays.
+  write(
+    box.user_file,
+    'return { languages = { "csharp" }, config = { language_packs = { csharp = { xaml = true, razor = true } } } }\n'
+  )
+  local r3 = boot(box, probe)
+  check(vim.tbl_contains(r3.lsp, "html") and vim.tbl_contains(r3.lsp, "lemminx"), vim.inspect(r3.lsp))
+end)
+
 test("yaml: Helm chart templates get the helm filetype and helm_ls while the pack is on", function()
   local box = new_box()
   local chart = vim.fs.joinpath(box.dir, "chart")

@@ -34,7 +34,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `yaml` | yamlls, helm_ls ([Helm charts](#helm)) | yamlls | yamlls (schemas) | – | Node.js / npm; helm for the chart tasks |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
-| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg ([or sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet); Node.js / npm for Razor markup |
+| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)), lemminx ([`xaml`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg ([or sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet); Node.js / npm for Razor markup |
 | `swift` | sourcekit ([sourcekit-lsp, from the toolchain](#swift)) | swift format (Swift 6+) | sourcekit (the compiler) | lldb-dap from the toolchain, else codelldb | Swift: Xcode or the Command Line Tools on macOS, [swift.org](https://www.swift.org/install/) elsewhere (nothing but codelldb comes from Mason) |
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
@@ -135,6 +135,7 @@ M.config = {
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
 | `csharp.debugger` | `"netcoredbg"` | `"sharpdbg"` debugs .NET with [SharpDbg](https://github.com/MattParkerDev/sharpdbg) instead of netcoredbg (see [.NET debugging](debugging.md#net)) |
+| `csharp.xaml` | `false` | `.xaml` / `.axaml` files as XML, with the xml parser and lemminx (see [C# and .NET](#csharp)) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
 | `python.extra_roots` | `{}` | More project folders for basedpyright: imports, go to definition and symbol search across several projects (see [Python](#python)) |
 | `java.spring` | `false` | Spring Boot: the Spring Boot language server (`application.yml` / `.properties` completion and validation, beans, endpoints) through spring-boot.nvim (see [Java](#java)) |
@@ -196,6 +197,26 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 (`dotnet tool update -g ...` with the same arguments updates it; run it yourself if you prefer.) C# files work with Mason's server either way.
 
 **`easy_dotnet = true`: [easy-dotnet.nvim](https://github.com/GustavEikaas/easy-dotnet.nvim).** Adds `:Dotnet` for the things an IDE's solution explorer does: `:Dotnet run`, `watch`, `build`, `test` and `debug` with a project and launch profile picker, `:Dotnet add package` (NuGet search), `:Dotnet outdated`, `:Dotnet new` (projects and files from templates), `:Dotnet secrets`, solution and project references, and `.csproj` package completion. It needs its server, a .NET tool: `dotnet tool install -g EasyDotnet` (easy-dotnet installs it itself the first time it loads, if it is missing). It loads only when `dotnet` is on PATH. When `DOTNET_ROOT` is unset, CodeArt sets it from `dotnet --list-sdks` so easy-dotnet's server can find the SDK behind a mise or asdf shim (otherwise the server reports that no .NET SDK was found).
+
+**`xaml = true`: XAML files.** `.xaml` (WPF, WinUI, .NET MAUI) and `.axaml` (Avalonia) files open as XML, with the tree-sitter `xml` parser and [lemminx](https://github.com/eclipse-lemminx/lemminx), Red Hat's XML language server (Mason's `lemminx`, a native program): mismatched or unclosed tags are reported as you type, tags complete and close, and the file formats. Neither knows XAML itself (controls, properties, bindings): there is no XAML language server Mason can install. lemminx also attaches to other XML files, such as `.csproj` and `Directory.Build.props`.
+
+**Extra Roslyn analyzers** {#csharp-analyzers}. Roslyn runs the analyzers your projects reference, the same ones `dotnet build` runs, so there is nothing to set in CodeArt. Add the package to a project:
+
+```sh
+dotnet add package Roslynator.Analyzers   # or StyleCop.Analyzers, SonarAnalyzer.CSharp, Meziantou.Analyzer, ...
+```
+
+or to every project under a folder at once, in a `Directory.Build.props` next to the solution:
+
+```xml
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Roslynator.Analyzers" Version="4.15.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
+```
+
+A local analyzer DLL goes in the same place as `<Analyzer Include="path/to/MyAnalyzers.dll" />`. Set rule severities in `.editorconfig` (`dotnet_diagnostic.RCS1102.severity = warning`; `none` silences one). Then run `dotnet restore` (or `dotnet build`) and restart the server (`:lsp restart roslyn_ls`, or restart Neovim): the analyzers' diagnostics show up next to Roslyn's own. Roslyn loads projects through a solution, so keep a `.sln` or `.slnx` in the folder you open (`dotnet new sln`, then `dotnet sln add <project>.csproj`); a folder with only a `.csproj` is opened as loose files, without the project's analyzers. Diagnostics are reported for open files; for the whole solution add `config.lsp` settings for `roslyn_ls`: `["csharp|background_analysis"] = { dotnet_analyzer_diagnostics_scope = "fullSolution" }`.
 
 CodeArt keeps its own language server (easy-dotnet's Roslyn is off, so diagnostics are not reported twice) and its neotest adapter (`<leader>T`); easy-dotnet's test runner is on `:Dotnet testrunner`. Its options go in `config.easy_dotnet`; to let easy-dotnet run Roslyn instead, set `config.easy_dotnet = { lsp = { enabled = true } }` and turn CodeArt's off with `vim.lsp.enable("roslyn_ls", false)` in `config.lsp` (without `razor`).
 
