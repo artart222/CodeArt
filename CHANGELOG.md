@@ -1,10 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2.12.0] - 2026-12-08
 
-### Fixed
+### Highlights
 
-- **`java`: jdtls installs again.** mason-org's jdtls package (v1.64.0) downloads `jdt-language-server-1.64.0-202610191322.tar.gz` from Eclipse's snapshots folder, a build that does not exist, so `:MasonInstall jdtls` and the language packs CI failed (404, `wget` exit 8). CodeArt's own Mason registry now has a jdtls entry that downloads the same 1.64.0 release from Eclipse's milestones folder (`lua/codeart/mason_registry/jdtls.lua`, removed once mason-org's package works). The registry is now listed on every system, not only on Apple silicon, where it still holds the arm64 netcoredbg.
+- **Spring Boot in the `java` pack** (`language_packs.java.spring`): the Spring Boot language server and spring-boot.nvim for `application.yml` / `.properties`, beans, endpoints and `bootRun` tasks.
+- **An `erlang` pack** with two language servers you choose between: ELP (default) or Erlang LS (`language_packs.erlang.server`).
+- **Kotlin tests through neotest**, **`:CodeArtCompileCommands`** for C/C++ projects without CMake, and **a minimap extra** (`config.extras.minimap`).
+- **Python multi-root workspaces** (`python.extra_roots`), **XAML** in the `csharp` pack (opt-in) and docs for extra Roslyn analyzers.
+- **jdtls installs again**: CodeArt's Mason registry replaces mason-org's broken jdtls download.
 
 ### Added
 
@@ -15,6 +19,10 @@
 - **`:CodeArtCompileCommands`** in the `cpp` pack, for projects without CMake: runs the build command (asks, `make` by default) under [Bear](https://github.com/rizsotto/Bear) or [compiledb](https://github.com/nickdiego/compiledb), whichever is installed, writes `compile_commands.json` in the project folder, reports how many files it recorded and restarts clangd. `:checkhealth codeart` says which tool it found. The C/C++ docs also cover clangd with Visual Studio solutions (Clang Power Tools, an MSBuild logger, `compile_flags.txt` with `--driver-mode=cl`). Packs get a `commands` field for user commands. See [Projects without CMake](docs/language-packs.md#compile-commands).
 - **XAML in the `csharp` pack (opt-in).** `language_packs.csharp.xaml = true` opens `.xaml` (WPF, WinUI, MAUI) and `.axaml` (Avalonia) files as XML with the tree-sitter `xml` parser and [lemminx](https://github.com/eclipse-lemminx/lemminx) (Mason's `lemminx`): mismatched tags are reported as you type, tags complete and close, and the file formats. There is no XAML-aware language server to install. The C# docs now show how to add extra Roslyn analyzers (a `PackageReference` or `Directory.Build.props`, severities in `.editorconfig`) and that Roslyn needs a `.sln` / `.slnx` to load a project's analyzers. See [C# and .NET](docs/language-packs.md#csharp).
 - **Spring Boot in the `java` pack (opt-in).** `language_packs.java.spring = true` installs Mason's `vscode-spring-boot-tools` and loads [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim): in Spring Boot projects the Spring Boot language server completes and validates `application.yml` / `application.properties` keys and values, and the workspace symbol search and `:SpringBoot` list beans (`@+`), request mappings (`@/`) and annotations. jdtls starts with the tools' extension jars as bundles. `<leader>R` gets `mvn spring-boot:run`, `mvn spring-boot:test-run`, `gradle bootRun` and `gradle bootTestRun` in Spring Boot projects; `:checkhealth codeart` says whether the server is installed. Options go in `config.spring_boot`. See [Java](docs/language-packs.md#java).
+
+### Fixed
+
+- **`java`: jdtls installs again.** mason-org's jdtls package (v1.64.0) downloads `jdt-language-server-1.64.0-202610191322.tar.gz` from Eclipse's snapshots folder, a build that does not exist, so `:MasonInstall jdtls` and the language packs CI failed (404, `wget` exit 8). CodeArt's own Mason registry now has a jdtls entry that downloads the same 1.64.0 release from Eclipse's milestones folder (`lua/codeart/mason_registry/jdtls.lua`, removed once mason-org's package works). The registry is now listed on every system, not only on Apple silicon, where it still holds the arm64 netcoredbg.
 
 ## [2.11.1] - 2026-12-08
 
