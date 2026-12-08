@@ -151,6 +151,7 @@ M.config = {
   --   csharp = { razor = false, easy_dotnet = false }, -- Razor/Blazor, :Dotnet
   --   -- csharp.netcoredbg_arm64 = true: Samsung's arm64 netcoredbg on Apple silicon
   --   -- csharp.debugger = "netcoredbg" | "sharpdbg": the .NET debugger
+  --   -- csharp.xaml = false: .xaml / .axaml files as XML, with lemminx
   --   python = { extra_roots = {} }, -- more folders for basedpyright (multi-root)
   --   java = { spring = false }, -- Spring Boot language server (application.yml, beans)
   --   cpp = { cmake = true }, -- cmake-tools.nvim in CMake projects (<leader>m)

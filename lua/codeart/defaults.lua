@@ -147,6 +147,9 @@ M.config = {
       -- The .NET debugger: "netcoredbg" (Samsung's) or "sharpdbg" (a newer
       -- debugger written in C#, see docs/debugging.md#net).
       debugger = "netcoredbg",
+      -- XAML (.xaml, .axaml) as XML: the xml parser and lemminx (XML
+      -- diagnostics, tag completion, formatting).
+      xaml = false,
     },
     python = {
       -- More project folders for one workspace (multi-root): basedpyright
