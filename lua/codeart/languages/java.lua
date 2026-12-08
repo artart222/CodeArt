@@ -370,7 +370,15 @@ return {
       maven("test", { "TEST" }),
       maven("clean", { "CLEAN" }),
       gradle("build", { "BUILD" }),
-      gradle("run", { "RUN" }),
+      -- Android projects have no `run` task: the Android extra's tasks
+      -- (installDebug, ...) are there instead.
+      (function()
+        local t = gradle("run", { "RUN" })
+        t.when = function(ctx)
+          return not require("codeart.android").is_android(ctx.root)
+        end
+        return t
+      end)(),
       gradle("test", { "TEST" }),
       gradle("clean", { "CLEAN" }),
       -- A single file (Java 11+ runs a source file directly).

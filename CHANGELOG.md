@@ -6,6 +6,10 @@
 
 - **An Android extra.** `config.extras.android = true` builds, installs, runs and shows the logs of Android apps from Neovim, with keys under `<leader>A` and `:CodeArtAndroid`. `<leader>Ag` picks a Gradle task (`assembleDebug`, `installDebug`, `test`, `connectedAndroidTest`, `lint`, `clean`, `bundleRelease`, your `config.android.gradle_tasks` or any other), run through overseer.nvim (a terminal split when overseer is off) and also listed in `<leader>Rp` as `android: <task>`; `<leader>Ab` / `<leader>Ai` / `<leader>At` build, install and test the variant (`config.android.variant`), and `<leader>Ar` installs and starts the app. `<leader>Ad` picks the device from `adb devices` (Gradle gets it as `ANDROID_SERIAL`, adb as `-s`; a single connected device is used without asking), `<leader>Ae` starts an AVD from `emulator -list-avds` and uses it once it has booted, and `<leader>Al` starts or stops a logcat buffer filtered to the app's processes (followed across restarts), from `config.android.logcat_level` up, with errors and warnings colored. The SDK is found through `config.android.sdk`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `local.properties` or the usual install folder, and every key says what to set or install when a tool is missing; `:checkhealth codeart` has an "Android extra" section (SDK, adb, emulator and AVDs, the JDK for Gradle, the project, a reminder to add the `kotlin` / `java` packs). No plugin is added. See [Android extra](docs/extras.md#android-extra).
 
+### Changed
+
+- **`java`: no `gradle run` task in Android projects.** Android apps have no `run` task (the plugin for that is `application`), so the `java` pack's `gradle run` template is no longer offered when the project uses the Android Gradle plugin; with the Android extra on, use `<leader>Ar` instead.
+
 ## [2.12.0] - 2026-12-08
 
 ### Highlights
