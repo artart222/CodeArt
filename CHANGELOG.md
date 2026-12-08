@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Documentation
+
+- `clojure`: the cache folders clojure-lsp and clj-kondo write into a project (`.lsp/.cache/`, `.clj-kondo/.cache/`), with a `.gitignore` snippet.
+
 ## [2.11.0] - 2026-12-07
 
 ### Highlights
