@@ -72,6 +72,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `clojure` | `project.clj`; `deps.edn`; a `.clj` / `.bb` / `.fnl` / `.lisp` file | `lein run`, `lein test`, `lein repl` (an nREPL for Conjure), `lein uberjar`; `clojure nREPL` (cider-nrepl for Conjure) in a `deps.edn` project; `clojure -M <file>` (outside a Leiningen project), `bb <file>`, `fennel <file>`, `sbcl --script <file>` |
 | `nix` | `flake.nix`; `default.nix`; a `.nix` file | `nix build`, `nix run`, `nix flake check`, `nix flake update`; `nix-build` (without a flake); `nix eval <file>` |
 | `r` | `DESCRIPTION` (an R package); an `.R` file; an `.Rmd` file | `R CMD INSTALL .`, `R CMD build .`, `testthat::test_local()` (with `tests/testthat`); `Rscript <file>`; `rmarkdown::render()` |
+| `erlang` | `rebar.config`; an escript; an `.erl` file outside a rebar3 project | `rebar3 compile`, `rebar3 shell`, `rebar3 eunit`, `rebar3 ct`, `rebar3 dialyzer`; `escript <file>`; `erl <file>` (compile the module and call `main/0`) |
 | `elixir` | a `.exs` file, or a `.ex` file outside a Mix project | `elixir <file>`. Mix projects get every `mix` task (`mix test`, `mix phx.server`, ...) from overseer |
 
 A file task remembers its file: `<leader>Rr` reruns it even after you switch to another buffer.

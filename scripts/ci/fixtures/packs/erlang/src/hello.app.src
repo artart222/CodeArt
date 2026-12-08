@@ -1,0 +1,7 @@
+{application, hello, [
+    {description, "CodeArt erlang pack fixture"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {applications, [kernel, stdlib]},
+    {env, []}
+]}.

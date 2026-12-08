@@ -689,6 +689,37 @@ local function check_languages()
       )
     end
   end
+  if vim.tbl_contains(languages.names, "erlang") then
+    -- ELP needs erl at run time; Mason builds Erlang LS with rebar3, and
+    -- rebar3 projects need it for builds and ELP's project model.
+    -- (A value other than "elp" / "erlangls" is reported with the settings
+    -- types and means "elp".)
+    local server = require("codeart.languages.util").option("erlang", "server") == "erlangls" and "erlangls" or "elp"
+    health.ok(
+      server == "elp"
+          and 'erlang: language server ELP (language_packs.erlang.server = "erlangls" switches to Erlang LS)'
+        or 'erlang: language server Erlang LS (archived upstream; language_packs.erlang.server = "elp" switches to ELP)'
+    )
+    if fn.executable("erl") == 1 then
+      health.ok("erlang: erl is on PATH")
+    else
+      local cmd = hints.advice("erlang")
+      health.warn("erlang: no erl on PATH; the language server and the run templates need Erlang/OTP", { cmd })
+    end
+    if fn.executable("rebar3") == 1 then
+      health.ok("erlang: rebar3 is on PATH")
+    else
+      local cmd = hints.advice("rebar3")
+      local why = server == "erlangls" and "Mason needs it to build Erlang LS, and rebar3 projects need it to build"
+        or "rebar3 projects need it to build, and ELP to read their structure"
+      local msg = "erlang: no rebar3 on PATH; " .. why
+      if server == "erlangls" then
+        health.warn(msg, { cmd })
+      else
+        health.info(msg .. (cmd and (" (" .. cmd .. ")") or ""))
+      end
+    end
+  end
   if vim.tbl_contains(languages.names, "clojure") then
     -- clojure-lsp is a native program; the REPL and the run templates need
     -- the Clojure CLI or Leiningen (both need a JDK).

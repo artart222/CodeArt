@@ -287,6 +287,7 @@ M.config_types = {
 -- Values an option must be one of (checked by M.types() after the type).
 M.language_pack_values = {
   csharp = { debugger = { "netcoredbg", "sharpdbg" } },
+  erlang = { server = { "elp", "erlangls" } },
 }
 
 local function type_ok(value, allowed)

@@ -48,6 +48,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `tex` | texlab, tinymist (Typst) | latexindent (through texlab), typstyle (through tinymist) | chktex (through texlab), tinymist | – | latexmk (TeX Live, MacTeX, MiKTeX) or Tectonic for LaTeX; nothing extra for Typst |
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (compiler, Dialyzer) | ElixirLS's debug adapter | Elixir (and Erlang/OTP) |
+| `erlang` | elp ([ELP](#erlang)), or erlangls (Erlang LS) by setting | erlfmt when installed, else Erlang LS | the server (compiler; eqwalizer with ELP) | – | Erlang/OTP (`erl`); rebar3 for projects, and for Mason to build Erlang LS |
 | `r` | r_language_server (the R languageserver) | air ⁹, else styler (through the server) | lintr (through the server) | – | R (Mason builds the languageserver with it); make and a C compiler for [R.nvim](#r)'s console |
 | `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (through clojure-lsp) | clj-kondo (through clojure-lsp) | – | The Clojure CLI or Leiningen (and a JDK) for the REPL and the tasks |
 
@@ -96,6 +97,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `latex`, `typst`, `bibtex` | `tex` |
 | `nixos` | `nix` |
 | `ex`, `exs`, `phoenix`, `heex` | `elixir` |
+| `erl`, `otp`, `rebar`, `rebar3` | `erlang` |
 | `swiftui` | `swift` |
 | `rlang`, `rstats`, `rmd`, `rmarkdown` | `r` |
 | `clj`, `cljs`, `clojurescript`, `edn`, `bb`, `babashka`, `lisp`, `commonlisp`, `fennel`, `fnl` | `clojure` |
@@ -140,6 +142,7 @@ M.config = {
 | `python.extra_roots` | `{}` | More project folders for basedpyright: imports, go to definition and symbol search across several projects (see [Python](#python)) |
 | `java.spring` | `false` | Spring Boot: the Spring Boot language server (`application.yml` / `.properties` completion and validation, beans, endpoints) through spring-boot.nvim (see [Java](#java)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
+| `erlang.server` | `"elp"` | The Erlang language server: `"elp"` or `"erlangls"` (see [Erlang](#erlang)) |
 | `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
 | `clojure.paredit` | `true` | nvim-paredit, structural editing for the Lisps (see [Clojure and Lisps](#clojure)) |
 
@@ -333,6 +336,23 @@ The `r` pack needs R on PATH ([CRAN](https://cran.r-project.org/), `brew install
 | `\kr` | Render the R Markdown or Quarto file |
 
 The first time it starts R, R.nvim builds two small helpers (rnvimserver and the nvimcom R package), which needs make and a C compiler (Rtools on Windows). R.nvim's own language server is off, so completion and diagnostics come from one server; its options go in `config.r_nvim`, and `language_packs.r.r_nvim = false` turns it off. `<leader>R` offers `Rscript <file>`, rendering an R Markdown file, and in a package (a `DESCRIPTION` file) `R CMD INSTALL .`, `R CMD build .` and `testthat::test_local()`.
+
+### Erlang {#erlang}
+
+The `erlang` pack has two language servers; `language_packs.erlang.server` picks one, and only that one is installed and started:
+
+```lua
+M.config = {
+  language_packs = {
+    erlang = { server = "elp" }, -- or "erlangls"
+  },
+}
+```
+
+- **`"elp"` (default)**: WhatsApp's [Erlang Language Platform](https://whatsapp.github.io/erlang-language-platform/) (Mason's `elp`). Completion, go to definition, references, rename, code actions and diagnostics (its own, the compiler's and, in rebar3 projects, [eqwalizer](https://github.com/WhatsApp/eqwalizer) types). Mason's build is for OTP 27 (it also ran on OTP 28 here). It needs `erl` on PATH. ELP does not format.
+- **`"erlangls"`**: [Erlang LS](https://erlang-ls.github.io/) (Mason's `erlang-ls`, 1.1.0). It formats Erlang files itself. Its repository was archived in 2025 and nvim-lspconfig dropped its `erlangls` config, which is why LazyVim moved to ELP; Mason still builds it (with rebar3, so rebar3 must be on PATH), and CodeArt brings the server config itself. Without an `erlang_ls.config` in the project it says so once when it starts; the defaults work. Pick it if you rely on its formatting or features ELP does not have yet.
+
+If both are installed in Mason (after switching), the other one is not started. Formatting uses [erlfmt](https://github.com/WhatsApp/erlfmt) when it is on PATH (there is no Mason package: build its escript with `rebar3 as release escriptize`, or add `{project_plugins, [erlfmt]}` to `rebar.config` and run `rebar3 fmt`); without it, Erlang LS formats and ELP leaves the file as it is. `<leader>R` offers `rebar3 compile`, `rebar3 shell`, `rebar3 eunit`, `rebar3 ct` and `rebar3 dialyzer` in a project with a `rebar.config`, `escript <file>` for an escript, and `erl <file>` (compile the module and call its `main/0`) for a module outside a project. There is no debugger in the pack: Mason's edb is built for OTP 27 only, and Erlang LS's els_dap went with it. `:checkhealth codeart` says which server is in use and whether `erl` and `rebar3` are installed.
 
 ### Clojure and Lisps {#clojure}
 

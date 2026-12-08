@@ -48,6 +48,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `tex` | texlab و tinymist (Typst) | latexindent (از طریق texlab) و typstyle (از طریق tinymist) | chktex (از طریق texlab) و tinymist | – | برای LaTeX: latexmk (TeX Live، MacTeX، MiKTeX) یا Tectonic؛ برای Typst چیز دیگری لازم نیست |
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (کامپایلر و Dialyzer) | دیباگر ElixirLS | Elixir (و Erlang/OTP) |
+| `erlang` | elp ([ELP](#erlang))، یا با تنظیم erlangls (Erlang LS) | erlfmt اگر نصب باشد، وگرنه Erlang LS | خود سرور (کامپایلر؛ با ELP eqwalizer هم) | – | Erlang/OTP (`erl`)؛ rebar3 برای پروژه‌ها و برای ساختن Erlang LS در Mason |
 | `r` | r_language_server (languageserver زبان R) | air ⁹، وگرنه styler (از راه سرور) | lintr (از راه سرور) | – | R (Mason سرور را با همین R می‌سازد)؛ make و یک کامپایلر C برای کنسول [R.nvim](#r) |
 | `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (از راه clojure-lsp) | clj-kondo (از راه clojure-lsp) | – | Clojure CLI یا Leiningen (و یک JDK) برای REPL و کارها |
 
@@ -94,6 +95,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `latex`، `typst`، `bibtex` | `tex` |
 | `nixos` | `nix` |
 | `ex`، `exs`، `phoenix`، `heex` | `elixir` |
+| `erl`، `otp`، `rebar`، `rebar3` | `erlang` |
 | `swiftui` | `swift` |
 | `rlang`، `rstats`، `rmd`، `rmarkdown` | `r` |
 | `clj`، `cljs`، `clojurescript`، `edn`، `bb`، `babashka`، `lisp`، `commonlisp`، `fennel`، `fnl` | `clojure` |
@@ -138,6 +140,7 @@ M.config = {
 | `csharp.debugger` | `"netcoredbg"` | مقدار `"sharpdbg"` به جای netcoredbg با [SharpDbg](https://github.com/MattParkerDev/sharpdbg) دیباگ می‌کند ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: نسخهٔ arm64 سامسونگ از netcoredbg به جای نسخهٔ Intel در Mason ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `r.r_nvim` | `true` | R.nvim، کنسول R ([R](#r) را ببینید) |
+| `erlang.server` | `"elp"` | language server ارلنگ: `"elp"` یا `"erlangls"` ([Erlang](#erlang) را ببینید) |
 | `clojure.conjure` | `true` | Conjure، کلاینت REPL برای زبان‌های Lisp ([Clojure و Lispها](#clojure) را ببینید) |
 | `clojure.paredit` | `true` | nvim-paredit، ویرایش ساختاری برای زبان‌های Lisp ([Clojure و Lispها](#clojure) را ببینید) |
 
@@ -331,6 +334,23 @@ sourcekit-lsp در یک Swift package (`Package.swift`) بهترین کار را
 | `\kr` | فایل R Markdown یا Quarto را render می‌کند |
 
 R.nvim بار اول که R را اجرا می‌کند دو ابزار کوچک (rnvimserver و بستهٔ nvimcom در R) را می‌سازد و برای این کار make و یک کامپایلر C لازم دارد (در Windows برنامهٔ Rtools). language server خود R.nvim خاموش است تا تکمیل خودکار و خطاها فقط از یک سرور بیایند؛ تنظیمات R.nvim در `config.r_nvim` قرار می‌گیرد و `language_packs.r.r_nvim = false` آن را خاموش می‌کند. `<leader>R` گزینه‌های `Rscript <file>` و render فایل R Markdown، و در یک بستهٔ R (فایل `DESCRIPTION`) گزینه‌های `R CMD INSTALL .`، `R CMD build .` و `testthat::test_local()` را پیشنهاد می‌دهد.
+
+### Erlang {#erlang}
+
+بستهٔ `erlang` دو language server دارد؛ `language_packs.erlang.server` یکی را انتخاب می‌کند و فقط همان نصب و اجرا می‌شود:
+
+```lua
+M.config = {
+  language_packs = {
+    erlang = { server = "elp" }, -- یا "erlangls"
+  },
+}
+```
+
+- **`"elp"` (پیش‌فرض)**: [Erlang Language Platform](https://whatsapp.github.io/erlang-language-platform/) از WhatsApp (پکیج `elp` در Mason). تکمیل، رفتن به تعریف، ارجاع‌ها، تغییر نام، code actionها و diagnosticها (مال خودش، کامپایلر و در پروژه‌های rebar3 نوع‌های [eqwalizer](https://github.com/WhatsApp/eqwalizer)). نسخهٔ Mason برای OTP 27 ساخته شده (روی OTP 28 هم کار کرد). `erl` باید روی PATH باشد. ELP قالب‌بندی نمی‌کند.
+- **`"erlangls"`**: [Erlang LS](https://erlang-ls.github.io/) (پکیج `erlang-ls` نسخهٔ 1.1.0 در Mason). خودش فایل‌های Erlang را قالب‌بندی می‌کند. مخزنش در ۲۰۲۵ بایگانی شد و nvim-lspconfig تنظیم `erlangls` را حذف کرد (به همین دلیل LazyVim به ELP رفت)؛ اما Mason هنوز آن را می‌سازد (با rebar3، پس rebar3 باید روی PATH باشد) و CodeArt تنظیم سرور را خودش می‌آورد. اگر پروژه `erlang_ls.config` نداشته باشد هنگام شروع یک بار این را می‌گوید؛ پیش‌فرض‌ها کار می‌کنند. اگر به قالب‌بندی‌اش یا امکاناتی که ELP هنوز ندارد نیاز دارید آن را انتخاب کنید.
+
+اگر هر دو در Mason نصب باشند (بعد از عوض کردن تنظیم)، دیگری اجرا نمی‌شود. قالب‌بندی با [erlfmt](https://github.com/WhatsApp/erlfmt) انجام می‌شود اگر روی PATH باشد (پکیج Mason ندارد: escript آن را با `rebar3 as release escriptize` بسازید، یا `{project_plugins, [erlfmt]}` را به `rebar.config` اضافه کنید و `rebar3 fmt` را اجرا کنید)؛ بدون آن Erlang LS قالب‌بندی می‌کند و ELP فایل را دست نمی‌زند. `<leader>R` در پروژه‌ای با `rebar.config` کارهای `rebar3 compile`، `rebar3 shell`، `rebar3 eunit`، `rebar3 ct` و `rebar3 dialyzer` را دارد، برای escript کار `escript <file>` و برای ماژولی بیرون از پروژه `erl <file>` (کامپایل ماژول و فراخوانی `main/0`). این بسته دیباگر ندارد: edb در Mason فقط برای OTP 27 ساخته شده و els_dap هم همراه Erlang LS کنار رفت. `:checkhealth codeart` می‌گوید کدام سرور در حال استفاده است و آیا `erl` و `rebar3` نصب‌اند.
 
 ### Clojure و Lispها {#clojure}
 
