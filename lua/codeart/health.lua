@@ -728,6 +728,7 @@ M.test_runners = {
   rust = { "cargo" },
   cpp = { "ctest" },
   java = { "java" },
+  kotlin = { "gradle" },
   csharp = { "dotnet" },
   php = { "php" },
   ruby = { "ruby" },

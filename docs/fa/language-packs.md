@@ -61,7 +61,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 8. nil و nixfmt از Nix نصب می‌شوند، نه از Mason (Mason برای ساختن nil به cargo و خود Nix نیاز دارد و nixfmt را فقط برای Linux x64 دارد): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. هر دو از PATH استفاده می‌شوند و `:CodeArtLanguages install` برای این بسته چیزی نصب نمی‌کند.
 9. فقط در پروژه‌هایی که فایل `air.toml` یا `.air.toml` دارند؛ جاهای دیگر languageserver زبان R با styler (سبک tidyverse) قالب‌بندی می‌کند.
 
-این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `csharp`، `php`، `ruby`، `dart`، `elixir`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
+این بسته‌ها یک adapter برای اجرای تست با neotest هم دارند: `lua`، `python`، `go`، `web`، `rust`، `cpp`، `java`، `kotlin`، `csharp`، `php`، `ruby`، `dart`، `elixir`. صفحهٔ [اجرای تست‌ها](testing.md) را ببینید.
 
 در بستهٔ `web`، سرور jsonls فایل‌های JSON را با فهرست [SchemaStore](https://www.schemastore.org/) بررسی و کامل می‌کند (`package.json`، `tsconfig.json`، `.eslintrc.json` و ...). این فهرست از [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim) می‌آید و jsonls هر schema را اولین باری که لازم شود دانلود می‌کند. اگر خودتان `json.schemas` را در `config.lsp.jsonls` بگذارید، جای این فهرست را می‌گیرد. با `disable_plugins.schemastore = true` این فهرست خاموش می‌شود.
 

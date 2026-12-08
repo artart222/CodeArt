@@ -2952,6 +2952,41 @@ R.roots = require("codeart.languages.util").python_roots(true)
   check(#issues == 1 and issues[1].path == "config.language_packs.python.extra_roots", vim.inspect(issues))
 end)
 
+test("kotlin: neotest-gradle runs Kotlin tests, neotest-java keeps Java ones", function()
+  local box = new_box()
+  local proj = vim.fs.joinpath(box.dir, "kt")
+  write(vim.fs.joinpath(proj, "build.gradle.kts"), "")
+  local probe = [[
+-- Stand-ins for the adapters: both claim every *Test file, as the real ones do.
+local claims = function(f) return vim.fs.basename(f):match("Test%%.%%w+$") ~= nil end
+package.loaded["neotest-gradle"] = {
+  name = "gradle-test",
+  root = function() return %q end,
+  is_test_file = claims,
+  build_spec = function() return { command = "gradle test", context = { test_resuls_directory = "null/test" } } end,
+}
+package.loaded["neotest-java"] = { name = "neotest-java", is_test_file = claims }
+local spec = require("lazy.core.config").spec.plugins["neotest-gradle"]
+R.spec = spec ~= nil and spec.enabled ~= false
+local L = require("codeart.languages")
+local kt = L.get("kotlin").test()
+local java = L.get("java").test()
+R.kt = { kt.is_test_file("/p/src/test/kotlin/MathTest.kt"), kt.is_test_file("/p/src/test/java/MathTest.java") }
+R.java = { java.is_test_file("/p/src/test/kotlin/MathTest.kt"), java.is_test_file("/p/src/test/java/MathTest.java") }
+local tree = { data = function() return { path = %q } end }
+R.dir = kt.build_spec({ tree = tree }).context.test_resuls_directory
+R.runners = require("codeart.health").test_runners.kotlin
+]]
+  probe = string.format(probe, proj, vim.fs.joinpath(proj, "src", "test", "kotlin", "MathTest.kt"))
+  write(box.user_file, 'return { languages = { "java", "kotlin" } }\n')
+  local r = boot(box, probe)
+  eq(r.spec, true, "neotest-gradle is a test plugin of the kotlin pack")
+  eq(r.kt, { true, false }, "the Kotlin adapter takes only .kt files")
+  eq(r.java, { false, true }, "neotest-java leaves .kt files alone")
+  eq(r.dir, vim.fs.joinpath(proj, "build", "test-results", "test"), "Gradle 9 report folder fallback")
+  eq(r.runners, { "gradle" }, "health checks for gradle")
+end)
+
 test("java: spring is off by default; java.spring adds spring-boot.nvim, the server and its jdtls bundles", function()
   local box = new_box()
   -- A stand-in Mason root with the Spring Boot tools' files.
