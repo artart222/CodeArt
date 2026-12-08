@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **`java`: jdtls installs again.** mason-org's jdtls package (v1.64.0) downloads `jdt-language-server-1.64.0-202610191322.tar.gz` from Eclipse's snapshots folder, a build that does not exist, so `:MasonInstall jdtls` and the language packs CI failed (404, `wget` exit 8). CodeArt's own Mason registry now has a jdtls entry that downloads the same 1.64.0 release from Eclipse's milestones folder (`lua/codeart/mason_registry/jdtls.lua`, removed once mason-org's package works). The registry is now listed on every system, not only on Apple silicon, where it still holds the arm64 netcoredbg.
+
 ### Added
 
 - **An `erlang` pack** (aliases `erl`, `otp`, `rebar`, `rebar3`) with two language servers, picked by `language_packs.erlang.server`: `"elp"` (default), WhatsApp's [Erlang Language Platform](https://whatsapp.github.io/erlang-language-platform/), or `"erlangls"`, [Erlang LS](https://erlang-ls.github.io/), which is archived upstream and no longer in nvim-lspconfig but still built by Mason (with rebar3); CodeArt brings its server config. Only the picked server is installed and started, even when both are in Mason. The tree-sitter `erlang` parser, erlfmt formatting when it is installed (else Erlang LS formats), and `<leader>R` tasks: `rebar3 compile` / `shell` / `eunit` / `ct` / `dialyzer`, `escript <file>` and `erl <file>`. `:checkhealth codeart` shows the server and whether `erl` and `rebar3` are installed. No debugger yet. See [Erlang](docs/language-packs.md#erlang).

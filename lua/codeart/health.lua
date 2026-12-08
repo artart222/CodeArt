@@ -635,7 +635,7 @@ local function check_languages()
     if arch == "x86_64" then
       health.warn(
         "csharp: netcoredbg is the Intel build (" .. real .. "), which cannot debug arm64 .NET programs",
-        util.use_codeart_registry()
+        util.use_arm64_netcoredbg()
             and { "Reinstall it to get the arm64 build: :MasonUninstall netcoredbg, then :MasonInstall netcoredbg" }
           or { "Install an arm64 netcoredbg (https://github.com/Samsung/netcoredbg/releases) and put it on PATH" }
       )

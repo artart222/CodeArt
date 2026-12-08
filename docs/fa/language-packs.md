@@ -256,7 +256,7 @@ CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخل�
 
 **Lombok:** بستهٔ jdtls در Mason فایل `lombok.jar` را همراه دارد و CodeArt سرور jdtls را با آن به شکل `-javaagent` اجرا می‌کند؛ پس `@Getter`، `@Builder`، `@Data` و بقیه شناخته می‌شوند: خطای اشتباه «method undefined» نمی‌بینید و تکمیل خودکار متدهای تولیدشده را می‌شناسد. پروژهٔ شما همچنان باید Lombok را به‌عنوان وابستگی داشته باشد (`provided` در Maven، `compileOnly` و `annotationProcessor` در Gradle). گزینه‌های JVM اضافه برای jdtls در `$JDTLS_JVM_ARGS` قرار می‌گیرند، مثل nvim-lspconfig.
 
-jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواهد (پروژه‌هایتان می‌توانند نسخه‌های قدیمی‌تر Java را هدف بگیرند).
+jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواهد (پروژه‌هایتان می‌توانند نسخه‌های قدیمی‌تر Java را هدف بگیرند). بستهٔ jdtls خود Mason فعلاً به آدرس دانلودی اشاره می‌کند که وجود ندارد (خطای 404 یا خروج `wget` با کد 8)، برای همین registry مخصوص CodeArt برای Mason (`lua/codeart/mason_registry/jdtls.lua`) نسخهٔ 1.64.0 را از پوشهٔ milestones سایت Eclipse می‌آورد؛ وقتی بستهٔ mason-org دوباره کار کرد این حذف می‌شود.
 
 **Spring Boot (`java.spring = true`).** به‌طور پیش‌فرض خاموش است. برای روشن کردن:
 

@@ -29,11 +29,17 @@ function M.csharp_debugger()
   return M.option("csharp", "debugger") == "sharpdbg" and "sharpdbg" or "netcoredbg"
 end
 
----Whether Mason should list CodeArt's registry (lua/codeart/mason_registry)
----before mason-org's: on Apple silicon Macs, unless
----config.language_packs.csharp.netcoredbg_arm64 is false.
+---Whether Mason lists CodeArt's registry (lua/codeart/mason_registry) before
+---mason-org's. Always: it fixes mason-org's jdtls download.
+function M.use_codeart_registry()
+  return true
+end
+
+---Whether CodeArt's registry replaces netcoredbg with the arm64 build: on
+---Apple silicon Macs, unless config.language_packs.csharp.netcoredbg_arm64
+---is false.
 ---@param env? { sysname?: string, machine?: string }
-function M.use_codeart_registry(env)
+function M.use_arm64_netcoredbg(env)
   local uname = vim.uv.os_uname()
   env = env or {}
   local sysname, machine = env.sysname or uname.sysname, env.machine or uname.machine

@@ -258,7 +258,7 @@ The same actions are in the code action menu (`<leader>la`). Some ask first, for
 
 **Lombok:** Mason's jdtls package comes with `lombok.jar`, and CodeArt starts jdtls with it as a `-javaagent`, so `@Getter`, `@Builder`, `@Data` and the rest are understood: no false "method undefined" errors, and completion knows the generated methods. Your project still needs Lombok as a dependency (`provided` in Maven, `compileOnly` and `annotationProcessor` in Gradle). Extra JVM options for jdtls go in `$JDTLS_JVM_ARGS`, as with nvim-lspconfig.
 
-jdtls needs Java 25 or newer to run (your projects can target older Java versions).
+jdtls needs Java 25 or newer to run (your projects can target older Java versions). Mason's own jdtls package currently points at a download that does not exist (a 404, or `wget` exit 8), so CodeArt's Mason registry (`lua/codeart/mason_registry/jdtls.lua`) supplies the 1.64.0 release from Eclipse's milestones folder; it goes away once mason-org's package works again.
 
 **Spring Boot (`java.spring = true`).** Off by default. Turn it on with:
 
