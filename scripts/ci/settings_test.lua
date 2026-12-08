@@ -3145,6 +3145,65 @@ end
   eq(r2.issues, {}, "no settings issues")
 end)
 
+test("cpp: :CodeArtCompileCommands runs the build under bear or compiledb and reports compile_commands.json", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in bear is a shell script", 0)
+  end
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "cpp" } }\n')
+  -- A stand-in bear: writes a database with one entry, then runs the build.
+  local bin = vim.fs.joinpath(box.dir, "bin")
+  write(
+    vim.fs.joinpath(bin, "bear"),
+    '#!/bin/sh\nshift\necho \'[{"directory":".","file":"a.c","arguments":["cc","-c","a.c"]}]\' > compile_commands.json\nexec "$@"\n'
+  )
+  vim.uv.fs_chmod(vim.fs.joinpath(bin, "bear"), 493)
+  box.env = { PATH = bin .. ":" .. vim.env.PATH }
+  local proj = vim.fs.joinpath(box.dir, "proj")
+  write(vim.fs.joinpath(proj, "Makefile"), "all:\n\t@true\n")
+  write(vim.fs.joinpath(proj, "src", "a.c"), "int main(void) { return 0; }\n")
+  local probe = string.format(
+    [[
+local cc = require("codeart.compile_commands")
+R.cmd = vim.fn.exists(":CodeArtCompileCommands") == 2
+R.tool = cc.tool()
+R.bear = cc.command("bear", "make -j4")
+R.compiledb_make = cc.command("compiledb", "make -j4")
+R.compiledb_pipe = cc.command("compiledb", "ninja -v")
+vim.cmd.edit(%q)
+R.root = cc.root()
+_G.__codeart_async = function(R, done)
+  cc.run("true", { on_done = function(ok, count)
+    R.ok, R.count = ok, count
+    done()
+  end })
+end
+]],
+    vim.fs.joinpath(proj, "src", "a.c")
+  )
+  local r = boot(box, probe)
+  eq(r.cmd, true, ":CodeArtCompileCommands with the cpp pack")
+  eq(r.tool, "bear", "bear first")
+  eq(r.bear, { "bear", "--", "make", "-j4" }, "bear -- <build>")
+  eq(r.compiledb_make, { "compiledb", "make", "-j4" }, "compiledb make")
+  eq(r.compiledb_pipe, { "sh", "-c", "ninja -v 2>&1 | compiledb" }, "other builds pipe into compiledb")
+  eq(vim.uv.fs_realpath(r.root), vim.uv.fs_realpath(proj), "the folder with the Makefile")
+  eq(r.ok, true, "the build ran")
+  eq(r.count, 1, "one entry")
+  check(has_note(r, "Wrote .*compile_commands%.json %(1 entry%)"), vim.inspect(r.notes))
+
+  -- Without the pack there is no command.
+  write(box.user_file, 'return { languages = { "lua" } }\n')
+  local r2 = boot(box, "R.cmd = vim.fn.exists(':CodeArtCompileCommands') == 2")
+  eq(r2.cmd, false, "no command without the cpp pack")
+
+  -- The `commands` pack field is validated.
+  local L = require("codeart.languages")
+  eq(#L.validate({ name = "x", commands = { Good = { function() end } } }, "x"), 0, "a good commands table")
+  check(#L.validate({ name = "x", commands = { bad = { function() end } } }, "x") == 1, "lower-case name")
+  check(#L.validate({ name = "x", commands = { Bad = "nope" } }, "x") == 1, "not a table")
+end)
+
 test("r: the R languageserver, air in air.toml projects, R.nvim for the console", function()
   local box = new_box()
   local probe = [[

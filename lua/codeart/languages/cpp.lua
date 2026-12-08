@@ -6,6 +6,10 @@
 -- Options (config.language_packs.cpp, docs/language-packs.md#cpp):
 --   cmake  cmake-tools.nvim in CMake projects (default on); its options go
 --          in config.cmake_tools.
+--
+-- Other build systems (Make, Autotools, scripts): :CodeArtCompileCommands
+-- runs the build under Bear or compiledb and writes compile_commands.json
+-- for clangd (lua/codeart/compile_commands.lua).
 
 local cmake = require("codeart.languages.util").option("cpp", "cmake") ~= false
 
@@ -45,6 +49,15 @@ return {
   -- registers (gtest_discover_tests() and friends). Build the tests first;
   -- the adapter does not compile. Debugging uses codelldb.
   test_plugins = { { "orjangj/neotest-ctest" } },
+  commands = {
+    CodeArtCompileCommands = {
+      function(opts)
+        require("codeart.compile_commands").command_fn(opts)
+      end,
+      desc = "Write compile_commands.json for clangd: run the build under bear or compiledb (default: make)",
+      complete = "shellcmd",
+    },
+  },
   test = function()
     return require("codeart.languages.util").neotest_adapter("neotest-ctest", { dap_adapter = "codelldb" }, "setup")
   end,
