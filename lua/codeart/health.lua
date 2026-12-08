@@ -675,6 +675,20 @@ local function check_languages()
       )
     end
   end
+  if vim.tbl_contains(languages.names, "cpp") then
+    local tool = require("codeart.compile_commands").tool()
+    if tool then
+      health.ok("cpp: " .. tool .. " is there for :CodeArtCompileCommands (compile_commands.json without CMake)")
+    else
+      local cmd = hints.advice("bear")
+      health.info(
+        "cpp: :CodeArtCompileCommands needs bear or compiledb to write compile_commands.json in projects without CMake"
+          .. " ("
+          .. (cmd and (cmd .. ", or ") or "")
+          .. "pip install compiledb)"
+      )
+    end
+  end
   if vim.tbl_contains(languages.names, "clojure") then
     -- clojure-lsp is a native program; the REPL and the run templates need
     -- the Clojure CLI or Leiningen (both need a JDK).

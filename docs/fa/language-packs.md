@@ -172,6 +172,22 @@ M.config = {
 
 تنظیمات cmake-tools.nvim در `config.cmake_tools` قرار می‌گیرد؛ `language_packs.cpp.cmake = false` آن را خاموش می‌کند (کارهای `cmake` در `<leader>R` می‌مانند).
 
+**پروژه‌های بدون CMake** {#compile-commands}. clangd باید بداند هر فایل چطور کامپایل می‌شود (مسیرهای include، defineها، استاندارد زبان) و این را از یک `compile_commands.json` در پوشهٔ پروژه (یا پوشهٔ `build/` زیر آن) می‌خواند. CMake آن را می‌نویسد؛ برای Make، Autotools، فایل‌های Ninja یا اسکریپت‌های build، **`:CodeArtCompileCommands`** را اجرا کنید: دستور build را می‌پرسد (پیش‌فرض `make`؛ `:CodeArtCompileCommands make -j8` سؤال را رد می‌کند)، آن را در پوشهٔ پروژه (نزدیک‌ترین `Makefile`، `GNUmakefile`، `build.ninja`، `configure` یا `meson.build` بالای فایل فعلی) زیر [Bear](https://github.com/rizsotto/Bear) یا [compiledb](https://github.com/nickdiego/compiledb) (هر کدام نصب باشد) اجرا می‌کند، می‌گوید چند فایل ثبت شد و clangd را دوباره راه می‌اندازد تا از آن‌ها استفاده کند.
+
+- یکی از آن‌ها را نصب کنید: `brew install bear` / `sudo apt install bear` (لینوکس و macOS)، یا `pip install compiledb` (`pipx install compiledb`؛ هر سیستم‌عاملی، فقط Make). `:checkhealth codeart` می‌گوید کدام را پیدا کرده است.
+- فقط فایل‌هایی ثبت می‌شوند که واقعاً کامپایل می‌شوند، پس build کامل بگیرید: وقتی پروژه قبلاً build شده `make -B` (یا اول `make clean`).
+- compiledb خودش `make` را اجرا می‌کند؛ هر دستور build دیگری به آن pipe می‌شود، پس باید خط‌های فرمان کامپایلر را چاپ کند (`ninja -v`، `make V=1`).
+- `compile_commands.json` را به `.gitignore` اضافه کنید؛ وقتی فایل اضافه می‌کنید یا flagها را عوض می‌کنید دستور را دوباره اجرا کنید.
+
+**Solutionهای Visual Studio (`.sln`، `.vcxproj`).** Bear و compiledb نمی‌توانند MSBuild را بخوانند و clangd هم فایل‌های `.vcxproj` را نمی‌خواند. راه‌های ساختن database برای clangd:
+
+- اگر solution را CMake ساخته است، مستقیم با CMake configure کنید (`cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` یا کار `cmake build`) و بخش CMake بالا صدق می‌کند.
+- در Visual Studio، افزونهٔ [Clang Power Tools](https://clangpowertools.com/) گزینهٔ **Export Compilation Database** دارد که `compile_commands.json` را برای solution می‌نویسد.
+- از خط فرمان، logger ‏[MsBuildCompileCommandsJson](https://github.com/0xabu/MsBuildCompileCommandsJson) (یک بار با `dotnet build` بسازیدش) آن را هنگام build کامل می‌نویسد: `msbuild MyApp.sln /t:Rebuild /logger:path\to\CompileCommandsJson.dll`.
+- برای پروژهٔ کوچک، یک `compile_flags.txt` کنار سورس‌ها (هر خط یک flag، مثلاً `-std=c++20`، `-Iinclude`، `-DUNICODE`) کافی است: clangd همان flagها را برای همهٔ فایل‌ها به کار می‌برد. با headerها و flagهای MSVC، `--driver-mode=cl` را خط اول بگذارید تا clangd ‏`/I`، `/D` و `/std:c++20` را مثل `cl.exe` بخواند.
+
+Neovim را از «x64 Native Tools Command Prompt» باز کنید (یا اول `vcvarsall.bat x64` را اجرا کنید) تا clangd هدرهای MSVC و Windows SDK را پیدا کند.
+
 ### C# و .NET {#csharp}
 
 بستهٔ `csharp` سرور roslyn_ls را اجرا می‌کند (`roslyn-language-server` از Mason، همان سرور افزونهٔ C# در VS Code)، با CSharpier قالب‌بندی می‌کند و با netcoredbg دیباگ می‌کند ([دیباگ](debugging.md#net) را ببینید). فایل‌های `.razor` و `.cshtml` در هر حال با پارسر treesitter به نام `razor` رنگ‌آمیزی می‌شوند. دو گزینه امکانات بیشتری اضافه می‌کنند:

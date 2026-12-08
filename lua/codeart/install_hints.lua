@@ -220,6 +220,15 @@ M.packages = {
     apk = "?Install Leiningen with the script from https://leiningen.org",
     winget = "?Install Leiningen from https://leiningen.org (lein.bat)",
   },
+  bear = {
+    brew = "bear",
+    apt = "bear",
+    pacman = "bear",
+    dnf = "bear",
+    zypper = "bear",
+    apk = "bear",
+    winget = "?Bear does not run on Windows: use compiledb (pip install compiledb)",
+  },
   cmake = {
     brew = "cmake",
     apt = "cmake",
