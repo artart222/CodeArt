@@ -28,7 +28,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
 | `cpp` | clangd, neocmakelsp | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
-| `java` | jdtls (with [nvim-jdtls and Lombok](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
+| `java` | jdtls (with [nvim-jdtls and Lombok](#java)), spring-boot ([`spring`](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
 | `yaml` | yamlls, helm_ls ([Helm charts](#helm)) | yamlls | yamlls (schemas) | – | Node.js / npm; helm for the chart tasks |
@@ -136,6 +136,7 @@ M.config = {
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
 | `csharp.debugger` | `"netcoredbg"` | `"sharpdbg"` debugs .NET with [SharpDbg](https://github.com/MattParkerDev/sharpdbg) instead of netcoredbg (see [.NET debugging](debugging.md#net)) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
+| `java.spring` | `false` | Spring Boot: the Spring Boot language server (`application.yml` / `.properties` completion and validation, beans, endpoints) through spring-boot.nvim (see [Java](#java)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 | `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
 | `clojure.paredit` | `true` | nvim-paredit, structural editing for the Lisps (see [Clojure and Lisps](#clojure)) |
@@ -217,6 +218,25 @@ The same actions are in the code action menu (`<leader>la`). Some ask first, for
 **Lombok:** Mason's jdtls package comes with `lombok.jar`, and CodeArt starts jdtls with it as a `-javaagent`, so `@Getter`, `@Builder`, `@Data` and the rest are understood: no false "method undefined" errors, and completion knows the generated methods. Your project still needs Lombok as a dependency (`provided` in Maven, `compileOnly` and `annotationProcessor` in Gradle). Extra JVM options for jdtls go in `$JDTLS_JVM_ARGS`, as with nvim-lspconfig.
 
 jdtls needs Java 25 or newer to run (your projects can target older Java versions).
+
+**Spring Boot (`java.spring = true`).** Off by default. Turn it on with:
+
+```lua
+M.config = {
+  language_packs = {
+    java = { spring = true },
+  },
+}
+```
+
+CodeArt then installs Mason's `vscode-spring-boot-tools` (the Spring Boot language server from VS Code's Spring Boot Tools) and loads [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim), which starts it in Spring Boot projects (a `spring-boot` dependency or plugin in `pom.xml` or `build.gradle(.kts)`):
+
+- **`application.yml` / `application.properties`:** completion of property keys and values (`server.port`, `spring.datasource.url`, your own `@ConfigurationProperties`), hover docs, validation (unknown keys, wrong types) and go to the Java code behind a property.
+- **Java files:** Spring symbols in the workspace symbol search (`:lua vim.lsp.buf.workspace_symbol()`, `:Telescope lsp_dynamic_workspace_symbols`): `@/` lists the request mappings (`@/hello -- GET`), `@+` the beans, `@` the annotations. `:SpringBoot` asks which list you want and opens it in the picker (`:SpringBoot Beans`, `:SpringBoot RequestMappings`).
+- **jdtls** starts with the tools' extension jars as bundles, so the Spring server gets the project's class path from jdtls (open a `.java` file of the project once so jdtls imports it).
+- **`<leader>R`** offers `mvn spring-boot:run` / `gradle bootRun` and `mvn spring-boot:test-run` / `gradle bootTestRun` (the app with the test class path, for Testcontainers) in Spring Boot projects, next to the usual Maven and Gradle tasks. `mvn test` / `gradle test` and neotest run the tests.
+
+spring-boot.nvim's options go in `config.spring_boot` (for example `ls_path` for a server outside Mason, `log_file`, or `project_filter` to start it in other projects too). `:checkhealth codeart` says whether the server is installed. The server needs Java 21 or newer, which jdtls' Java 25 covers.
 
 ### Swift {#swift}
 

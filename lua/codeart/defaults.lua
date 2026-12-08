@@ -148,6 +148,13 @@ M.config = {
       -- debugger written in C#, see docs/debugging.md#net).
       debugger = "netcoredbg",
     },
+    java = {
+      -- Spring Boot: spring-boot.nvim and the Spring Boot language server
+      -- (completion and validation in application.yml / .properties, beans,
+      -- endpoints, :SpringBoot) and its jdtls extension. Options go in
+      -- config.spring_boot.
+      spring = false,
+    },
     clojure = {
       -- Conjure: evaluate code in a running REPL (nREPL for Clojure, Fennel,
       -- Swank for Common Lisp). Settings go in config.conjure.

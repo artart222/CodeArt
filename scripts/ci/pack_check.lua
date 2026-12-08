@@ -136,6 +136,24 @@ local CHECKS = {
     dap = { elixir = "mix_task" },
     needs = { lsp = { "elixir" }, format = { "mix" }, run = { "elixir" } },
   },
+  -- A Spring Boot project; packs.yml turns java.spring on for it, so the
+  -- Spring Boot language server must attach to application.yml.
+  java = {
+    lsp = {
+      ["src/main/java/com/example/demo/DemoApplication.java"] = { "jdtls" },
+      ["src/main/resources/application.yml"] = { "spring-boot" },
+    },
+    run = {
+      ["src/main/java/com/example/demo/DemoApplication.java"] = {
+        "mvn spring-boot:run",
+        "mvn spring-boot:test-run",
+        "mvn compile",
+        "mvn test",
+      },
+    },
+    dap = { java = "java" },
+    needs = { lsp = { "java" }, run = { "mvn" } },
+  },
   clojure = {
     lsp = { ["src/hello/core.clj"] = { "clojure_lsp" } },
     format = { "fmt.clj" },
@@ -372,6 +390,10 @@ vim.api.nvim_create_autocmd("VimEnter", {
         local c = CHECKS[name]
         local src = vim.fs.joinpath(FIXTURES, name)
         if c and vim.uv.fs_stat(src) then
+          if name == "java" and require("codeart.languages.util").option("java", "spring") ~= true then
+            -- Without java.spring nothing starts for application.yml.
+            c.lsp["src/main/resources/application.yml"] = nil
+          end
           checked = checked + 1
           out("== " .. name)
           local work = vim.fs.joinpath(vim.fn.tempname(), name)

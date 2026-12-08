@@ -28,7 +28,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `go` | gopls | goimports و gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (با rustaceanvim ⁵) | rustfmt ³ | rust-analyzer | codelldb | cargo (rustup) |
 | `cpp` | clangd، neocmakelsp | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python برای clang-format |
-| `java` | jdtls (با [nvim-jdtls و Lombok](#java)) | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
+| `java` | jdtls (با [nvim-jdtls و Lombok](#java))، spring-boot ([`spring`](#java)) | jdtls | jdtls | java-debug (از طریق jdtls) | Java 25 به بالا (jdtls فعلی) و Python برای اجرای jdtls |
 | `bash` | bashls | shfmt | shellcheck (از طریق bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm برای lint |
 | `yaml` | yamlls، helm_ls ([چارت‌های Helm](#helm)) | yamlls | yamlls (schema) | – | Node.js / npm؛ helm برای کارهای چارت |
@@ -131,6 +131,7 @@ M.config = {
 | `web.chrome_url` | `"http://localhost:5173"` | صفحه‌ای که **Launch Chrome against localhost** باز می‌کند ([دیباگ](debugging.md#front-ends-in-chrome) را ببینید) |
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
+| `java.spring` | `false` | Spring Boot: language server اسپرینگ بوت (تکمیل و اعتبارسنجی `application.yml` / `.properties`، beanها، endpointها) از طریق spring-boot.nvim ([Java](#java) را ببینید) |
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
 | `csharp.debugger` | `"netcoredbg"` | مقدار `"sharpdbg"` به جای netcoredbg با [SharpDbg](https://github.com/MattParkerDev/sharpdbg) دیباگ می‌کند ([دیباگ .NET](debugging.md#net) را ببینید) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: نسخهٔ arm64 سامسونگ از netcoredbg به جای نسخهٔ Intel در Mason ([دیباگ .NET](debugging.md#net) را ببینید) |
@@ -215,6 +216,25 @@ CodeArt سرور زبان خودش را نگه می‌دارد (Roslyn داخل�
 **Lombok:** بستهٔ jdtls در Mason فایل `lombok.jar` را همراه دارد و CodeArt سرور jdtls را با آن به شکل `-javaagent` اجرا می‌کند؛ پس `@Getter`، `@Builder`، `@Data` و بقیه شناخته می‌شوند: خطای اشتباه «method undefined» نمی‌بینید و تکمیل خودکار متدهای تولیدشده را می‌شناسد. پروژهٔ شما همچنان باید Lombok را به‌عنوان وابستگی داشته باشد (`provided` در Maven، `compileOnly` و `annotationProcessor` در Gradle). گزینه‌های JVM اضافه برای jdtls در `$JDTLS_JVM_ARGS` قرار می‌گیرند، مثل nvim-lspconfig.
 
 jdtls برای اجرا Java نسخهٔ 25 یا تازه‌تر می‌خواهد (پروژه‌هایتان می‌توانند نسخه‌های قدیمی‌تر Java را هدف بگیرند).
+
+**Spring Boot (`java.spring = true`).** به‌طور پیش‌فرض خاموش است. برای روشن کردن:
+
+```lua
+M.config = {
+  language_packs = {
+    java = { spring = true },
+  },
+}
+```
+
+CodeArt بعد از آن بستهٔ `vscode-spring-boot-tools` را از Mason نصب می‌کند (language server اسپرینگ بوت از Spring Boot Tools در VS Code) و [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim) را بارگذاری می‌کند که آن را در پروژه‌های Spring Boot اجرا می‌کند (پروژه‌ای که در `pom.xml` یا `build.gradle(.kts)` وابستگی یا پلاگین `spring-boot` دارد):
+
+- **`application.yml` / `application.properties`:** تکمیل خودکار کلیدها و مقدارهای property (`server.port`، `spring.datasource.url` و `@ConfigurationProperties` خودتان)، مستندات hover، اعتبارسنجی (کلید ناشناخته، نوع اشتباه) و رفتن به کد Java پشت یک property.
+- **فایل‌های Java:** نمادهای Spring در جست‌وجوی نمادهای workspace (`:lua vim.lsp.buf.workspace_symbol()`، `:Telescope lsp_dynamic_workspace_symbols`): `@/` مسیرهای request mapping را نشان می‌دهد (`@/hello -- GET`)، `@+` beanها را و `@` annotationها را. `:SpringBoot` می‌پرسد کدام فهرست را می‌خواهید و آن را در picker باز می‌کند (`:SpringBoot Beans`، `:SpringBoot RequestMappings`).
+- **jdtls** با jarهای افزونهٔ این ابزارها به‌عنوان bundle اجرا می‌شود، پس سرور Spring کلاس‌پث پروژه را از jdtls می‌گیرد (یک بار یک فایل `.java` از پروژه را باز کنید تا jdtls آن را import کند).
+- **`<leader>R`** در پروژه‌های Spring Boot کنار کارهای معمول Maven و Gradle، `mvn spring-boot:run` / `gradle bootRun` و `mvn spring-boot:test-run` / `gradle bootTestRun` را هم دارد (اجرای برنامه با کلاس‌پث تست، برای Testcontainers). `mvn test` / `gradle test` و neotest تست‌ها را اجرا می‌کنند.
+
+تنظیمات spring-boot.nvim در `config.spring_boot` قرار می‌گیرد (مثلاً `ls_path` برای سروری بیرون از Mason، `log_file`، یا `project_filter` برای اجرا در پروژه‌های دیگر). `:checkhealth codeart` می‌گوید سرور نصب شده است یا نه. سرور Java 21 یا تازه‌تر می‌خواهد که Java 25 مورد نیاز jdtls آن را پوشش می‌دهد.
 
 ### Swift {#swift}
 
