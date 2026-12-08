@@ -138,7 +138,7 @@ Mason then installs its `sharpdbg` package instead of netcoredbg (a .NET tool: `
 
 Three things to know:
 
-- **Mason lags NuGet.** Mason's package was at 0.1.13 when this was written; NuGet had 0.1.22. Install a newer one with `:MasonInstall sharpdbg@0.1.22` (or whichever version you want); CodeArt uses what is installed.
+- **Mason lags NuGet.** Mason's package was at 0.1.13 when this was written; NuGet had 0.1.22. Install a newer one with `:MasonInstall sharpdbg@0.1.22` (or whichever version you want); CodeArt uses what is installed. Debugging a test with `<leader>Td` needs 0.1.22 or later: 0.1.13 attaches to the test host but never stops or finishes, and `:checkhealth codeart` warns about it.
 - **Versions 0.1.18 and later need the .NET 11 runtime** (earlier ones run on older runtimes). `:checkhealth codeart` shows the installed version and warns when it needs .NET 11 and none is installed.
 - **No hot reload yet:** SharpDbg has no Edit and Continue. `dotnet watch` (`<leader>R`) still reloads ASP.NET and Blazor apps when you run them without the debugger.
 
