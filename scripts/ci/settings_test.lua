@@ -3918,7 +3918,11 @@ end)
 
 test("2.8 defaults: extras off, overseer on", function()
   local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
-  eq(d.config.extras, { editing = false, git = false, ai = false, notebooks = false, minimap = false }, "config.extras")
+  eq(
+    d.config.extras,
+    { editing = false, git = false, ai = false, notebooks = false, minimap = false, android = false },
+    "config.extras"
+  )
   eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
   for _, k in ipairs({
     "overseer",
@@ -4770,6 +4774,585 @@ R.after = #vim.api.nvim_tabpage_list_wins(0)
   eq(r.mm, "", "xmap's <leader>mm is off")
   eq(r.ms, "", "xmap's <leader>ms is off")
   eq(r.after, 1, ":XmapClose")
+end)
+
+-- Android extra (lua/codeart/android.lua). No real SDK is needed: the
+-- cases below use plain functions, or a stand-in SDK whose adb and
+-- emulator are shell scripts.
+
+local ANDROID_KEYS = { "Ag", "Ab", "Ai", "Ar", "At", "Ad", "Ae", "Al", "Ac", "AI" }
+
+test("extras: android adds the <leader>A keys and :CodeArtAndroid; off by default it adds neither", function()
+  local probe = EXTRAS_PROBE
+    .. [[
+R.android_cmd = vim.fn.exists(":CodeArtAndroid") == 2
+R.android_loaded = package.loaded["codeart.android"] ~= nil
+R.android_maps = {}
+for _, k in ipairs({ "Ag", "Ab", "Ai", "Ar", "At", "Ad", "Ae", "Al", "Ac", "AI" }) do
+  R.android_maps[k] = vim.fn.maparg("<leader>" .. k, "n") ~= ""
+end
+]]
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { android = true } } }\n")
+  local r = boot(box, probe)
+  eq(r.android_cmd, true, ":CodeArtAndroid")
+  for _, k in ipairs(ANDROID_KEYS) do
+    eq(r.android_maps[k], true, "map <leader>" .. k)
+  end
+  eq(r.specs["xmap.nvim"], false, "no plugins of other extras")
+  eq(r.maps.Mm, false, "no minimap keys")
+  eq(r.issues, {}, "issues")
+  local r2 = boot(new_box(), probe)
+  eq(r2.android_cmd, false, ":CodeArtAndroid when the extra is off")
+  eq(r2.android_loaded, false, "lua/codeart/android.lua loaded when the extra is off")
+  for _, k in ipairs(ANDROID_KEYS) do
+    eq(r2.android_maps[k], false, "map <leader>" .. k .. " when the extra is off")
+  end
+  -- A misspelled config.android key and a wrong type are reported.
+  local box3 = new_box()
+  write(box3.user_file, 'return { config = { extras = { android = true }, android = { varaint = "release" } } }\n')
+  local r3 = boot(box3, probe)
+  local all = table.concat(r3.issues, "\n")
+  check(all:find("config.android.varaint", 1, true) and all:find("config.android.variant", 1, true), all)
+end)
+
+---Call `fn(android)` with `config` as config.android, the given environment
+---variables (nil clears one) and no default SDK folders; restores them after.
+local function with_android(config, env, fn)
+  local android = require("codeart.android")
+  local saved_settings = package.loaded["codeart.settings"]
+  local saved_dirs = android.default_sdk_dirs
+  local saved_env = {}
+  for _, k in ipairs({ "ANDROID_HOME", "ANDROID_SDK_ROOT" }) do
+    saved_env[k] = vim.env[k]
+    vim.env[k] = env[k]
+  end
+  package.loaded["codeart.settings"] = {
+    config = { android = config, extras = { android = true } },
+    disable_plugins = {},
+  }
+  android.default_sdk_dirs = function()
+    return env.default_dirs or {}
+  end
+  local ok, err = pcall(fn, android)
+  package.loaded["codeart.settings"] = saved_settings
+  android.default_sdk_dirs = saved_dirs
+  for k, v in pairs(saved_env) do
+    vim.env[k] = v
+  end
+  if not ok then
+    error(err, 0)
+  end
+end
+
+---A stand-in Android SDK folder with platform-tools/adb and emulator/emulator.
+local function fake_sdk(dir, adb_script, emulator_script)
+  local win = vim.fn.has("win32") == 1
+  local adb = vim.fs.joinpath(dir, "platform-tools", win and "adb.exe" or "adb")
+  local emulator = vim.fs.joinpath(dir, "emulator", win and "emulator.exe" or "emulator")
+  write(adb, adb_script or "#!/bin/sh\nexit 0\n")
+  write(emulator, emulator_script or "#!/bin/sh\nexit 0\n")
+  vim.uv.fs_chmod(adb, 493)
+  vim.uv.fs_chmod(emulator, 493)
+  return adb, emulator
+end
+
+---An Android project: a root that only declares the plugins, an app module
+---(version catalog alias, applicationId) and a library module (Groovy).
+local function android_project(dir)
+  write(vim.fs.joinpath(dir, "settings.gradle.kts"), 'rootProject.name = "sample"\ninclude(":app", ":lib")\n')
+  write(
+    vim.fs.joinpath(dir, "build.gradle.kts"),
+    "plugins {\n  alias(libs.plugins.android.application) apply false\n  alias(libs.plugins.android.library) apply false\n}\n"
+  )
+  write(
+    vim.fs.joinpath(dir, "app", "build.gradle.kts"),
+    'plugins {\n  alias(libs.plugins.android.application)\n}\n\nandroid {\n  namespace = "dev.codeart.sample.ns"\n'
+      .. '  defaultConfig {\n    applicationId = "dev.codeart.sample"\n    minSdk = 24\n  }\n}\n'
+  )
+  write(
+    vim.fs.joinpath(dir, "app", "src", "main", "java", "dev", "codeart", "sample", "Main.java"),
+    "package dev.codeart.sample;\nclass Main {}\n"
+  )
+  write(
+    vim.fs.joinpath(dir, "lib", "build.gradle"),
+    "apply plugin: 'com.android.library'\n\nandroid {\n  namespace 'dev.codeart.lib'\n}\n"
+  )
+  return dir
+end
+
+test(
+  "android: the SDK comes from config.android.sdk, ANDROID_HOME, ANDROID_SDK_ROOT, local.properties, then the usual folder",
+  function()
+    local base = vim.fs.joinpath(TMP, "android-sdk-order")
+    local dirs = {}
+    for _, name in ipairs({ "configured", "home", "root", "props", "default" }) do
+      dirs[name] = vim.fs.joinpath(base, name)
+      vim.fn.mkdir(dirs[name], "p")
+    end
+    local proj = vim.fs.joinpath(base, "proj")
+    -- Android Studio escapes the value (C\:\\Users\\... on Windows).
+    write(
+      vim.fs.joinpath(proj, "local.properties"),
+      "# comment\nsdk.dir=" .. dirs.props:gsub("([:\\])", "\\%1") .. "\n"
+    )
+    local function sdk(config, env)
+      local dir, source
+      with_android(config, env, function(a)
+        dir, source = a.sdk(proj)
+      end)
+      return dir, source
+    end
+    local all = { ANDROID_HOME = dirs.home, ANDROID_SDK_ROOT = dirs.root, default_dirs = { dirs.default } }
+    eq({ sdk({ sdk = dirs.configured }, all) }, { dirs.configured, "config.android.sdk" }, "config.android.sdk first")
+    eq({ sdk({}, all) }, { dirs.home, "ANDROID_HOME" }, "then ANDROID_HOME")
+    eq(
+      { sdk({}, { ANDROID_SDK_ROOT = dirs.root, default_dirs = { dirs.default } }) },
+      { dirs.root, "ANDROID_SDK_ROOT" },
+      "then ANDROID_SDK_ROOT"
+    )
+    eq({ sdk({}, { default_dirs = { dirs.default } }) }, { dirs.props, "local.properties" }, "then local.properties")
+    eq(
+      { sdk({}, { ANDROID_HOME = vim.fs.joinpath(base, "missing"), default_dirs = { dirs.default } }) },
+      { dirs.props, "local.properties" },
+      "an ANDROID_HOME that is not a folder is skipped"
+    )
+    os.remove(vim.fs.joinpath(proj, "local.properties"))
+    eq({ sdk({}, { default_dirs = { dirs.default } }) }, { dirs.default, "default location" }, "then the usual folder")
+    eq(sdk({}, {}), nil, "no SDK")
+
+    -- adb and emulator come from the SDK; without one the warning says what to set.
+    local adb, emulator = fake_sdk(dirs.home)
+    with_android({}, { ANDROID_HOME = dirs.home }, function(a)
+      eq(a.tool("adb", proj), adb, "adb from platform-tools")
+      eq(a.tool("emulator", proj), emulator, "emulator from emulator/")
+      eq(a.env(proj), {}, "Gradle finds the SDK through ANDROID_HOME itself")
+    end)
+    with_android({ sdk = dirs.home }, {}, function(a)
+      eq(a.env(proj).ANDROID_HOME, dirs.home, "ANDROID_HOME for Gradle when the SDK comes from config.android.sdk")
+    end)
+    with_android({}, {}, function(a)
+      local hint = a.missing_hint("adb", proj)
+      check(hint:find("ANDROID_HOME", 1, true) and hint:find("config.android.sdk", 1, true), hint)
+    end)
+    with_android({}, { ANDROID_HOME = dirs.root }, function(a)
+      local hint = a.missing_hint("emulator", proj)
+      check(hint:find('sdkmanager "emulator"', 1, true), hint)
+    end)
+  end
+)
+
+test("android: modules, the app module and the application id come from the build files", function()
+  local proj = android_project(vim.fs.joinpath(TMP, "android-project"))
+  local src = vim.fs.joinpath(proj, "app", "src", "main", "java", "dev", "codeart", "sample")
+  with_android({}, {}, function(a)
+    local mods = vim.tbl_map(function(m)
+      return { m.name, m.kind }
+    end, a.modules(proj))
+    eq(mods, { { "app", "application" }, { "lib", "library" } }, "modules (the root only declares the plugins)")
+    eq(vim.uv.fs_realpath(a.root(src)), vim.uv.fs_realpath(proj), "the project folder from a source file")
+    eq(a.app_module(proj).name, "app", "app module")
+    eq(a.package(proj), "dev.codeart.sample", "applicationId")
+    eq(a.module_kind('// id("com.android.application")\n'), nil, "a comment does not count")
+    eq(a.module_kind("plugins {\n  id 'com.android.application' version '9.0.0' apply false\n}\n"), nil, "apply false")
+    eq(a.module_kind('plugins { id("com.android.dynamic-feature") }\n'), "dynamic-feature", "dynamic feature")
+  end)
+  with_android({ package = "dev.other" }, {}, function(a)
+    eq(a.package(proj), "dev.other", "config.android.package wins")
+  end)
+  with_android({ module = "lib" }, {}, function(a)
+    eq(a.package(proj), "dev.codeart.lib", "config.android.module; the namespace when there is no applicationId")
+    eq(a.variant_task("install"), ":lib:installDebug", "the module's own task")
+  end)
+  -- The package attribute of the manifest when the build file has neither.
+  local old = vim.fs.joinpath(TMP, "android-old")
+  write(vim.fs.joinpath(old, "settings.gradle"), "include ':app'\n")
+  write(vim.fs.joinpath(old, "app", "build.gradle"), "apply plugin: 'com.android.application'\n")
+  write(
+    vim.fs.joinpath(old, "app", "src", "main", "AndroidManifest.xml"),
+    '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.codeart.manifest" />\n'
+  )
+  with_android({}, {}, function(a)
+    eq(a.package(old), "dev.codeart.manifest", "manifest package")
+  end)
+  -- A plain Gradle (JVM) project is not an Android project.
+  local jvm = vim.fs.joinpath(TMP, "android-jvm")
+  write(vim.fs.joinpath(jvm, "settings.gradle.kts"), 'rootProject.name = "jvm"\n')
+  write(vim.fs.joinpath(jvm, "build.gradle.kts"), "plugins {\n  application\n}\n")
+  with_android({}, {}, function(a)
+    eq(a.root(jvm), nil, "no Android root in a JVM project")
+    eq(a.is_android(jvm), false, "is_android")
+  end)
+
+  -- The java pack's `gradle run` is not offered in an Android project
+  -- (there is no run task); gradle build and test still are.
+  for _, dir in ipairs({ proj, jvm }) do
+    write(vim.fs.joinpath(dir, "gradlew"), "#!/bin/sh\nexit 0\n")
+  end
+  with_android({}, {}, function()
+    local rt = require("codeart.run_templates")
+    local entries = {}
+    for _, e in ipairs(dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", "java.lua")).run) do
+      entries[e.name] = e
+    end
+    local function offered(name, dir)
+      return rt.template(entries[name], { file = "", filetype = "", dir = dir }) ~= nil
+    end
+    eq(offered("gradle run", proj), false, "gradle run in the Android project")
+    eq(offered("gradle build", proj), true, "gradle build in the Android project")
+    eq(offered("gradle test", proj), true, "gradle test in the Android project")
+    eq(offered("gradle run", jvm), true, "gradle run in a JVM project")
+  end)
+end)
+
+test("android: variant tasks, the task list, overseer tags and the tasks that need a device", function()
+  with_android({}, {}, function(a)
+    eq(a.variant_task("assemble"), "assembleDebug", "assemble")
+    eq(a.task_list(), {
+      "assembleDebug",
+      "installDebug",
+      "test",
+      "connectedAndroidTest",
+      "lint",
+      "clean",
+      "bundleRelease",
+    }, "default list")
+    eq(a.task_tag("assembleDebug"), "BUILD", "assemble tag")
+    eq(a.task_tag(":app:installDebug"), "RUN", "install tag")
+    eq(a.task_tag("testDebugUnitTest"), "TEST", "test tag")
+    eq(a.task_tag("connectedAndroidTest"), "TEST", "connected tag")
+    eq(a.task_tag("clean"), "CLEAN", "clean tag")
+    eq(a.task_tag("lint"), nil, "lint has no tag")
+    eq(a.needs_device("installDebug"), true, "install needs a device")
+    eq(a.needs_device(":app:connectedDebugAndroidTest"), true, "connected tests need a device")
+    eq(a.needs_device("uninstallAll"), true, "uninstall needs a device")
+    eq(a.needs_device("assembleDebug"), false, "assemble does not")
+  end)
+  with_android({ variant = "freeRelease", module = "app", gradle_tasks = { "lint", "dependencies" } }, {}, function(a)
+    eq(a.variant_task("assemble"), ":app:assembleFreeRelease", "variant and module")
+    local list = a.task_list()
+    eq(list[1], ":app:assembleFreeRelease", "first task")
+    eq(list[2], ":app:installFreeRelease", "second task")
+    eq(list[#list], "dependencies", "config.android.gradle_tasks at the end, without duplicates")
+    eq(#list, 8, "one more task")
+  end)
+end)
+
+test(
+  "android: adb devices, emulator -list-avds and logcat lines are parsed; logcat follows the app's processes",
+  function()
+    local a = require("codeart.android")
+    eq(
+      a.parse_devices(table.concat({
+        "* daemon not running; starting now at tcp:5037",
+        "* daemon started successfully",
+        "List of devices attached",
+        "emulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1",
+        "R58N12ABCDE            unauthorized usb:1-1 transport_id:2",
+        "192.168.1.20:5555      offline",
+        "",
+      }, "\n")),
+      {
+        { serial = "emulator-5554", state = "device", model = "sdk_gphone64_arm64", emulator = true },
+        { serial = "R58N12ABCDE", state = "unauthorized", emulator = false },
+        { serial = "192.168.1.20:5555", state = "offline", emulator = false },
+      },
+      "adb devices -l"
+    )
+    eq(
+      a.parse_avds("INFO    | Storing crashdata in: /tmp/android/emu-crash.db\nPixel_8_API_35\r\nSmall_Phone\n\n"),
+      { "Pixel_8_API_35", "Small_Phone" },
+      "emulator -list-avds"
+    )
+    eq(
+      { a.parse_logcat_line("12-08 21:00:00.123  4242  4250 W Hello   : a: b") },
+      { "4242", "4250", "W", "Hello", "a: b" },
+      "threadtime line"
+    )
+    eq(a.parse_logcat_line("--------- beginning of main"), nil, "separator")
+    local f = { package = "dev.codeart.sample", pids = { ["4242"] = true } }
+    eq(a.logcat_keep(f, "12-08 21:00:00.000  4242  4242 W Hello   : app"), true, "the app's pid")
+    eq(a.logcat_keep(f, "12-08 21:00:00.000   999   999 W Other   : other"), false, "another app")
+    eq(a.logcat_keep(f, "--------- beginning of main"), false, "separators when following one app")
+    eq(
+      a.logcat_keep(
+        f,
+        "12-08 21:00:01.000  1000  1100 I ActivityManager: Start proc 5151:dev.codeart.sample/u0a123 for top-activity {dev.codeart.sample/.Main}"
+      ),
+      false,
+      "the ActivityManager line itself"
+    )
+    eq(
+      a.logcat_keep(f, "12-08 21:00:01.100  5151  5151 E Hello   : restarted"),
+      true,
+      "the new process after a restart"
+    )
+    a.logcat_keep(
+      f,
+      "12-08 21:00:02.000  1000  1100 I ActivityManager: Start proc 6161:dev.codeart.sample:remote/u0a123"
+    )
+    eq(f.pids["6161"], true, "a :remote process of the app")
+    a.logcat_keep(f, "12-08 21:00:02.000  1000  1100 I ActivityManager: Start proc 7171:dev.codeart.samplex/u0a124")
+    eq(f.pids["7171"], nil, "another app whose id starts the same")
+    local all = { package = nil, pids = {} }
+    eq(a.logcat_keep(all, "12-08 21:00:00.000   999   999 W Other   : other"), true, "every app without a package")
+    eq(a.logcat_cmd("adb", "S", "W", true), {
+      "adb",
+      "-s",
+      "S",
+      "logcat",
+      "-v",
+      "threadtime",
+      "-T",
+      "1000",
+      "ActivityManager:I",
+      "*:W",
+    }, "logcat at W keeps ActivityManager's Start proc lines")
+    eq(a.logcat_cmd("adb", "S", "D", true)[9], "*:D", "no ActivityManager filter at D")
+    eq(a.logcat_cmd("adb", "S", "E", false)[9], "*:E", "no ActivityManager filter without a package")
+  end
+)
+
+---A stand-in SDK whose adb answers devices, pidof, logcat, monkey and
+---version, and whose emulator lists two AVDs; both log their arguments.
+local function android_box(extra_settings)
+  local box = new_box()
+  local sdk = vim.fs.joinpath(box.dir, "sdk")
+  local log = vim.fs.joinpath(box.dir, "android.log")
+  local adb_script = [[#!/bin/sh
+echo "adb $*" >> "$CODEART_ANDROID_LOG"
+if [ "$1" = "-s" ]; then serial="$2"; shift 2; fi
+case "$1" in
+  version) echo "Android Debug Bridge version 1.0.41" ;;
+  devices)
+    echo "List of devices attached"
+    echo "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64 transport_id:1"
+    echo "R58N12ABCDE            unauthorized usb:1-1 transport_id:2"
+    ;;
+  shell)
+    case "$2" in
+      pidof) echo "4242" ;;
+      monkey) echo "Events injected: 1" ;;
+      getprop) echo "1" ;;
+    esac
+    ;;
+  logcat)
+    echo "--------- beginning of main"
+    echo "12-08 21:00:00.000  4242  4242 W Hello   : from the app"
+    echo "12-08 21:00:00.100   999   999 W Other   : from another app"
+    echo "12-08 21:00:01.000  1000  1100 I ActivityManager: Start proc 5151:dev.codeart.sample/u0a123 for activity"
+    echo "12-08 21:00:01.100  5151  5151 E Hello   : from the restarted app"
+    ;;
+esac
+exit 0
+]]
+  local emulator_script = [[#!/bin/sh
+echo "emulator $*" >> "$CODEART_ANDROID_LOG"
+if [ "$1" = "-list-avds" ]; then
+  echo "INFO    | Storing crashdata in: /tmp/emu-crash.db"
+  echo "Pixel_Test"
+  echo "Small_Phone"
+fi
+exit 0
+]]
+  fake_sdk(sdk, adb_script, emulator_script)
+  local proj = android_project(vim.fs.joinpath(box.dir, "proj"))
+  -- gradlew: logs its arguments and the device it was given.
+  write(
+    vim.fs.joinpath(proj, "gradlew"),
+    '#!/bin/sh\necho "gradlew $* serial=$ANDROID_SERIAL" >> "$CODEART_ANDROID_LOG"\nexit 0\n'
+  )
+  vim.uv.fs_chmod(vim.fs.joinpath(proj, "gradlew"), 493)
+  write(
+    box.user_file,
+    'return { languages = { "lua" }, config = { extras = { android = true }, android = { logcat_level = "W", emulator_args = { "-no-window" } } }'
+      .. (extra_settings or "")
+      .. " }\n"
+  )
+  box.env = { ANDROID_HOME = sdk, ANDROID_SDK_ROOT = "", CODEART_ANDROID_LOG = log }
+  return box, proj, sdk, log
+end
+
+test("android: with a stand-in SDK, devices, the emulator, logcat, run and the Gradle tasks work", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in adb, emulator and gradlew are shell scripts", 0)
+  end
+  local box, proj, sdk, log = android_box()
+  local file = vim.fs.joinpath(proj, "app", "src", "main", "java", "dev", "codeart", "sample", "Main.java")
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.edit(%q)
+local a = require("codeart.android")
+R.sdk = a.sdk(a.root())
+R.adb = a.tool("adb", a.root())
+R.root = a.root()
+R.package = a.package()
+R.avds = a.avds(a.tool("emulator"))
+a.device(function(serial) R.auto_serial = serial end)
+R.env_serial = a.env(a.root()).ANDROID_SERIAL
+a.emulator("Pixel_Test")
+vim.cmd("CodeArtAndroid info")
+vim.cmd("CodeArtAndroid bogus")
+R.complete = vim.fn.getcompletion("CodeArtAndroid lo", "cmdline")
+R.complete_levels = vim.fn.getcompletion("CodeArtAndroid logcat ", "cmdline")
+_G.__codeart_async = function(R, done)
+  -- The dashboard may have taken the window since; the file again.
+  vim.cmd.edit(%q)
+  local function finish()
+    local buf = a.logcat_buf()
+    R.logcat = buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or {}
+    R.logcat_running = a.logcat_running()
+    done()
+  end
+  -- logcat (the stand-in prints five lines and exits).
+  a.logcat_start()
+  vim.wait(10000, function()
+    local buf = a.logcat_buf()
+    if not buf then return false end
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    return lines[#lines]:find("logcat ended", 1, true) ~= nil
+  end)
+  -- Templates in <leader>Rp.
+  require("codeart.run").templates(R.root, function(templates)
+    R.templates = vim.tbl_map(function(t) return t.name end, templates)
+    -- Run: installDebug through overseer, then the app is started.
+    a.run()
+    vim.wait(20000, function()
+      local text = table.concat(vim.fn.readfile(vim.env.CODEART_ANDROID_LOG), "\n")
+      return text:find("monkey", 1, true) ~= nil
+    end)
+    a.gradle("assembleDebug", function(ok)
+      R.gradle_ok = ok
+      finish()
+    end)
+  end)
+end
+]],
+      file,
+      file
+    )
+  )
+  eq(r.sdk, sdk, "SDK from ANDROID_HOME")
+  eq(r.adb, vim.fs.joinpath(sdk, "platform-tools", "adb"), "adb")
+  eq(vim.uv.fs_realpath(r.root), vim.uv.fs_realpath(proj), "project")
+  eq(r.package, "dev.codeart.sample", "application id")
+  eq(r.avds, { "Pixel_Test", "Small_Phone" }, "AVDs")
+  eq(r.auto_serial, "emulator-5554", "the only ready device is used without asking")
+  eq(r.env_serial, "emulator-5554", "Gradle gets ANDROID_SERIAL")
+  check(has_note(r, "Starting the Pixel_Test emulator"), vim.inspect(r.notes))
+  check(has_note(r, "Application id: dev%.codeart%.sample"), vim.inspect(r.notes))
+  check(has_note(r, 'Unknown :CodeArtAndroid action "bogus"', vim.log.levels.WARN), vim.inspect(r.notes))
+  eq(r.complete, { "logcat" }, "action completion")
+  eq(r.complete_levels, { "V", "D", "I", "W", "E", "F" }, "level completion")
+  -- logcat: only the app's lines, the restarted process included.
+  local body = table.concat(r.logcat, "\n")
+  check(body:find("from the app", 1, true), body)
+  check(body:find("from the restarted app", 1, true), body)
+  check(not body:find("from another app", 1, true), body)
+  check(body:find("logcat dev.codeart.sample on emulator-5554, W and up", 1, true), body)
+  eq(r.logcat_running, false, "logcat ended with adb")
+  local text = read(log)
+  check(text:find("emulator -avd Pixel_Test -no-window", 1, true), text)
+  check(text:find("adb -s emulator-5554 shell pidof dev.codeart.sample", 1, true), text)
+  check(text:find("adb -s emulator-5554 logcat -v threadtime -T 1000 ActivityManager:I *:W", 1, true), text)
+  -- Templates: the Android tasks, the java pack's gradle build but not its gradle run.
+  for _, name in ipairs({ "android: assembleDebug", "android: installDebug", "android: lint", "gradle build" }) do
+    check(vim.tbl_contains(r.templates, name), name .. " in " .. vim.inspect(r.templates))
+  end
+  check(not vim.tbl_contains(r.templates, "gradle run"), vim.inspect(r.templates))
+  -- run: installDebug on the device, then monkey starts the launcher activity.
+  check(text:find("gradlew installDebug serial=emulator-5554", 1, true), text)
+  check(
+    text:find("adb -s emulator-5554 shell monkey -p dev.codeart.sample -c android.intent.category.LAUNCHER 1", 1, true),
+    text
+  )
+  check(has_note(r, "Started dev%.codeart%.sample on emulator%-5554"), vim.inspect(r.notes))
+  eq(r.gradle_ok, true, "assembleDebug through overseer")
+  check(text:find("gradlew assembleDebug serial=emulator-5554", 1, true), text)
+end)
+
+test("android: without overseer, Gradle runs in a terminal split", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in gradlew is a shell script", 0)
+  end
+  local box, proj, _, log = android_box(", disable_plugins = { overseer = true }")
+  local r = boot(
+    box,
+    string.format(
+      [[
+_G.__codeart_async = function(R, done)
+  vim.cmd.edit(%q)
+  require("codeart.android").gradle("lint", function(ok)
+    R.ok = ok
+    R.terminals = #vim.tbl_filter(function(b) return vim.bo[b].buftype == "terminal" end, vim.api.nvim_list_bufs())
+    R.overseer = package.loaded["overseer"] ~= nil
+    done()
+  end)
+end
+]],
+      vim.fs.joinpath(proj, "app", "build.gradle.kts")
+    )
+  )
+  eq(r.ok, true, "lint ran")
+  eq(r.terminals, 1, "a terminal buffer")
+  eq(r.overseer, false, "overseer not loaded")
+  check(read(log):find("gradlew lint", 1, true), read(log))
+end)
+
+test("android: without an SDK the keys warn with what to set", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { android = true } } }\n")
+  local win = vim.fn.has("win32") == 1
+  box.env = {
+    ANDROID_HOME = "",
+    ANDROID_SDK_ROOT = "",
+    -- No SDK in the usual folders either; the plugins stay where they are.
+    XDG_DATA_HOME = vim.fs.dirname(vim.fn.stdpath("data")),
+    HOME = box.dir,
+    LOCALAPPDATA = box.dir,
+    PATH = win and ((vim.env.SystemRoot or "C:\\Windows") .. "\\System32") or "/usr/bin:/bin",
+  }
+  local r = boot(
+    box,
+    [[
+local a = require("codeart.android")
+R.sdk = a.sdk(nil)
+a.pick_device()
+a.emulator()
+vim.cmd("CodeArtAndroid gradle")
+]]
+  )
+  eq(r.sdk, nil, "no SDK")
+  check(has_note(r, "adb was not found: no Android SDK%. Set ANDROID_HOME", vim.log.levels.WARN), vim.inspect(r.notes))
+  check(has_note(r, "emulator was not found", vim.log.levels.WARN), vim.inspect(r.notes))
+  check(has_note(r, "Not in an Android project", vim.log.levels.WARN), vim.inspect(r.notes))
+end)
+
+test("android: :checkhealth codeart has an Android extra section", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in adb is a shell script", 0)
+  end
+  local box, proj = android_box()
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.cd(%q)
+vim.cmd("checkhealth codeart")
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]],
+      proj
+    )
+  )
+  check(r.health:find("Android extra", 1, true), r.health)
+  check(r.health:find("android: on", 1, true), r.health)
+  check(r.health:find("Android SDK: ", 1, true), r.health)
+  check(r.health:find("Android Debug Bridge version 1.0.41", 1, true), r.health)
+  check(r.health:find("virtual devices: Pixel_Test, Small_Phone", 1, true), r.health)
+  check(r.health:find("application id dev.codeart.sample", 1, true), r.health)
+  check(r.health:find('Add "kotlin"', 1, true), r.health)
 end)
 
 test("extras: notebooks adds jupytext, molten and quarto with keys on <leader>j, loaded only when used", function()
