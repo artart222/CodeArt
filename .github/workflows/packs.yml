@@ -179,7 +179,7 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - if: matrix.pack == 'yaml'
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
       # Swift comes with some runner images only; without it the job checks
       # that the pack loads, installs codelldb and the parser, and skips the
       # rest (macos-latest, which has Xcode, runs it all).
