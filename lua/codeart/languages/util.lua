@@ -128,6 +128,34 @@ function M.codelldb(dap)
   end
 end
 
+---The folders of config.language_packs.python.extra_roots as absolute paths
+---(`~` expanded, relative ones from the working directory), folders that do
+---not exist left out.
+---@param with_cwd? boolean put the working directory first
+---@return string[]
+function M.python_roots(with_cwd)
+  local roots = {}
+  local seen = {}
+  local function add(dir)
+    dir = vim.fs.normalize(vim.fn.fnamemodify(vim.fn.expand(dir), ":p"))
+    dir = dir:gsub("(.)/$", "%1")
+    if not seen[dir] and vim.fn.isdirectory(dir) == 1 then
+      seen[dir] = true
+      roots[#roots + 1] = dir
+    end
+  end
+  if with_cwd then
+    add(vim.fn.getcwd())
+  end
+  local extra = M.option("python", "extra_roots")
+  for _, dir in ipairs(type(extra) == "table" and extra or {}) do
+    if type(dir) == "string" and dir ~= "" then
+      add(dir)
+    end
+  end
+  return roots
+end
+
 -- Run templates (the `run` pack field, see lua/codeart/run_templates.lua).
 
 ---The project's Python: `.venv` or `venv` in `root`, then $VIRTUAL_ENV or

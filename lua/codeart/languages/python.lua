@@ -1,6 +1,14 @@
 -- Python: basedpyright (types, completion, go to definition), ruff (lint
 -- diagnostics and quick fixes as a language server, and the formatter) and
 -- debugpy for debugging. Everything installs with Python alone (no Node.js).
+--
+-- Options (config.language_packs.python, docs/language-packs.md#python):
+--   extra_roots  more project folders (a multi-root workspace): basedpyright
+--                resolves imports from them (extraPaths) and indexes them as
+--                workspace folders, so go to definition, references and the
+--                workspace symbol search reach across all of them.
+
+local roots = require("codeart.languages.util").python_roots()
 
 local function python_path()
   local venv = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
@@ -30,7 +38,25 @@ return {
     -- "standard" matches Pylance's default; basedpyright's own default
     -- ("recommended") reports far more warnings than most projects expect.
     basedpyright = {
-      settings = { basedpyright = { analysis = { typeCheckingMode = "standard" } } },
+      settings = {
+        basedpyright = {
+          analysis = { typeCheckingMode = "standard", extraPaths = #roots > 0 and roots or nil },
+        },
+      },
+      -- extra_roots: one server for the project and the extra folders.
+      before_init = #roots > 0 and function(params)
+        params.workspaceFolders = params.workspaceFolders or {}
+        local have = {}
+        for _, f in ipairs(params.workspaceFolders) do
+          have[f.uri] = true
+        end
+        for _, dir in ipairs(roots) do
+          local uri = vim.uri_from_fname(dir)
+          if not have[uri] then
+            table.insert(params.workspaceFolders, { uri = uri, name = dir })
+          end
+        end
+      end or nil,
     },
   },
   formatters_by_ft = { python = { "ruff_format" } },

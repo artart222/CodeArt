@@ -148,6 +148,13 @@ M.config = {
       -- debugger written in C#, see docs/debugging.md#net).
       debugger = "netcoredbg",
     },
+    python = {
+      -- More project folders for one workspace (multi-root): basedpyright
+      -- resolves imports from them and searches them for definitions,
+      -- references and workspace symbols. Absolute paths, or relative to
+      -- the folder Neovim starts in. Example: { "../shared-lib", "~/work/api" }
+      extra_roots = {},
+    },
     java = {
       -- Spring Boot: spring-boot.nvim and the Spring Boot language server
       -- (completion and validation in application.yml / .properties, beans,

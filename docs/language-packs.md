@@ -136,6 +136,7 @@ M.config = {
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
 | `csharp.debugger` | `"netcoredbg"` | `"sharpdbg"` debugs .NET with [SharpDbg](https://github.com/MattParkerDev/sharpdbg) instead of netcoredbg (see [.NET debugging](debugging.md#net)) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
+| `python.extra_roots` | `{}` | More project folders for basedpyright: imports, go to definition and symbol search across several projects (see [Python](#python)) |
 | `java.spring` | `false` | Spring Boot: the Spring Boot language server (`application.yml` / `.properties` completion and validation, beans, endpoints) through spring-boot.nvim (see [Java](#java)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 | `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
@@ -237,6 +238,39 @@ CodeArt then installs Mason's `vscode-spring-boot-tools` (the Spring Boot langua
 - **`<leader>R`** offers `mvn spring-boot:run` / `gradle bootRun` and `mvn spring-boot:test-run` / `gradle bootTestRun` (the app with the test class path, for Testcontainers) in Spring Boot projects, next to the usual Maven and Gradle tasks. `mvn test` / `gradle test` and neotest run the tests.
 
 spring-boot.nvim's options go in `config.spring_boot` (for example `ls_path` for a server outside Mason, `log_file`, or `project_filter` to start it in other projects too). `:checkhealth codeart` says whether the server is installed. The server needs Java 21 or newer, which jdtls' Java 25 covers.
+
+### Python: several projects at once {#python}
+
+Coming from a VS Code multi-root workspace, or working on an app and the library it imports side by side? Start Neovim in one of them and list the others in `extra_roots`:
+
+```lua
+M.config = {
+  language_packs = {
+    python = { extra_roots = { "../shared-lib", "~/work/api" } },
+  },
+}
+```
+
+Paths are absolute, start with `~`, or are relative to the folder Neovim starts in; folders that do not exist are left out. basedpyright then gets them as `extraPaths` (so `import shared_lib` resolves to the source, not to a missing package) and as extra workspace folders, so it indexes them: go to definition (`gd`), references, hover and the workspace symbol search (`:lua vim.lsp.buf.workspace_symbol()`) reach across all the projects, and an import from another root is no longer reported as unresolved. A project installed in your virtual environment with `pip install -e` / `uv pip install -e` works without this; `extra_roots` is for folders that are not installed.
+
+**Searching every root.** `<leader>fw` and `<leader>ff` search the working directory. For a search across all the roots, add keys in `user/keymaps.lua`; `require("codeart.languages.util").python_roots(true)` returns the working directory followed by the `extra_roots`:
+
+```lua
+local roots = function()
+  return require("codeart.languages.util").python_roots(true)
+end
+-- Telescope (the default picker)
+vim.keymap.set("n", "<leader>fW", function()
+  require("telescope.builtin").live_grep({ search_dirs = roots() })
+end, { desc = "Grep in every project root" })
+vim.keymap.set("n", "<leader>fF", function()
+  require("telescope.builtin").find_files({ search_dirs = roots() })
+end, { desc = "Find files in every project root" })
+-- With config.picker = "snacks":
+--   Snacks.picker.grep({ dirs = roots() }) and Snacks.picker.files({ dirs = roots() })
+```
+
+For a one-off, `:lua vim.lsp.buf.add_workspace_folder("~/other-project")` adds a folder to the servers of the current buffer until you quit (`:lua vim.lsp.buf.list_workspace_folders()` shows them). Your own `basedpyright` settings in `config.lsp` still win over `extra_roots`.
 
 ### Swift {#swift}
 
