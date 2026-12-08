@@ -101,6 +101,7 @@ M.disable_plugins = {
   jupytext = false, -- notebooks extra: jupytext.nvim (.ipynb files as text)
   molten = false, -- notebooks extra: molten-nvim (run cells, output below them, <leader>j)
   quarto = false, -- notebooks extra: quarto-nvim and otter.nvim (LSP in code cells)
+  xmap = false, -- minimap extra: xmap.nvim (<leader>Mm toggles the minimap)
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -256,15 +257,18 @@ M.config = {
   --            .ipynb files as text, molten-nvim runs cells in a Jupyter
   --            kernel (keys under <leader>j), quarto-nvim and otter.nvim give
   --            LSP, completion and diagnostics inside code cells.
+  --   minimap: xmap.nvim, an Xcode-style minimap beside the window with
+  --            Tree-sitter symbols (<leader>Mm toggles, <leader>Mf focuses).
   -- Plugin options go in config.flash, config.treesitter_textobjects,
   -- config.grug_far, config.diffview, config.codecompanion,
   -- config.jupytext, config.molten (molten_* variables without the prefix),
-  -- config.quarto and config.otter.
+  -- config.quarto, config.otter and config.xmap.
   extras = {
     editing = false,
     git = false,
     ai = false,
     notebooks = false,
+    minimap = false,
   },
 
   -- Notebooks extra (config.extras.notebooks):

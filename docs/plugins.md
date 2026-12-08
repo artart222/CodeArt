@@ -58,6 +58,7 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [flash.nvim](https://github.com/folke/flash.nvim) | Jump with `s` / `S` (`f`, `t` and `/` unchanged); the editing [extra](extras.md), off by default | `config.extras.editing`, then `flash` |
 | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`main`) | Function, class and parameter text objects and moves; editing extra | `config.extras.editing`, then `treesitter_textobjects` |
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | Search and replace in the project (`<leader>fr`); editing extra | `config.extras.editing`, then `grug_far` |
+| [xmap.nvim](https://github.com/ivantokar/xmap.nvim) | A code minimap beside the window (`<leader>Mm`); the minimap [extra](extras.md#minimap-extra), off by default | `config.extras.minimap`, then `xmap` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | Leave insert mode with a two-key sequence such as `jk` (the plugin's defaults; off in CodeArt by default) | `better_escape` |
 
 ## AI

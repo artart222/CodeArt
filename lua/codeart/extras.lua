@@ -8,6 +8,7 @@
 --   notebooks: jupytext.nvim (.ipynb as text), molten-nvim (run cells in a
 --            Jupyter kernel), quarto-nvim + otter.nvim (LSP in code cells);
 --            keys under <leader>j (lua/codeart/notebooks.lua)
+--   minimap: xmap.nvim, a code minimap beside the window (<leader>Mm)
 --
 -- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
 -- nothing to startup until it is used.
@@ -20,8 +21,9 @@ M.groups = {
   git = { "diffview" },
   ai = { "codecompanion" },
   notebooks = { "jupytext", "molten", "quarto" },
+  minimap = { "xmap" },
 }
-M.order = { "editing", "git", "ai", "notebooks" }
+M.order = { "editing", "git", "ai", "notebooks", "minimap" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
@@ -33,6 +35,7 @@ M.plugin_names = {
   jupytext = "jupytext.nvim",
   molten = "molten-nvim",
   quarto = "quarto-nvim", -- brings otter.nvim
+  xmap = "xmap.nvim",
 }
 
 local function settings()
@@ -225,6 +228,23 @@ M.quarto_cmds = {
   "QuartoSendRange",
   "QuartoHelp",
 }
+
+-- xmap.nvim (minimap extra). Its own <leader>mm / <leader>mf / <leader>ms
+-- would land in the cpp pack's CMake group (<leader>m), so CodeArt turns
+-- them off and puts the minimap under <leader>M.
+M.minimap_prefix = "<leader>M"
+
+function M.minimap_keys()
+  local p = M.minimap_prefix
+  return {
+    { p .. "m", "<Cmd>XmapToggle<CR>", desc = "Minimap: toggle" },
+    { p .. "f", "<Cmd>XmapFocus<CR>", desc = "Minimap: focus (<CR> jumps, q closes)" },
+    { p .. "s", "<Cmd>XmapSymbols<CR>", desc = "Minimap: choose the symbols it shows" },
+    { p .. "r", "<Cmd>XmapRefresh<CR>", desc = "Minimap: refresh" },
+  }
+end
+
+M.xmap_cmds = { "XmapToggle", "XmapOpen", "XmapClose", "XmapRefresh", "XmapFocus", "XmapDiagnose", "XmapSymbols" }
 
 ---Merge config.<key> (a table) over `opts`.
 function M.opts(key, opts)
