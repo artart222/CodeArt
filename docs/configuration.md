@@ -194,6 +194,7 @@ M.config = {
     editing = true, -- flash on s / S, treesitter text objects, grug-far on <leader>fr
     git = true,     -- diffview-plus: <leader>gD, <leader>gH, <leader>gX
     notebooks = true, -- jupytext, molten, quarto: run Jupyter notebooks (<leader>j)
+    android = true, -- Gradle tasks, devices, logcat and the emulator (<leader>A)
   },
 }
 ```
@@ -430,6 +431,15 @@ These keys are CodeArt's own:
 | `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
 | `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |
 | `extras.notebooks` | `false` | jupytext.nvim, molten-nvim and quarto-nvim: run Jupyter notebooks on `<leader>j` (see [Notebooks](notebooks.md)) |
+| `extras.android` | `false` | Android apps: Gradle tasks, the device, logcat and the emulator on `<leader>A` and `:CodeArtAndroid` (see [Android extra](extras.md#android-extra)) |
+| `android.sdk` | `""` | The Android SDK folder; `""` = `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `sdk.dir` in `local.properties`, then where Android Studio installs it |
+| `android.variant` | `"debug"` | Build variant for build, install and run (`assembleDebug`, `installDebug`) |
+| `android.module` | `""` | The app module; `""` = `app` or the first module that applies `com.android.application` |
+| `android.package` | `""` | Application id for run and logcat; `""` = `applicationId` from the app module's build file |
+| `android.logcat_level` | `"I"` | Lowest logcat priority shown: `"V"`, `"D"`, `"I"`, `"W"`, `"E"` or `"F"` |
+| `android.logcat_max_lines` | `10000` | Older logcat lines are dropped past this |
+| `android.gradle_tasks` | `{}` | More Gradle tasks for the `<leader>Ag` picker |
+| `android.emulator_args` | `{}` | Extra arguments for `emulator -avd <name>`, e.g. `{ "-no-snapshot-load" }` |
 | `notebooks.format` | `"percent"` | Text form of a `.ipynb` file: `"percent"`, `"markdown"` or `"quarto"` |
 | `notebooks.markdown` | `true` | LSP in code cells of Markdown files (otter.nvim) |
 | `notebooks.python` | `""` | Python that has pynvim and jupyter_client (becomes `vim.g.python3_host_prog`); `""` keeps Neovim's own |
