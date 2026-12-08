@@ -134,7 +134,7 @@ M.config = {
 }
 ```
 
-Mason then installs its `sharpdbg` package instead of netcoredbg (a .NET tool: `dotnet` must be on PATH) and CodeArt registers it as the `coreclr` adapter, run as `sharpdbg --interpreter=vscode`. Everything above works the same: **SharpDbg: Launch** on `<F5>` (same steps; it appears when netcoredbg's own configuration is not installed), `.vscode/launch.json` files with `"type": "coreclr"` (or `"dotnet"`), `<leader>Td` for a single test (neotest-vstest attaches the debugger to the test host), and `:Dotnet debug` with `easy_dotnet`, whose `debugger.engine` CodeArt sets to `"sharpdbg"` (easy-dotnet bundles its own copy; a `config.easy_dotnet.debugger` of yours wins, and `debugger.bin_path` would override the engine).
+Mason then installs its `sharpdbg` package instead of netcoredbg (a .NET tool: `dotnet` must be on PATH) and CodeArt registers it as the `coreclr` adapter, run as `sharpdbg --interpreter=vscode`. Everything above works the same: **SharpDbg: Launch** on `<F5>` (same steps; it appears when netcoredbg's own configuration is not installed), `.vscode/launch.json` files with `"type": "coreclr"` (or `"dotnet"`), `<leader>Td` for a single test (neotest-vstest attaches the debugger to the test host), and `:Dotnet debug` with `easy_dotnet`, whose `debugger.engine` CodeArt sets to `"sharpdbg"` (easy-dotnet bundles its own copy; a `config.easy_dotnet.debugger` of yours wins, and `debugger.bin_path` would override the engine). **On macOS** `:Dotnet debug` keeps easy-dotnet's bundled netcoredbg (an arm64 build): the sharpdbg easy-dotnet bundles stops with "Attach to process … failed: Value does not fall within the expected range" there. `<F5>`, launch.json and `<leader>Td` still use sharpdbg.
 
 Three things to know:
 

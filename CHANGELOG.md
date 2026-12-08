@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `csharp`: with `debugger = "sharpdbg"` and `easy_dotnet`, `:Dotnet debug` on macOS keeps easy-dotnet's bundled netcoredbg; its bundled sharpdbg failed to attach ("Value does not fall within the expected range") and the breakpoint never stopped. `<F5>`, launch.json and `<leader>Td` still use sharpdbg.
+
 ### Documentation
 
 - `clojure`: the cache folders clojure-lsp and clj-kondo write into a project (`.lsp/.cache/`, `.clj-kondo/.cache/`), with a `.gitignore` snippet.
