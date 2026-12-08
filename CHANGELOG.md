@@ -9,6 +9,7 @@
 
 ### Documentation
 
+- `clojure`: how Conjure reaches Fennel (`fennel` on PATH) and Common Lisp (a Swank server on port 4005).
 - `clojure`: the cache folders clojure-lsp and clj-kondo write into a project (`.lsp/.cache/`, `.clj-kondo/.cache/`), with a `.gitignore` snippet.
 
 ## [2.11.0] - 2026-12-07

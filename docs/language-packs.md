@@ -250,6 +250,7 @@ The `clojure` pack runs [clojure-lsp](https://clojure-lsp.io/) (Mason's `clojure
 **A REPL with Conjure.** [Conjure](https://github.com/Olical/conjure) evaluates code in a running REPL and prints the result in a small log window next to your code. It only attaches to Clojure, Fennel and Common Lisp files (not to Python, Lua or R files, which it also supports). Start an nREPL in your project, and Conjure connects to it through the `.nrepl-port` file the server writes:
 
 - `<leader>R` offers `lein repl` (Leiningen projects) or `clojure nREPL` (`deps.edn` projects; it starts nREPL with [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) for Conjure's completion and documentation, no `:nrepl` alias needed in your project).
+- **Fennel** needs only `fennel` on your PATH: Conjure starts it on the first evaluation. **Common Lisp** connects to a Swank server on port 4005. Start one in your Lisp, for example in `sbcl` with Quicklisp: `(ql:quickload :swank)` then `(swank:create-server :port 4005 :dont-close t)`. Conjure connects when you evaluate, and `:ConjureConnect` reconnects.
 - Keys on the local leader (`\` unless you set `maplocalleader`):
 
 | Keys | What they do |
