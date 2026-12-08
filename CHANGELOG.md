@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2.11.1] - 2026-12-08
+
+### Highlights
+
+- **`:Dotnet debug` stops at breakpoints on macOS again** with `debugger = "sharpdbg"`: it keeps easy-dotnet's netcoredbg there.
+- **`:checkhealth codeart` warns about sharpdbg older than 0.1.22**, which cannot debug tests with `<leader>Td`.
+- **Docs:** the Clojure cache folders with a `.gitignore` snippet, and how Conjure reaches Fennel and Common Lisp.
 
 ### Fixed
 
