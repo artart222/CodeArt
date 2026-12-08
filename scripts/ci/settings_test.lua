@@ -4896,40 +4896,61 @@ test(
       vim.fs.joinpath(proj, "local.properties"),
       "# comment\nsdk.dir=" .. dirs.props:gsub("([:\\])", "\\%1") .. "\n"
     )
+    -- vim.fn.expand() (used for config.android.sdk) writes backslashes on
+    -- Windows; compare paths with forward slashes.
+    local function slash(path)
+      return type(path) == "string" and (path:gsub("\\", "/")) or path
+    end
     local function sdk(config, env)
       local dir, source
       with_android(config, env, function(a)
         dir, source = a.sdk(proj)
       end)
-      return dir, source
+      return slash(dir), source
     end
     local all = { ANDROID_HOME = dirs.home, ANDROID_SDK_ROOT = dirs.root, default_dirs = { dirs.default } }
-    eq({ sdk({ sdk = dirs.configured }, all) }, { dirs.configured, "config.android.sdk" }, "config.android.sdk first")
-    eq({ sdk({}, all) }, { dirs.home, "ANDROID_HOME" }, "then ANDROID_HOME")
+    eq(
+      { sdk({ sdk = dirs.configured }, all) },
+      { slash(dirs.configured), "config.android.sdk" },
+      "config.android.sdk first"
+    )
+    eq({ sdk({}, all) }, { slash(dirs.home), "ANDROID_HOME" }, "then ANDROID_HOME")
     eq(
       { sdk({}, { ANDROID_SDK_ROOT = dirs.root, default_dirs = { dirs.default } }) },
-      { dirs.root, "ANDROID_SDK_ROOT" },
+      { slash(dirs.root), "ANDROID_SDK_ROOT" },
       "then ANDROID_SDK_ROOT"
     )
-    eq({ sdk({}, { default_dirs = { dirs.default } }) }, { dirs.props, "local.properties" }, "then local.properties")
+    eq(
+      { sdk({}, { default_dirs = { dirs.default } }) },
+      { slash(dirs.props), "local.properties" },
+      "then local.properties"
+    )
     eq(
       { sdk({}, { ANDROID_HOME = vim.fs.joinpath(base, "missing"), default_dirs = { dirs.default } }) },
-      { dirs.props, "local.properties" },
+      { slash(dirs.props), "local.properties" },
       "an ANDROID_HOME that is not a folder is skipped"
     )
     os.remove(vim.fs.joinpath(proj, "local.properties"))
-    eq({ sdk({}, { default_dirs = { dirs.default } }) }, { dirs.default, "default location" }, "then the usual folder")
+    eq(
+      { sdk({}, { default_dirs = { dirs.default } }) },
+      { slash(dirs.default), "default location" },
+      "then the usual folder"
+    )
     eq(sdk({}, {}), nil, "no SDK")
 
     -- adb and emulator come from the SDK; without one the warning says what to set.
     local adb, emulator = fake_sdk(dirs.home)
     with_android({}, { ANDROID_HOME = dirs.home }, function(a)
-      eq(a.tool("adb", proj), adb, "adb from platform-tools")
-      eq(a.tool("emulator", proj), emulator, "emulator from emulator/")
+      eq(slash(a.tool("adb", proj)), slash(adb), "adb from platform-tools")
+      eq(slash(a.tool("emulator", proj)), slash(emulator), "emulator from emulator/")
       eq(a.env(proj), {}, "Gradle finds the SDK through ANDROID_HOME itself")
     end)
     with_android({ sdk = dirs.home }, {}, function(a)
-      eq(a.env(proj).ANDROID_HOME, dirs.home, "ANDROID_HOME for Gradle when the SDK comes from config.android.sdk")
+      eq(
+        slash(a.env(proj).ANDROID_HOME),
+        slash(dirs.home),
+        "ANDROID_HOME for Gradle when the SDK comes from config.android.sdk"
+      )
     end)
     with_android({}, {}, function(a)
       local hint = a.missing_hint("adb", proj)
