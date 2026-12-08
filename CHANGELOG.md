@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Spring Boot in the `java` pack (opt-in).** `language_packs.java.spring = true` installs Mason's `vscode-spring-boot-tools` and loads [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim): in Spring Boot projects the Spring Boot language server completes and validates `application.yml` / `application.properties` keys and values, and the workspace symbol search and `:SpringBoot` list beans (`@+`), request mappings (`@/`) and annotations. jdtls starts with the tools' extension jars as bundles. `<leader>R` gets `mvn spring-boot:run`, `mvn spring-boot:test-run`, `gradle bootRun` and `gradle bootTestRun` in Spring Boot projects; `:checkhealth codeart` says whether the server is installed. Options go in `config.spring_boot`. See [Java](docs/language-packs.md#java).
+
 ## [2.11.1] - 2026-12-08
 
 ### Highlights

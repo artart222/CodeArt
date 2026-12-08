@@ -654,6 +654,27 @@ local function check_languages()
       )
     end
   end
+  if
+    vim.tbl_contains(languages.names, "java") and require("codeart.languages.util").option("java", "spring") == true
+  then
+    -- spring-boot.nvim starts the server from Mason's vscode-spring-boot-tools
+    -- (or a VS Code extension, or config.spring_boot.ls_path).
+    local root = install.package_path("vscode-spring-boot-tools")
+    local jar = root
+      and fn.glob(vim.fs.joinpath(root, "extension", "language-server", "spring-boot-language-server*.jar"), true, true)[1]
+    local user = require("codeart.settings").config.spring_boot
+    local ls_path = type(user) == "table" and type(user.ls_path) == "string" and user.ls_path or nil
+    if jar then
+      health.ok("java: the Spring Boot language server is installed (" .. short(jar) .. ")")
+    elseif ls_path and vim.uv.fs_stat(ls_path) then
+      health.ok("java: the Spring Boot language server is config.spring_boot.ls_path (" .. short(ls_path) .. ")")
+    else
+      health.warn(
+        "java: java.spring is on, but the Spring Boot language server (Mason's vscode-spring-boot-tools) is not installed",
+        { "Run :CodeArtLanguages install (or :MasonInstall vscode-spring-boot-tools)" }
+      )
+    end
+  end
   if vim.tbl_contains(languages.names, "clojure") then
     -- clojure-lsp is a native program; the REPL and the run templates need
     -- the Clojure CLI or Leiningen (both need a JDK).

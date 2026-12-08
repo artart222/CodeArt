@@ -45,6 +45,7 @@ Every [language pack](language-packs.md) adds templates of its own (the pack's `
 | `csharp` | `*.sln`, `*.slnx`, `*.csproj` | `dotnet build`, `dotnet run` and `dotnet watch` (next to a `.csproj`; `watch` reloads ASP.NET and Blazor apps on save), `dotnet test`, `dotnet clean` |
 | `java` | `pom.xml` | `mvn compile`, `mvn package`, `mvn test`, `mvn clean` (`./mvnw` when the project has it) |
 | `java` | `settings.gradle(.kts)`, `build.gradle(.kts)`, `gradlew` | `gradle build`, `gradle run`, `gradle test`, `gradle clean` (`./gradlew` when the project has it) |
+| `java` | a Spring Boot project (`spring-boot` in `pom.xml` / `build.gradle(.kts)`) | `mvn spring-boot:run`, `mvn spring-boot:test-run`, `gradle bootRun`, `gradle bootTestRun` |
 | `java` | a `.java` file outside a Maven or Gradle project | `java <file>` |
 | `python` | a `.py` file | `python <file>`, with the project's `.venv` / `venv` (or `$VIRTUAL_ENV`), or `uv run` in a uv project |
 | `python` | `uv.lock`, `requirements.txt`, `pyproject.toml` / `setup.py`, `manage.py` | `uv sync`, `pip install -r requirements.txt`, `pip install -e .`, `manage.py runserver` |

@@ -63,6 +63,7 @@ M.config = {
   rustaceanvim = "free",
   scrollview = "free",
   snacks = "free",
+  spring_boot = "free",
   surround = "free",
   telescope = "free",
   todo_comments = "free",

@@ -2862,6 +2862,87 @@ R.treesitter = tools.treesitter
   eq(r.fts["chart/templates/d.yaml"], "yaml", "no helm detection without the yaml pack")
 end)
 
+test("java: spring is off by default; java.spring adds spring-boot.nvim, the server and its jdtls bundles", function()
+  local box = new_box()
+  -- A stand-in Mason root with the Spring Boot tools' files.
+  local mason = vim.fs.joinpath(box.dir, "mason")
+  local pkg = vim.fs.joinpath(mason, "packages", "vscode-spring-boot-tools", "extension")
+  for _, jar in ipairs({
+    "jdt-ls-commons.jar",
+    "jdt-ls-extension.jar",
+    "sts-gradle-tooling.jar",
+    "xml-ls-extension.jar",
+  }) do
+    write(vim.fs.joinpath(pkg, "jars", jar), "")
+  end
+  write(vim.fs.joinpath(pkg, "language-server", "spring-boot-language-server-2.2.0-SNAPSHOT-exec.jar"), "")
+  local probe = [[
+local tools = require("codeart.languages").get_tools()
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.bundles = vim.tbl_map(function(b) return vim.fs.basename(b) end, tools.lsp_config.jdtls.init_options.bundles)
+local spec = require("lazy.core.config").spec.plugins["spring-boot.nvim"]
+R.spec = spec ~= nil and spec.enabled ~= false
+if R.spec then
+  local opts = require("lazy.core.plugin").values(spec, "opts", false)
+  R.filter = type(opts.project_filter) == "function"
+  R.log_level = opts.log_level
+end
+local names = {}
+local rt = require("codeart.run_templates")
+for _, t in ipairs(rt.generate({ dir = %q, filetype = "java", codeart_file = %q })) do
+  names[#names + 1] = t.name
+end
+R.templates = names
+vim.cmd("checkhealth codeart")
+vim.wait(500)
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]]
+  local proj = vim.fs.joinpath(box.dir, "boot")
+  write(
+    vim.fs.joinpath(proj, "pom.xml"),
+    "<project><parent><artifactId>spring-boot-starter-parent</artifactId></parent></project>\n"
+  )
+  local file = vim.fs.joinpath(proj, "src", "main", "java", "App.java")
+  write(file, "class App {}\n")
+  probe = string.format(probe, vim.fs.dirname(file), file)
+  local base = string.format("install_root_dir = %q", mason)
+
+  write(box.user_file, 'return { languages = { "java" }, config = { mason = { ' .. base .. " } } }\n")
+  local r = boot(box, probe)
+  eq(r.spec, false, "spring-boot.nvim off by default")
+  check(not vim.tbl_contains(r.mason, "vscode-spring-boot-tools"), "no Spring Boot tools by default")
+  check(not vim.tbl_contains(r.bundles, "jdt-ls-commons.jar"), "no Spring jars in jdtls' bundles by default")
+  check(not r.health:find("Spring Boot language server"), "no Spring health line by default")
+  -- The run templates come from the pom.xml, whatever the option says.
+  check(vim.tbl_contains(r.templates, "mvn spring-boot:run"), "mvn spring-boot:run: " .. vim.inspect(r.templates))
+
+  write(
+    box.user_file,
+    'return { languages = { "java" }, config = { mason = { '
+      .. base
+      .. ' }, spring_boot = { log_level = "debug" }, language_packs = { java = { spring = true } } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.issues, {}, "no settings issues")
+  eq(r2.spec, true, "spring-boot.nvim on")
+  eq(r2.filter, true, "only in Spring Boot projects")
+  eq(r2.log_level, "debug", "config.spring_boot is merged")
+  check(vim.tbl_contains(r2.mason, "vscode-spring-boot-tools"), "Mason's vscode-spring-boot-tools")
+  for _, jar in ipairs({ "jdt-ls-commons.jar", "jdt-ls-extension.jar", "sts-gradle-tooling.jar" }) do
+    check(vim.tbl_contains(r2.bundles, jar), jar .. " in jdtls' bundles: " .. vim.inspect(r2.bundles))
+  end
+  check(not vim.tbl_contains(r2.bundles, "xml-ls-extension.jar"), "only the jdtls extension jars")
+  check(r2.health:find("Spring Boot language server is installed"), "health: server found\n" .. r2.health)
+
+  -- Without the server, health says what to install.
+  vim.fn.delete(vim.fs.joinpath(mason, "packages"), "rf")
+  local r3 = boot(box, probe)
+  check(r3.health:find("vscode%-spring%-boot%-tools%) is not installed"), "health: server missing\n" .. r3.health)
+
+  local issues = require("codeart.schema").types({ config = { language_packs = { java = { spring = "yes" } } } })
+  check(#issues == 1 and issues[1].path == "config.language_packs.java.spring", vim.inspect(issues))
+end)
+
 test("swift: sourcekit-lsp only for Swift, through xcrun when it is not on PATH", function()
   local box = new_box()
   write(box.user_file, 'return { languages = { "swift" } }\n')

@@ -43,6 +43,7 @@ CodeArt کارهای (task) پروژهٔ شما را با [overseer.nvim](https:
 | `csharp` | `*.sln`، `*.slnx`، `*.csproj` | `dotnet build`، `dotnet run` و `dotnet watch` (کنار یک `.csproj`؛ `watch` برنامه‌های ASP.NET و Blazor را با هر ذخیره دوباره بارگذاری می‌کند)، `dotnet test`، `dotnet clean` |
 | `java` | `pom.xml` | `mvn compile`، `mvn package`، `mvn test`، `mvn clean` (اگر پروژه `./mvnw` داشته باشد با آن) |
 | `java` | `settings.gradle(.kts)`، `build.gradle(.kts)`، `gradlew` | `gradle build`، `gradle run`، `gradle test`، `gradle clean` (اگر پروژه `./gradlew` داشته باشد با آن) |
+| `java` | پروژهٔ Spring Boot (`spring-boot` در `pom.xml` / `build.gradle(.kts)`) | `mvn spring-boot:run`، `mvn spring-boot:test-run`، `gradle bootRun`، `gradle bootTestRun` |
 | `java` | فایل `.java` بیرون از پروژهٔ Maven یا Gradle | `java <file>` |
 | `python` | فایل `.py` | `python <file>` با `.venv` / `venv` پروژه (یا `$VIRTUAL_ENV`)، یا `uv run` در پروژهٔ uv |
 | `python` | `uv.lock`، `requirements.txt`، `pyproject.toml` / `setup.py`، `manage.py` | `uv sync`، `pip install -r requirements.txt`، `pip install -e .`، `manage.py runserver` |

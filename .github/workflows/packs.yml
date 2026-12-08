@@ -202,7 +202,12 @@ jobs:
         run: |
           mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" user
           ln -sfn "$CODEART_ROOT" "$XDG_CONFIG_HOME/nvim"
-          printf 'return { languages = { "%s" } }\n' "$PACK" > user/settings.lua
+          if [ "$PACK" = "java" ]; then
+            # The java fixture is a Spring Boot project: check java.spring too.
+            printf 'return { languages = { "java" }, config = { language_packs = { java = { spring = true } } } }\n' > user/settings.lua
+          else
+            printf 'return { languages = { "%s" } }\n' "$PACK" > user/settings.lua
+          fi
 
       - name: Install plugins
         run: nvim --headless -c "Lazy! restore" -c qa
