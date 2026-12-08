@@ -594,6 +594,14 @@ local function check_languages()
       end
       health.ok("csharp: sharpdbg " .. (version or "") .. " is the .NET debugger")
       local minor = version and tonumber(version:match("^0%.1%.(%d+)"))
+      -- Tested on macOS: 0.1.13 (Mason's) attaches to the test host of
+      -- <leader>Td but never stops at a breakpoint or finishes; 0.1.22 does.
+      if minor and minor < 22 then
+        health.warn(
+          "csharp: sharpdbg " .. version .. " does not stop in tests debugged with <leader>Td (neotest-vstest)",
+          { "Install 0.1.22 or later (it needs the .NET 11 runtime): :MasonInstall sharpdbg@0.1.22" }
+        )
+      end
       if minor and minor >= 18 and fn.executable("dotnet") == 1 then
         local runtimes = fn.system({ "dotnet", "--list-runtimes" })
         if not runtimes:find("Microsoft.NETCore.App 11%.") then

@@ -5,6 +5,7 @@
 ### Fixed
 
 - `csharp`: with `debugger = "sharpdbg"` and `easy_dotnet`, `:Dotnet debug` on macOS keeps easy-dotnet's bundled netcoredbg; its bundled sharpdbg failed to attach ("Value does not fall within the expected range") and the breakpoint never stopped. `<F5>`, launch.json and `<leader>Td` still use sharpdbg.
+- `csharp`: `:checkhealth codeart` warns when sharpdbg is older than 0.1.22 (Mason installs 0.1.13): that version attaches to the test host of `<leader>Td` but never stops at a breakpoint. The debugging docs say to install `sharpdbg@0.1.22`.
 
 ### Documentation
 
