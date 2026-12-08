@@ -879,6 +879,8 @@ local function check_extras()
   for _, group in ipairs(extras.order) do
     if not extras.on(group) then
       health.info(string.format("%s: off (config.extras.%s = true turns it on)", group, group))
+    elseif #extras.groups[group] == 0 then
+      health.ok(string.format("%s: on", group))
     else
       local parts, missing = {}, {}
       for _, flag in ipairs(extras.groups[group]) do
@@ -914,6 +916,10 @@ local function check_extras()
   -- Python, pynvim, jupyter_client, the jupytext command and images.
   if extras.on("notebooks") then
     require("codeart.notebooks").health()
+  end
+  -- The SDK, adb, the emulator, a JDK and the project.
+  if extras.on("android") then
+    require("codeart.android").health()
   end
 end
 

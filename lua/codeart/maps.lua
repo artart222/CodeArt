@@ -59,3 +59,8 @@ map("v", "<S-TAB>", "<gv", { noremap = true, silent = true })
 -- For visual-block mode.
 map("x", "<TAB>", ">gv", { noremap = true, silent = true })
 map("x", "<S-TAB>", "<gv", { noremap = true, silent = true })
+
+-- Android extra (config.extras.android): <leader>A and :CodeArtAndroid.
+if require("codeart.extras").on("android") then
+  require("codeart.android").setup()
+end

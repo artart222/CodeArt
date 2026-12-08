@@ -9,6 +9,8 @@
 --            Jupyter kernel), quarto-nvim + otter.nvim (LSP in code cells);
 --            keys under <leader>j (lua/codeart/notebooks.lua)
 --   minimap: xmap.nvim, a code minimap beside the window (<leader>Mm)
+--   android: Gradle tasks, devices, logcat and the emulator on <leader>A; no
+--            plugin of its own (lua/codeart/android.lua)
 --
 -- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
 -- nothing to startup until it is used.
@@ -22,8 +24,9 @@ M.groups = {
   ai = { "codecompanion" },
   notebooks = { "jupytext", "molten", "quarto" },
   minimap = { "xmap" },
+  android = {},
 }
-M.order = { "editing", "git", "ai", "notebooks", "minimap" }
+M.order = { "editing", "git", "ai", "notebooks", "minimap", "android" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {

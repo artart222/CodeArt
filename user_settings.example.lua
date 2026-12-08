@@ -256,12 +256,28 @@ M.config = {
   --            code cells. Needs Python with pynvim and jupyter_client.
   --   minimap: xmap.nvim, a code minimap beside the window (<leader>Mm
   --            toggles, <leader>Mf focuses); options in config.xmap
+  --   android: Gradle tasks, the device, logcat and the emulator for
+  --            Android apps (<leader>A, :CodeArtAndroid); options in
+  --            config.android
   -- extras = {
   --   editing = false,
   --   git = false,
   --   ai = false,
   --   notebooks = false,
   --   minimap = false,
+  --   android = false,
+  -- },
+
+  -- Android extra (config.extras.android). "" values are found for you.
+  -- android = {
+  --   sdk = "", -- the SDK folder; "" = ANDROID_HOME / ANDROID_SDK_ROOT
+  --   variant = "debug", -- build variant for <leader>Ab / Ai / Ar
+  --   module = "", -- the app module; "" = app
+  --   package = "", -- application id for run and logcat
+  --   logcat_level = "I", -- V, D, I, W, E or F
+  --   logcat_max_lines = 10000,
+  --   gradle_tasks = {}, -- more tasks for the <leader>Ag picker
+  --   emulator_args = {}, -- e.g. { "-no-snapshot-load" }
   -- },
 
   -- Notebooks extra: how notebooks open and which Python runs molten.
