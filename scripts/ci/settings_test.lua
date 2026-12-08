@@ -2575,12 +2575,17 @@ end)
 
 test("csharp: Apple silicon gets the arm64 netcoredbg from CodeArt's Mason registry", function()
   local util = require("codeart.languages.util")
-  eq(util.use_codeart_registry({ sysname = "Darwin", machine = "arm64" }), true, "Apple silicon")
-  eq(util.use_codeart_registry({ sysname = "Darwin", machine = "x86_64" }), false, "Intel Mac")
-  eq(util.use_codeart_registry({ sysname = "Linux", machine = "arm64" }), false, "Linux")
+  eq(util.use_arm64_netcoredbg({ sysname = "Darwin", machine = "arm64" }), true, "Apple silicon")
+  eq(util.use_arm64_netcoredbg({ sysname = "Darwin", machine = "x86_64" }), false, "Intel Mac")
+  eq(util.use_arm64_netcoredbg({ sysname = "Linux", machine = "arm64" }), false, "Linux")
 
+  local u0 = vim.uv.os_uname()
   local index = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "init.lua"))
-  eq(index, { netcoredbg = "codeart.mason_registry.netcoredbg" }, "registry index")
+  local apple = u0.sysname == "Darwin" and u0.machine == "arm64"
+  eq(index, {
+    jdtls = "codeart.mason_registry.jdtls",
+    netcoredbg = apple and "codeart.mason_registry.netcoredbg" or nil,
+  }, "registry index")
   local spec = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "netcoredbg.lua"))
   eq(spec.name, "netcoredbg", "name")
   check(spec.source.id:find("^pkg:github/Samsung/netcoredbg@") ~= nil, "source")
@@ -2619,18 +2624,40 @@ local u = vim.uv.os_uname()
 R.apple_silicon = u.sysname == "Darwin" and u.machine == "arm64"
 ]]
   local r = boot(box, probe)
-  if r.apple_silicon then
-    eq(r.registries, { "lua:codeart.mason_registry", "github:mason-org/mason-registry" }, "CodeArt's registry first")
-  else
-    eq(r.registries, { "github:mason-org/mason-registry" }, "mason-org's registry only")
-  end
-  write(
-    box.user_file,
-    'return { languages = { "csharp" }, config = { language_packs = { csharp = { netcoredbg_arm64 = false } } } }\n'
-  )
-  eq(boot(box, probe).registries, { "github:mason-org/mason-registry" }, "netcoredbg_arm64 = false")
+  eq(r.registries, { "lua:codeart.mason_registry", "github:mason-org/mason-registry" }, "CodeArt's registry first")
   write(box.user_file, 'return { config = { mason = { registries = { "github:me/my-registry" } } } }\n')
   eq(boot(box, probe).registries, { "github:me/my-registry" }, "config.mason.registries wins")
+end)
+
+test("java: CodeArt's Mason registry has a jdtls whose download URLs exist", function()
+  local spec = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "jdtls.lua"))
+  eq(spec.name, "jdtls", "name")
+  eq(spec.neovim.lspconfig, "jdtls", "lspconfig name")
+  eq(spec.bin.jdtls, "python:bin/jdtls", "launcher")
+  local version = spec.source.id:match("@v([%d%.]+)$")
+  local seen = {}
+  for _, d in ipairs(spec.source.download) do
+    check(d.config:find("^config_%a+/$") ~= nil, "config folder: " .. tostring(d.config))
+    local url = d.files["jdtls.tar.gz"]
+    -- A milestone build of the same version, not a snapshot (snapshots of
+    -- other versions are what broke mason-org's package).
+    check(
+      url:find(
+        "^https://download%.eclipse%.org/jdtls/milestones/"
+          .. version:gsub("%.", "%%.")
+          .. "/jdt%-language%-server%-"
+          .. version:gsub("%.", "%%.")
+          .. "%-%d+%.tar%.gz$"
+      ) ~= nil,
+      "url: " .. url
+    )
+    seen[url] = true
+  end
+  eq(vim.tbl_count(seen), 1, "one download for every platform")
+  check(
+    spec.share["jdtls/plugins/org.eclipse.equinox.launcher.jar"]:find("^plugins/org%.eclipse%.equinox%.launcher_"),
+    "launcher jar"
+  )
 end)
 
 test("csharp: DOTNET_ROOT is taken from `dotnet --list-sdks` when unset, and left alone when set", function()
