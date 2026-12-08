@@ -620,6 +620,17 @@ local plugins = {
     enabled = require("codeart.extras").enabled("codecompanion"),
   },
 
+  -- Minimap extra (config.extras.minimap, off by default): <leader>M.
+  {
+    "ivantokar/xmap.nvim",
+    cmd = require("codeart.extras").xmap_cmds,
+    keys = require("codeart.extras").minimap_keys(),
+    config = function()
+      require("codeart.plugins.xmap")
+    end,
+    enabled = require("codeart.extras").enabled("xmap"),
+  },
+
   -- Notebooks extra (config.extras.notebooks, off by default). The keys are
   -- <leader>j... (lua/codeart/notebooks.lua).
   {

@@ -9,11 +9,12 @@ M.config = {
     git = true,     -- diffview-plus
     ai = true,      -- codecompanion (see AI)
     notebooks = true, -- jupytext, molten, quarto (see Notebooks)
+    minimap = true, -- xmap.nvim
   },
 }
 ```
 
-`:CodeArtSetup` offers all four in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
+`:CodeArtSetup` offers all five in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
 
 ## Editing extra
 
@@ -56,6 +57,21 @@ During a merge or rebase with conflicts, `:DiffviewOpen` shows a 3-way merge vie
 
 Jupyter notebooks in Neovim: [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) opens `.ipynb` files as text, [molten-nvim](https://github.com/benlubas/molten-nvim) runs cells in a Jupyter kernel with the output under the cell (`<leader>jr` runs the cell), and [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) with [otter.nvim](https://github.com/jmbuhr/otter.nvim) gives code cells in Markdown and Quarto files their language servers. It needs Python tools that CodeArt cannot install for you; `:checkhealth codeart` tells you what is missing. See [Notebooks](notebooks.md).
 
+## Minimap extra
+
+`config.extras.minimap = true`
+
+[xmap.nvim](https://github.com/ivantokar/xmap.nvim) is an Xcode-style minimap: a narrow window beside the current split with a compact copy of the buffer, Tree-sitter symbols with icons (functions, classes, headings, `TODO` markers) and, on each line, how far up or down it is from the cursor. It follows you between splits and uses your colorscheme's highlight groups.
+
+| Keys | What it does |
+|------|--------------|
+| `<leader>Mm` | Toggle the minimap (`:XmapToggle`) |
+| `<leader>Mf` | Move into the minimap: move with the usual motions, `<CR>` jumps to the line, `q` closes it |
+| `<leader>Ms` | Choose which kinds of symbols it shows, for this session (`:XmapSymbols`) |
+| `<leader>Mr` | Redraw it (`:XmapRefresh`) |
+
+xmap's own `<leader>mm` / `<leader>mf` / `<leader>ms` are turned off because `<leader>m` is the `cpp` pack's CMake group. It covers the filetypes it has symbol rules for: Lua, Markdown, C, C++, Rust, Swift, TypeScript and TSX. In other buffers the toggle does nothing; add a filetype to `config.xmap.filetypes` to get a plain-text minimap there. Options go in `config.xmap` (for example `width`, `side = "left"`, `auto_open = true`), see its README.
+
 ## Turning one plugin off
 
 Each plugin in an extra also has a `disable_plugins` flag. `true` drops that plugin while the rest of the extra stays on:
@@ -73,10 +89,11 @@ M.disable_plugins = {
 | git | `diffview` |
 | ai | `codecompanion` |
 | notebooks | `jupytext`, `molten`, `quarto` |
+| minimap | `xmap` |
 
 ## Plugin options
 
-Options are merged into each plugin's setup: `config.flash`, `config.treesitter_textobjects`, `config.grug_far`, `config.diffview`, `config.codecompanion`, `config.jupytext`, `config.molten`, `config.quarto` and `config.otter`. The notebooks extra also has its own `config.notebooks` table (see [Notebooks](notebooks.md#options)).
+Options are merged into each plugin's setup: `config.flash`, `config.treesitter_textobjects`, `config.grug_far`, `config.diffview`, `config.codecompanion`, `config.jupytext`, `config.molten`, `config.quarto`, `config.otter` and `config.xmap`. The notebooks extra also has its own `config.notebooks` table (see [Notebooks](notebooks.md#options)).
 
 ```lua
 M.config = {

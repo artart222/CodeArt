@@ -119,6 +119,7 @@ M.disable_plugins = {
   -- jupytext = false, -- notebooks extra: jupytext.nvim (.ipynb files as text)
   -- molten = false, -- notebooks extra: molten-nvim (run cells, <leader>j)
   -- quarto = false, -- notebooks extra: quarto-nvim and otter.nvim (LSP in cells)
+  -- xmap = false, -- minimap extra: xmap.nvim
 }
 
 -- Extra lazy.nvim plugin specs. Setting this replaces the default list
@@ -252,11 +253,14 @@ M.config = {
   --            .ipynb files as text, molten-nvim runs cells in a kernel
   --            (keys under <leader>j), quarto-nvim + otter.nvim give LSP in
   --            code cells. Needs Python with pynvim and jupyter_client.
+  --   minimap: xmap.nvim, a code minimap beside the window (<leader>Mm
+  --            toggles, <leader>Mf focuses); options in config.xmap
   -- extras = {
   --   editing = false,
   --   git = false,
   --   ai = false,
   --   notebooks = false,
+  --   minimap = false,
   -- },
 
   -- Notebooks extra: how notebooks open and which Python runs molten.

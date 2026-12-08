@@ -46,6 +46,7 @@
 | `<leader>ji` / `<leader>jr` / `<leader>jl` / `<leader>ja` | Normal (`jr` در Visual هم) | extra نوت‌بوک‌ها: شروع kernel / اجرای سلول (یا متن انتخاب‌شده) / اجرای خط / اجرای همهٔ سلول‌ها |
 | `<leader>jR` / `<leader>jo` / `<leader>jh` / `<leader>jd` / `<leader>jk` | Normal | اجرای دوبارهٔ سلول / نشان دادن خروجی / پنهان کردن خروجی / حذف خروجی / قطع kernel |
 | `<leader>jn` / `<leader>jp` | Normal | سلول بعدی / قبلی. جزئیات در صفحهٔ [نوت‌بوک‌ها](notebooks.md) |
+| `<leader>Mm` / `<leader>Mf` / `<leader>Ms` / `<leader>Mr` | Normal | extra مینی‌مپ: باز و بسته کردن / رفتن به داخل مینی‌مپ / انتخاب نمادها / دوباره کشیدن |
 
 ## کلیدهای LSP خود Neovim
 

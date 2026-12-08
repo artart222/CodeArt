@@ -9,11 +9,12 @@ M.config = {
     git = true,     -- diffview-plus
     ai = true,      -- codecompanion (صفحهٔ هوش مصنوعی)
     notebooks = true, -- jupytext، molten، quarto (صفحهٔ نوت‌بوک‌ها)
+    minimap = true, -- xmap.nvim
   },
 }
 ```
 
-`:CodeArtSetup` هر چهار را در سؤال افزونه‌های اختیاری نشان می‌دهد. `:checkhealth codeart` می‌گوید کدام extra روشن است و کدام افزونه‌هایش نصب شده‌اند.
+`:CodeArtSetup` هر پنج را در سؤال افزونه‌های اختیاری نشان می‌دهد. `:checkhealth codeart` می‌گوید کدام extra روشن است و کدام افزونه‌هایش نصب شده‌اند.
 
 ## Extra ویرایش
 
@@ -56,6 +57,21 @@ M.config = {
 
 نوت‌بوک‌های Jupyter در Neovim: [jupytext.nvim](https://github.com/GCBallesteros/jupytext.nvim) فایل‌های `.ipynb` را به‌صورت متن باز می‌کند، [molten-nvim](https://github.com/benlubas/molten-nvim) سلول‌ها را در یک kernel جوپیتر اجرا می‌کند و خروجی را زیر سلول می‌گذارد (`<leader>jr` سلول را اجرا می‌کند)، و [quarto-nvim](https://github.com/quarto-dev/quarto-nvim) همراه [otter.nvim](https://github.com/jmbuhr/otter.nvim) به سلول‌های کد در فایل‌های Markdown و Quarto language server زبانشان را می‌دهد. ابزارهای پایتونی لازم دارد که CodeArt نمی‌تواند برایتان نصب کند؛ `:checkhealth codeart` می‌گوید چه چیزی کم است. صفحهٔ [نوت‌بوک‌ها](notebooks.md) را ببینید.
 
+## Extra مینی‌مپ
+
+`config.extras.minimap = true`
+
+[xmap.nvim](https://github.com/ivantokar/xmap.nvim) یک مینی‌مپ به سبک Xcode است: پنجره‌ای باریک کنار پنجرهٔ فعلی با نسخهٔ فشردهٔ بافر، نمادهای Treesitter با آیکون (تابع، کلاس، سرتیتر، نشانه‌های `TODO`) و فاصلهٔ هر خط تا مکان‌نما به بالا یا پایین. بین پنجره‌ها همراهتان می‌آید و از رنگ‌های colorscheme شما استفاده می‌کند.
+
+| کلید | کارکرد |
+|------|--------|
+| `<leader>Mm` | باز و بسته کردن مینی‌مپ (`:XmapToggle`) |
+| `<leader>Mf` | رفتن به داخل مینی‌مپ: با حرکت‌های معمول جابه‌جا شوید، `<CR>` به آن خط می‌پرد و `q` می‌بندد |
+| `<leader>Ms` | انتخاب نوع نمادهایی که نشان می‌دهد، فقط برای همین نشست (`:XmapSymbols`) |
+| `<leader>Mr` | دوباره کشیدن آن (`:XmapRefresh`) |
+
+کلیدهای خود xmap (`<leader>mm` / `<leader>mf` / `<leader>ms`) خاموش‌اند، چون `<leader>m` گروه CMake بستهٔ `cpp` است. مینی‌مپ برای filetypeهایی کار می‌کند که برایشان قاعدهٔ نماد دارد: Lua، Markdown، C، C++، Rust، Swift، TypeScript و TSX. در بافرهای دیگر کلید کاری نمی‌کند؛ با افزودن filetype به `config.xmap.filetypes` آنجا هم مینی‌مپ ساده (بدون نماد) می‌گیرید. گزینه‌ها در `config.xmap` قرار می‌گیرند (مثلاً `width`، `side = "left"`، `auto_open = true`)؛ README آن را ببینید.
+
 ## خاموش کردن یک افزونه
 
 هر افزونهٔ یک extra یک پرچم در `disable_plugins` هم دارد. مقدار `true` فقط همان افزونه را حذف می‌کند و بقیهٔ extra روشن می‌ماند:
@@ -73,10 +89,11 @@ M.disable_plugins = {
 | git | `diffview` |
 | ai | `codecompanion` |
 | notebooks | `jupytext`، `molten`، `quarto` |
+| minimap | `xmap` |
 
 ## گزینه‌های افزونه‌ها
 
-گزینه‌ها در setup هر افزونه ادغام می‌شوند: `config.flash`، `config.treesitter_textobjects`، `config.grug_far`، `config.diffview`، `config.codecompanion`، `config.jupytext`، `config.molten`، `config.quarto` و `config.otter`. extra نوت‌بوک‌ها جدول خودش را هم دارد: `config.notebooks` (بخش [گزینه‌ها](notebooks.md) را ببینید).
+گزینه‌ها در setup هر افزونه ادغام می‌شوند: `config.flash`، `config.treesitter_textobjects`، `config.grug_far`، `config.diffview`، `config.codecompanion`، `config.jupytext`، `config.molten`، `config.quarto`، `config.otter` و `config.xmap`. extra نوت‌بوک‌ها جدول خودش را هم دارد: `config.notebooks` (بخش [گزینه‌ها](notebooks.md) را ببینید).
 
 ```lua
 M.config = {

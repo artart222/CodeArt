@@ -422,6 +422,15 @@ Notebooks extra (`config.extras = { notebooks = true }`), in `.ipynb`, script, M
 
 See [Notebooks](notebooks.md).
 
+Minimap extra (`config.extras = { minimap = true }`):
+
+| Keys | Action |
+|------|--------|
+| `<leader>Mm` | Minimap: toggle |
+| `<leader>Mf` | Minimap: focus (`<CR>` jumps, `q` closes) |
+| `<leader>Ms` | Minimap: choose the symbols it shows |
+| `<leader>Mr` | Minimap: refresh |
+
 ## Zen and zoom
 
 [snacks.nvim](https://github.com/folke/snacks.nvim) zen (replaces true-zen.nvim). Both maps toggle: press them again to leave the mode.

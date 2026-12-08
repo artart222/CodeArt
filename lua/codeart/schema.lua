@@ -39,6 +39,7 @@ M.config = {
   jupytext = "free",
   molten = "free",
   quarto = "free",
+  xmap = "free",
   otter = "free",
   flash = "free",
   gitsigns = "free",

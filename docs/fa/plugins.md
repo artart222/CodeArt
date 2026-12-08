@@ -58,6 +58,7 @@
 | [flash.nvim](https://github.com/folke/flash.nvim) | پرش با `s` / `S` (`f`، `t` و `/` بدون تغییر)؛ [افزونهٔ اختیاری](extras.md) ویرایش، به‌طور پیش‌فرض خاموش | `config.extras.editing`، سپس `flash` |
 | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`main`) | text objectها و حرکت‌های تابع، کلاس و پارامتر؛ افزونهٔ اختیاری ویرایش | `config.extras.editing`، سپس `treesitter_textobjects` |
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | جست‌وجو و جایگزینی در پروژه (`<leader>fr`)؛ افزونهٔ اختیاری ویرایش | `config.extras.editing`، سپس `grug_far` |
+| [xmap.nvim](https://github.com/ivantokar/xmap.nvim) | مینی‌مپ کد کنار پنجره (`<leader>Mm`)؛ [افزونهٔ اختیاری](extras.md) مینی‌مپ، به‌طور پیش‌فرض خاموش | `config.extras.minimap`، سپس `xmap` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | خروج از حالت insert با دو کلید پشت هم مثل `jk` (پیش‌فرض‌های خود افزونه؛ در CodeArt به‌طور پیش‌فرض خاموش) | `better_escape` |
 
 ## هوش مصنوعی {#ai}

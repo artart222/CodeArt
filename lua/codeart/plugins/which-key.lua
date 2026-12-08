@@ -352,6 +352,11 @@ if require("codeart.extras").enabled("codecompanion") and is_plugin_installed("c
   which_key.add({ { "<leader>a", group = "AI", mode = { "n", "x" } } })
 end
 
+-- Minimap extra; the maps are xmap.nvim's lazy keys (lua/codeart/extras.lua).
+if require("codeart.extras").enabled("xmap") and is_plugin_installed("xmap.nvim") then
+  which_key.add({ { require("codeart.extras").minimap_prefix, group = "Minimap" } })
+end
+
 -- Notebooks extra; the maps are molten's lazy keys (lua/codeart/notebooks.lua).
 if require("codeart.extras").enabled("molten") and is_plugin_installed("molten-nvim") then
   which_key.add({ { require("codeart.notebooks").prefix, group = "Notebook", mode = { "n", "x" } } })

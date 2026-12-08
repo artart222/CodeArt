@@ -3805,7 +3805,7 @@ end)
 
 test("2.8 defaults: extras off, overseer on", function()
   local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
-  eq(d.config.extras, { editing = false, git = false, ai = false, notebooks = false }, "config.extras")
+  eq(d.config.extras, { editing = false, git = false, ai = false, notebooks = false, minimap = false }, "config.extras")
   eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
   for _, k in ipairs({
     "overseer",
@@ -3817,6 +3817,7 @@ test("2.8 defaults: extras off, overseer on", function()
     "jupytext",
     "molten",
     "quarto",
+    "xmap",
   }) do
     eq(d.disable_plugins[k], false, "disable_plugins." .. k)
   end
@@ -4478,7 +4479,7 @@ local plugins = require("lazy.core.config").plugins
 R.specs = {}
 for _, name in ipairs({
   "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim",
-  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim",
+  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim",
 }) do
   R.specs[name] = plugins[name] ~= nil
 end
@@ -4493,6 +4494,7 @@ R.maps = {
   ji = has("<leader>ji", "n"), jr = has("<leader>jr", "n"), jr_x = has("<leader>jr", "x"), jl = has("<leader>jl", "n"),
   ja = has("<leader>ja", "n"), jR = has("<leader>jR", "n"), jo = has("<leader>jo", "n"), jh = has("<leader>jh", "n"),
   jn = has("<leader>jn", "n"), jp = has("<leader>jp", "n"),
+  Mm = has("<leader>Mm", "n"), Mf = has("<leader>Mf", "n"), Ms = has("<leader>Ms", "n"), Mr = has("<leader>Mr", "n"),
 }
 R.flash_loaded = package.loaded["flash"] ~= nil
 R.diffview_loaded = package.loaded["diffview"] ~= nil
@@ -4505,6 +4507,8 @@ R.otter_loaded = package.loaded["otter"] ~= nil
 R.molten_loaded = require("lazy.core.config").plugins["molten-nvim"] ~= nil
   and require("lazy.core.config").plugins["molten-nvim"]._.loaded ~= nil
 R.ipynb_read = #vim.api.nvim_get_autocmds({ event = "BufReadCmd", pattern = "*.ipynb" }) > 0
+R.xmap_loaded = package.loaded["xmap"] ~= nil
+R.xmap_cmd = vim.fn.exists(":XmapToggle") == 2
 ]]
 
 test("extras: off by default; no extra plugins and s is not remapped", function()
@@ -4597,6 +4601,62 @@ test("extras: ai adds codecompanion on <leader>aa and <leader>ai, loaded only wh
   local r3 = boot(box3, EXTRAS_PROBE)
   eq(r3.specs["codecompanion.nvim"], false, "disable_plugins.codecompanion")
   eq(r3.maps.aa, false, "no <leader>aa")
+end)
+
+test("extras: minimap adds xmap.nvim on <leader>M, loaded only when used; cpp's <leader>m stays", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { minimap = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["xmap.nvim"], true, "xmap.nvim")
+  eq(r.specs["flash.nvim"], false, "flash")
+  eq(r.maps.Mm and r.maps.Mf and r.maps.Ms and r.maps.Mr, true, "minimap maps")
+  eq(r.xmap_cmd, true, ":XmapToggle (lazy stub)")
+  eq(r.xmap_loaded, false, "xmap loaded at startup")
+  eq(r.issues, {}, "issues")
+  local box2 = new_box()
+  write(box2.user_file, "return { config = { extras = { minimap = true } }, disable_plugins = { xmap = true } }\n")
+  local r2 = boot(box2, EXTRAS_PROBE)
+  eq(r2.specs["xmap.nvim"], false, "disable_plugins.xmap")
+  eq(r2.maps.Mm, false, "no <leader>Mm")
+end)
+
+test("extras: the minimap opens on <leader>Mm without xmap's own <leader>m maps", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "xmap.nvim")) then
+    error("SKIP xmap.nvim is not installed (sync once with config.extras.minimap = true)", 0)
+  end
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { minimap = true }, xmap = { width = 30 } } }\n")
+  local file = vim.fs.joinpath(box.dir, "m.lua")
+  write(file, "local function a()\n  return 1\nend\n\nlocal function b()\n  return a()\nend\n")
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.edit(%q)
+vim.api.nvim_feedkeys(vim.keycode("<leader>Mm"), "mx", false)
+vim.wait(1000, function() return #vim.api.nvim_tabpage_list_wins(0) > 1 end)
+local wins = vim.api.nvim_tabpage_list_wins(0)
+R.wins = #wins
+for _, w in ipairs(wins) do
+  local b = vim.api.nvim_win_get_buf(w)
+  if b ~= vim.api.nvim_get_current_buf() then
+    R.width = vim.api.nvim_win_get_width(w)
+    R.ft = vim.bo[b].filetype
+  end
+end
+R.mm = vim.fn.maparg("<leader>mm", "n")
+R.ms = vim.fn.maparg("<leader>ms", "n")
+vim.cmd("XmapClose")
+R.after = #vim.api.nvim_tabpage_list_wins(0)
+]],
+      file
+    )
+  )
+  eq(r.wins, 2, "a minimap window next to the file")
+  eq(r.width, 30, "config.xmap.width")
+  eq(r.mm, "", "xmap's <leader>mm is off")
+  eq(r.ms, "", "xmap's <leader>ms is off")
+  eq(r.after, 1, ":XmapClose")
 end)
 
 test("extras: notebooks adds jupytext, molten and quarto with keys on <leader>j, loaded only when used", function()
