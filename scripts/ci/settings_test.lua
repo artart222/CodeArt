@@ -3803,6 +3803,165 @@ R.terminal = type(dap.defaults.fallback.terminal_win_cmd)
   eq(r2.open_ui, false, "auto_open_ui = false")
 end)
 
+------------------------------------------------------------------------------
+-- config.debug.ui: nvim-dap-ui (default) or nvim-dap-view (2.14)
+------------------------------------------------------------------------------
+
+local DEBUG_UI_PROBE = [[
+local plugins = require("lazy.core.config").plugins
+local data = vim.fn.stdpath("data") .. "/lazy/"
+R.ui = require("codeart.debug").ui()
+R.spec_ui = plugins["nvim-dap-ui"] ~= nil
+R.spec_view = plugins["nvim-dap-view"] ~= nil
+R.has_ui = vim.uv.fs_stat(data .. "nvim-dap-ui") ~= nil
+R.has_view = vim.uv.fs_stat(data .. "nvim-dap-view") ~= nil
+R.dap_deps = vim.tbl_map(function(d) return type(d) == "table" and d.name or d end, plugins["nvim-dap"] and plugins["nvim-dap"].dependencies or {})
+R.loaded_at_start = { dapui = package.loaded["dapui"] ~= nil, view = package.loaded["dap-view"] ~= nil }
+-- which-key creates its key maps from the event loop, so wait outside the probe.
+_G.__codeart_async = function(R, done)
+  require("lazy").load({ plugins = { "which-key.nvim" } })
+  local tries = 0
+  local function poll()
+    tries = tries + 1
+    if vim.fn.maparg(vim.g.mapleader .. "dsi", "n") == "" and tries < 60 then
+      return vim.defer_fn(poll, 50)
+    end
+    local function rhs(lhs, mode)
+      local m = vim.fn.maparg(vim.g.mapleader .. lhs, mode, false, true)
+      return m.rhs or ""
+    end
+    R.du, R.de_n, R.de_x = rhs("du", "n"), rhs("de", "n"), rhs("de", "x")
+    local function count(prefix)
+      local n = 0
+      for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.bo[vim.api.nvim_win_get_buf(w)].filetype:find("^" .. prefix) then
+          n = n + 1
+        end
+      end
+      return n
+    end
+    local prefix = R.ui == "dap-view" and "dap%-view" or "dapui"
+    if (R.ui == "dap-view" and R.has_view) or (R.ui == "dap-ui" and R.has_ui) then
+      -- Loading the plugin removes lazy.nvim's own stub of this key.
+      local toggle = (R.du:gsub("<CR>$", ""):gsub("^:", ""))
+      local dap = require("dap")
+      -- What happens when a session starts, then the <leader>du key twice.
+      dap.listeners.after.event_initialized.codeart_dapui()
+      vim.wait(300) -- nvim-dap-ui works in nvim-nio tasks
+      R.opened = count(prefix)
+      vim.cmd(toggle)
+      vim.wait(300)
+      R.toggled_off = count(prefix)
+      vim.cmd(toggle)
+      vim.wait(300)
+      R.toggled_on = count(prefix)
+      R.loaded = { dapui = package.loaded["dapui"] ~= nil, view = package.loaded["dap-view"] ~= nil }
+    end
+    done()
+  end
+  poll()
+end
+]]
+
+test('debug.ui: nvim-dap-ui by default; "dap-view" swaps the plugin and nothing else loads', function()
+  local r = boot(new_box(), DEBUG_UI_PROBE)
+  eq(r.ui, "dap-ui", "default UI")
+  eq(r.spec_ui, true, "nvim-dap-ui on the plugin list")
+  eq(r.spec_view, false, "nvim-dap-view is not on the plugin list")
+  check(
+    vim.tbl_contains(r.dap_deps, "nvim-dap-ui") and not vim.tbl_contains(r.dap_deps, "nvim-dap-view"),
+    "nvim-dap deps"
+  )
+  eq(r.loaded_at_start, { dapui = false, view = false }, "no UI loaded at startup")
+
+  local box = new_box()
+  write(box.user_file, 'return { config = { debug = { ui = "dap-view" } } }\n')
+  local v = boot(box, DEBUG_UI_PROBE)
+  eq(v.issues, {}, "no settings issues")
+  eq(v.ui, "dap-view", "UI")
+  eq(v.spec_ui, false, "nvim-dap-ui is not on the plugin list")
+  eq(v.spec_view, true, "nvim-dap-view on the plugin list")
+  check(
+    vim.tbl_contains(v.dap_deps, "nvim-dap-view") and not vim.tbl_contains(v.dap_deps, "nvim-dap-ui"),
+    "nvim-dap deps"
+  )
+  eq(v.loaded_at_start, { dapui = false, view = false }, "no UI loaded at startup")
+
+  -- disable_plugins.nvim_dap_ui turns off whichever UI is chosen.
+  write(
+    box.user_file,
+    'return { config = { debug = { ui = "dap-view" } }, disable_plugins = { nvim_dap_ui = true } }\n'
+  )
+  local off = boot(box)
+  eq({ off.disable.nvim_dap_ui }, { true }, "disable_plugins.nvim_dap_ui")
+  local spec = boot(box, 'R.view = require("lazy.core.config").plugins["nvim-dap-view"] ~= nil')
+  eq(spec.view, false, "nvim-dap-view is off with disable_plugins.nvim_dap_ui")
+
+  -- config.dapview is plugin options; they pass the settings check.
+  write(box.user_file, 'return { config = { debug = { ui = "dap-view" }, dapview = { winbar = { show = false } } } }\n')
+  eq(boot(box).issues, {}, "config.dapview is known")
+end)
+
+test('debug.ui: only "dap-ui" and "dap-view" are accepted; anything else means nvim-dap-ui and is reported', function()
+  local schema = require("codeart.schema")
+  eq(schema.types({ config = { debug = { ui = "dap-view" } } }), {}, "dap-view")
+  eq(schema.types({ config = { debug = { ui = "dap-ui" } } }), {}, "dap-ui")
+  local wrong = schema.types({ config = { debug = { ui = "dapui" } } })
+  eq(#wrong, 1, "one issue")
+  eq(wrong[1].message, '`config.debug.ui` should be "dap-ui" or "dap-view" (got "dapui")', "message")
+  local num = schema.types({ config = { debug = { ui = 1 } } })
+  eq(num[1].message, "`config.debug.ui` should be a string (got number)", "type")
+
+  local box = new_box()
+  write(box.user_file, 'return { config = { debug = { ui = "dapui" } } }\n')
+  local r = boot(box, 'R.ui = require("codeart.debug").ui()\n' .. HEALTH_PROBE)
+  eq(r.ui, "dap-ui", "an unknown value means nvim-dap-ui")
+  check(
+    r.health:find('`config.debug.ui` should be "dap-ui" or "dap-view" (got "dapui")', 1, true),
+    "settings section\n" .. r.health
+  )
+  check(r.health:find("is not a debug UI, so nvim-dap-ui is used", 1, true), "debugging section\n" .. r.health)
+
+  write(box.user_file, 'return { config = { debug = { ui = "dap-view" } } }\n')
+  local h = boot(box, HEALTH_PROBE).health
+  check(h:find("Debugging (nvim-dap)", 1, true), "debugging section\n" .. h)
+  check(h:find("nvim-dap-view", 1, true), "the active UI is reported\n" .. h)
+  local d = boot(new_box(), HEALTH_PROBE).health
+  check(d:find("nvim-dap-ui", 1, true), "the default UI is reported\n" .. d)
+end)
+
+test("debug.ui: <leader>du, the session auto-open and nvim-dap-ui / nvim-dap-view", function()
+  local r = boot(new_box(), DEBUG_UI_PROBE)
+  if not r.has_ui then
+    error("SKIP nvim-dap-ui is not installed", 0)
+  end
+  eq(r.du, ':lua require("dapui").toggle()<CR>', "<leader>du")
+  eq(r.de_n, '<Cmd>lua require("dapui").eval()<CR>', "<leader>de")
+  eq(r.de_x, '<Cmd>lua require("dapui").eval()<CR>', "<leader>de in visual mode")
+  check(r.opened > 0, "the UI opens when a session starts")
+  eq(r.toggled_off, 0, "<leader>du closes it")
+  eq(r.toggled_on, r.opened, "<leader>du opens it again")
+  eq(r.loaded, { dapui = true, view = false }, "nvim-dap-view is not loaded")
+
+  local box = new_box()
+  write(box.user_file, 'return { config = { debug = { ui = "dap-view" } } }\n')
+  local v = boot(box, DEBUG_UI_PROBE)
+  if not v.has_view then
+    error('SKIP nvim-dap-view is not installed (config.debug.ui = "dap-view")', 0)
+  end
+  eq(v.du, ':lua require("dap-view").toggle()<CR>', "<leader>du")
+  eq(v.de_n, '<Cmd>lua require("dap-view").hover()<CR>', "<leader>de")
+  eq(v.de_x, '<Cmd>lua require("dap-view").hover()<CR>', "<leader>de in visual mode")
+  check(v.opened > 0, "nvim-dap-view opens when a session starts")
+  eq(v.toggled_off, 0, "<leader>du closes it")
+  eq(v.toggled_on, v.opened, "<leader>du opens it again")
+  eq(v.loaded, { dapui = false, view = true }, "nvim-dap-ui is not loaded")
+
+  write(box.user_file, 'return { config = { debug = { ui = "dap-view", auto_open_ui = false } } }\n')
+  local off = boot(box, 'R.listener = require("dap").listeners.after.event_initialized.codeart_dapui ~= nil')
+  eq(off.listener, false, "auto_open_ui = false")
+end)
+
 test("debug: breakpoints are saved per file and come back when it opens", function()
   local box = new_box()
   local file = vim.fs.joinpath(box.dir, "work", "a.lua")
