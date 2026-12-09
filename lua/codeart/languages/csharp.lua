@@ -12,11 +12,20 @@
 --                CodeArt's language server and debugger stay in charge.
 --   debugger     "netcoredbg" (default) or "sharpdbg": Mason's sharpdbg
 --                package as the coreclr adapter (docs/debugging.md#net).
+--   xaml         XAML (.xaml for WPF, WinUI and MAUI, .axaml for Avalonia)
+--                as XML: the xml parser and lemminx (Red Hat's XML server:
+--                well-formedness errors, tag completion and closing,
+--                formatting). There is no XAML language server to install.
+--
+-- Extra Roslyn analyzers come from the project: a PackageReference (or a
+-- Directory.Build.props above several projects) and .editorconfig for the
+-- severities (docs/language-packs.md#csharp-analyzers).
 
 local util = require("codeart.languages.util")
 local razor = util.option("csharp", "razor") == true
 local easy_dotnet = util.option("csharp", "easy_dotnet") == true
 local debugger = util.csharp_debugger()
+local xaml = util.option("csharp", "xaml") == true
 
 -- A roslyn-language-server installed with `dotnet tool install -g`: newer
 -- than Mason's, which Razor cohosting may need. nil when there is none.
@@ -47,6 +56,12 @@ if razor then
   end
 end
 
+if xaml then
+  -- XAML files have no DTD or schema: no "No grammar constraints" hint on
+  -- every file.
+  lsp_config.lemminx = { settings = { xml = { validation = { noGrammar = "ignore" } } } }
+end
+
 local mason = {
   { "roslyn-language-server", needs = "dotnet" },
   { "csharpier", needs = "dotnet" },
@@ -56,19 +71,29 @@ mason[#mason + 1] = debugger == "sharpdbg" and { "sharpdbg", needs = "dotnet" } 
 if razor then
   mason[#mason + 1] = { "html-lsp", needs = "npm" }
 end
+if xaml then
+  mason[#mason + 1] = "lemminx"
+end
+
+local servers = razor and { "html" } or { "roslyn_ls" }
+if xaml then
+  servers[#servers + 1] = "lemminx"
+end
 
 return {
   name = "csharp",
   description = "C#, Razor and Blazor",
-  filetypes = { "cs", "razor" },
-  lsp = razor and { "html" } or { "roslyn_ls" },
+  filetypes = xaml and { "cs", "razor", "xml" } or { "cs", "razor" },
+  -- Neovim does not detect XAML files on its own.
+  filetype = xaml and { extension = { xaml = "xml", axaml = "xml" } } or nil,
+  lsp = servers,
   lsp_config = lsp_config,
   -- With razor on, roslyn.nvim starts Roslyn (as "roslyn") for .cs and
   -- Razor files.
   lsp_managed = razor and { roslyn_ls = "roslyn.nvim" } or nil,
   formatters_by_ft = { cs = { "csharpier" } },
   linters_by_ft = {}, -- the language server reports analyzer diagnostics
-  treesitter = { "c_sharp", "razor" },
+  treesitter = xaml and { "c_sharp", "razor", "xml" } or { "c_sharp", "razor" },
   plugins = {
     {
       "seblyng/roslyn.nvim",
@@ -106,8 +131,11 @@ return {
           -- two servers would report everything twice.
           lsp = { enabled = false },
           -- easy-dotnet's own debugger engine (it bundles all of them; a
-          -- bin_path would override this).
-          debugger = debugger == "sharpdbg" and { engine = "sharpdbg" } or nil,
+          -- bin_path would override this). Not on macOS: the sharpdbg
+          -- easy-dotnet bundles fails to attach there ("Attach to process
+          -- failed: Value does not fall within the expected range"), so
+          -- :Dotnet debug keeps its bundled netcoredbg (an arm64 build).
+          debugger = debugger == "sharpdbg" and vim.fn.has("mac") == 0 and { engine = "sharpdbg" } or nil,
           -- neotest-vstest runs the tests (<leader>T); easy-dotnet's own
           -- runner is still on :Dotnet testrunner.
           test_runner = { auto_start_testrunner = false, neotest_integration = true },

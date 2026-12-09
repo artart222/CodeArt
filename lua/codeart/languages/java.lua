@@ -4,6 +4,14 @@
 -- nvim-jdtls adds the client side of jdtls' code generation and refactors
 -- (<leader>lj in Java buffers, and the code actions), and Lombok runs as a
 -- javaagent when Mason's jdtls package has lombok.jar.
+--
+-- Options (config.language_packs.java, docs/language-packs.md#java):
+--   spring  Spring Boot: spring-boot.nvim starts the Spring Boot language
+--           server (Mason's vscode-spring-boot-tools) for application.yml /
+--           .properties and Java files, and its jdtls extension jars go into
+--           jdtls' bundles (beans, endpoints, :SpringBoot). Off by default.
+
+local spring = require("codeart.languages.util").option("java", "spring") == true
 
 local function debug_bundles()
   local root = require("codeart.languages.install").package_path("java-debug-adapter")
@@ -11,6 +19,36 @@ local function debug_bundles()
     return {}
   end
   return vim.fn.glob(vim.fs.joinpath(root, "extension", "server", "com.microsoft.java.debug.plugin-*.jar"), true, true)
+end
+
+-- The jdtls extension jars of the Spring Boot tools (Spring annotations,
+-- beans and the class path for the Spring Boot language server).
+local function spring_bundles()
+  local root = require("codeart.languages.install").package_path("vscode-spring-boot-tools")
+  if not root then
+    return {}
+  end
+  local jars = {}
+  for _, dir in ipairs({ "extension/jars", "jars", "jdtls" }) do
+    for _, jar in ipairs(vim.fn.glob(vim.fs.joinpath(root, dir, "*.jar"), true, true)) do
+      local name = vim.fs.basename(jar)
+      for _, want in ipairs({
+        "io.projectreactor.reactor-core.jar",
+        "org.reactivestreams.reactive-streams.jar",
+        "jdt-ls-commons.jar",
+        "jdt-ls-extension.jar",
+        "sts-gradle-tooling.jar",
+      }) do
+        if name == want then
+          jars[#jars + 1] = jar
+        end
+      end
+    end
+    if #jars > 0 then
+      break
+    end
+  end
+  return jars
 end
 
 -- Mason's jdtls package ships lombok.jar next to the launcher.
@@ -164,14 +202,37 @@ return {
   lsp_config = {
     jdtls = {
       cmd = jdtls_cmd,
-      init_options = { bundles = debug_bundles() },
+      init_options = { bundles = vim.list_extend(debug_bundles(), spring and spring_bundles() or {}) },
       before_init = jdtls_before_init,
       on_attach = jdtls_keymaps,
     },
   },
   -- The client side of jdtls' code generation and refactors; loaded when
   -- jdtls starts.
-  plugins = { { "mfussenegger/nvim-jdtls", lazy = true } },
+  plugins = {
+    { "mfussenegger/nvim-jdtls", lazy = true },
+    -- Spring Boot (java.spring): the Spring Boot language server for
+    -- application.yml / .properties and Java files, and :SpringBoot (beans,
+    -- endpoints, annotations). Options go in config.spring_boot.
+    {
+      "JavaHello/spring-boot.nvim",
+      enabled = spring,
+      ft = { "java", "yaml", "jproperties" },
+      cmd = "SpringBoot",
+      dependencies = { "mfussenegger/nvim-jdtls" },
+      opts = function()
+        local user = require("codeart.settings").config.spring_boot
+        return vim.tbl_deep_extend("force", {
+          -- Only in Spring Boot projects (a spring-boot dependency or plugin
+          -- in pom.xml / build.gradle), not in every Java project.
+          project_filter = function(root_dir)
+            local ok, util = pcall(require, "spring_boot.util")
+            return not ok or util.has_spring_boot_dependency(root_dir)
+          end,
+        }, type(user) == "table" and user or {})
+      end,
+    },
+  },
   formatters_by_ft = {}, -- jdtls formats
   linters_by_ft = {},
   treesitter = { "java" },
@@ -223,12 +284,26 @@ return {
   -- :NeotestJava setup once to download the JUnit console launcher.
   test_plugins = { { "rcasia/neotest-java" } },
   test = function()
-    return require("codeart.languages.util").neotest_adapter("neotest-java", {})
+    local adapter = require("codeart.languages.util").neotest_adapter("neotest-java", {})
+    -- Its file check matches *Test.kt too; Kotlin tests belong to the kotlin
+    -- pack's Gradle adapter.
+    local is_test_file = adapter.is_test_file
+    return setmetatable({
+      is_test_file = function(file)
+        return not file:match("%.kts?$") and is_test_file(file)
+      end,
+    }, { __index = adapter })
   end,
-  mason = {
-    { "jdtls", needs = "java" },
-    { "java-debug-adapter", needs = "java" },
-  },
+  mason = (function()
+    local list = {
+      { "jdtls", needs = "java" },
+      { "java-debug-adapter", needs = "java" },
+    }
+    if spring then
+      list[#list + 1] = { "vscode-spring-boot-tools", needs = "java" }
+    end
+    return list
+  end)(),
   -- Run templates (<leader>R, :CodeArtRun; docs/running.md). The project's
   -- ./mvnw or ./gradlew is used when there is one.
   run = (function()
@@ -267,13 +342,43 @@ return {
         end,
       }
     end
+    -- Spring Boot projects: the spring-boot Maven / Gradle plugin is there.
+    local function boot(ctx)
+      for _, f in ipairs({ "pom.xml", "build.gradle", "build.gradle.kts" }) do
+        local fd = ctx.root and io.open(vim.fs.joinpath(ctx.root, f), "r")
+        if fd then
+          local text = fd:read("*a")
+          fd:close()
+          if text:find("spring%-boot") or text:find("org%.springframework%.boot") then
+            return true
+          end
+        end
+      end
+      return false
+    end
+    local function spring_task(t, desc, tags)
+      t.when, t.desc, t.tags = boot, desc, tags
+      return t
+    end
     return {
+      spring_task(maven("spring-boot:run"), "Run the Spring Boot application", { "RUN" }),
+      spring_task(maven("spring-boot:test-run"), "Run the application with the test class path (Testcontainers, ...)"),
+      spring_task(gradle("bootRun"), "Run the Spring Boot application", { "RUN" }),
+      spring_task(gradle("bootTestRun"), "Run the application with the test class path (Testcontainers, ...)"),
       maven("compile", { "BUILD" }),
       maven("package"),
       maven("test", { "TEST" }),
       maven("clean", { "CLEAN" }),
       gradle("build", { "BUILD" }),
-      gradle("run", { "RUN" }),
+      -- Android projects have no `run` task: the Android extra's tasks
+      -- (installDebug, ...) are there instead.
+      (function()
+        local t = gradle("run", { "RUN" })
+        t.when = function(ctx)
+          return not require("codeart.android").is_android(ctx.root)
+        end
+        return t
+      end)(),
       gradle("test", { "TEST" }),
       gradle("clean", { "CLEAN" }),
       -- A single file (Java 11+ runs a source file directly).

@@ -594,6 +594,14 @@ local function check_languages()
       end
       health.ok("csharp: sharpdbg " .. (version or "") .. " is the .NET debugger")
       local minor = version and tonumber(version:match("^0%.1%.(%d+)"))
+      -- Tested on macOS: 0.1.13 (Mason's) attaches to the test host of
+      -- <leader>Td but never stops at a breakpoint or finishes; 0.1.22 does.
+      if minor and minor < 22 then
+        health.warn(
+          "csharp: sharpdbg " .. version .. " does not stop in tests debugged with <leader>Td (neotest-vstest)",
+          { "Install 0.1.22 or later (it needs the .NET 11 runtime): :MasonInstall sharpdbg@0.1.22" }
+        )
+      end
       if minor and minor >= 18 and fn.executable("dotnet") == 1 then
         local runtimes = fn.system({ "dotnet", "--list-runtimes" })
         if not runtimes:find("Microsoft.NETCore.App 11%.") then
@@ -627,7 +635,7 @@ local function check_languages()
     if arch == "x86_64" then
       health.warn(
         "csharp: netcoredbg is the Intel build (" .. real .. "), which cannot debug arm64 .NET programs",
-        util.use_codeart_registry()
+        util.use_arm64_netcoredbg()
             and { "Reinstall it to get the arm64 build: :MasonUninstall netcoredbg, then :MasonInstall netcoredbg" }
           or { "Install an arm64 netcoredbg (https://github.com/Samsung/netcoredbg/releases) and put it on PATH" }
       )
@@ -644,6 +652,72 @@ local function check_languages()
         "cpp: cmake-tools.nvim needs cmake on PATH; it stays off in CMake projects until then"
           .. (cmd and (" (" .. cmd .. ")") or "")
       )
+    end
+  end
+  if
+    vim.tbl_contains(languages.names, "java") and require("codeart.languages.util").option("java", "spring") == true
+  then
+    -- spring-boot.nvim starts the server from Mason's vscode-spring-boot-tools
+    -- (or a VS Code extension, or config.spring_boot.ls_path).
+    local root = install.package_path("vscode-spring-boot-tools")
+    local jar = root
+      and fn.glob(vim.fs.joinpath(root, "extension", "language-server", "spring-boot-language-server*.jar"), true, true)[1]
+    local user = require("codeart.settings").config.spring_boot
+    local ls_path = type(user) == "table" and type(user.ls_path) == "string" and user.ls_path or nil
+    if jar then
+      health.ok("java: the Spring Boot language server is installed (" .. short(jar) .. ")")
+    elseif ls_path and vim.uv.fs_stat(ls_path) then
+      health.ok("java: the Spring Boot language server is config.spring_boot.ls_path (" .. short(ls_path) .. ")")
+    else
+      health.warn(
+        "java: java.spring is on, but the Spring Boot language server (Mason's vscode-spring-boot-tools) is not installed",
+        { "Run :CodeArtLanguages install (or :MasonInstall vscode-spring-boot-tools)" }
+      )
+    end
+  end
+  if vim.tbl_contains(languages.names, "cpp") then
+    local tool = require("codeart.compile_commands").tool()
+    if tool then
+      health.ok("cpp: " .. tool .. " is there for :CodeArtCompileCommands (compile_commands.json without CMake)")
+    else
+      local cmd = hints.advice("bear")
+      health.info(
+        "cpp: :CodeArtCompileCommands needs bear or compiledb to write compile_commands.json in projects without CMake"
+          .. " ("
+          .. (cmd and (cmd .. ", or ") or "")
+          .. "pip install compiledb)"
+      )
+    end
+  end
+  if vim.tbl_contains(languages.names, "erlang") then
+    -- ELP needs erl at run time; Mason builds Erlang LS with rebar3, and
+    -- rebar3 projects need it for builds and ELP's project model.
+    -- (A value other than "elp" / "erlangls" is reported with the settings
+    -- types and means "elp".)
+    local server = require("codeart.languages.util").option("erlang", "server") == "erlangls" and "erlangls" or "elp"
+    health.ok(
+      server == "elp"
+          and 'erlang: language server ELP (language_packs.erlang.server = "erlangls" switches to Erlang LS)'
+        or 'erlang: language server Erlang LS (archived upstream; language_packs.erlang.server = "elp" switches to ELP)'
+    )
+    if fn.executable("erl") == 1 then
+      health.ok("erlang: erl is on PATH")
+    else
+      local cmd = hints.advice("erlang")
+      health.warn("erlang: no erl on PATH; the language server and the run templates need Erlang/OTP", { cmd })
+    end
+    if fn.executable("rebar3") == 1 then
+      health.ok("erlang: rebar3 is on PATH")
+    else
+      local cmd = hints.advice("rebar3")
+      local why = server == "erlangls" and "Mason needs it to build Erlang LS, and rebar3 projects need it to build"
+        or "rebar3 projects need it to build, and ELP to read their structure"
+      local msg = "erlang: no rebar3 on PATH; " .. why
+      if server == "erlangls" then
+        health.warn(msg, { cmd })
+      else
+        health.info(msg .. (cmd and (" (" .. cmd .. ")") or ""))
+      end
     end
   end
   if vim.tbl_contains(languages.names, "clojure") then
@@ -685,6 +759,7 @@ M.test_runners = {
   rust = { "cargo" },
   cpp = { "ctest" },
   java = { "java" },
+  kotlin = { "gradle" },
   csharp = { "dotnet" },
   php = { "php" },
   ruby = { "ruby" },
@@ -804,6 +879,8 @@ local function check_extras()
   for _, group in ipairs(extras.order) do
     if not extras.on(group) then
       health.info(string.format("%s: off (config.extras.%s = true turns it on)", group, group))
+    elseif #extras.groups[group] == 0 then
+      health.ok(string.format("%s: on", group))
     else
       local parts, missing = {}, {}
       for _, flag in ipairs(extras.groups[group]) do
@@ -839,6 +916,10 @@ local function check_extras()
   -- Python, pynvim, jupyter_client, the jupytext command and images.
   if extras.on("notebooks") then
     require("codeart.notebooks").health()
+  end
+  -- The SDK, adb, the emulator, a JDK and the project.
+  if extras.on("android") then
+    require("codeart.android").health()
   end
 end
 

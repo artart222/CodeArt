@@ -51,6 +51,16 @@ nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
 
 A check whose program is not on PATH is skipped; `CODEART_PACK_STRICT=1` (set in CI) fails instead. A pack without a fixture is skipped.
 
+### Android extra tests
+
+`.github/workflows/android.yml` checks the [Android extra](extras.md#android-extra) against the Android SDK on an Ubuntu runner, when the extra's files change, once a week and by hand. It runs the Android settings tests (`CODEART_TEST_FILTER=android`) and `scripts/ci/android_check.lua`, which checks that the SDK, `adb` and `emulator -list-avds` are found, reads the application id of `scripts/ci/fixtures/android` and builds it with `assembleDebug` started by the extra. Run it locally from a sandbox with the extra on and an SDK in `ANDROID_HOME`:
+
+```bash
+ANDROID_FIXTURE=scripts/ci/fixtures/android nvim --headless -c "luafile scripts/ci/android_check.lua"
+```
+
+The settings tests cover the rest on every OS with stand-in `adb`, `emulator` and `gradlew` scripts (skipped on Windows).
+
 ### Startup budget
 
 The `startup budget` job in `.github/workflows/ci.yml` runs `scripts/ci/startup_budget.lua` on an Ubuntu runner with the default settings: the median of 20 headless `nvim --startuptime` runs (after 3 warm-up runs) for the dashboard and for opening a Lua file, and the number of plugins loaded at startup. The table goes to the job summary.

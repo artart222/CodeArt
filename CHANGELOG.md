@@ -1,5 +1,66 @@
 # Changelog
 
+## [2.13.0] - 2026-12-09
+
+### Highlights
+
+- **An Android extra** (`config.extras.android`): Gradle tasks through overseer, an `adb` device picker, an emulator launcher, and a logcat buffer filtered to your app, under `<leader>A` and `:CodeArtAndroid`, with SDK detection and `:checkhealth` warnings. No plugins are added.
+- **The `java` pack** no longer offers `gradle run` in Android projects.
+
+### Added
+
+- **An Android extra.** `config.extras.android = true` builds, installs, runs and shows the logs of Android apps from Neovim, with keys under `<leader>A` and `:CodeArtAndroid`. `<leader>Ag` picks a Gradle task (`assembleDebug`, `installDebug`, `test`, `connectedAndroidTest`, `lint`, `clean`, `bundleRelease`, your `config.android.gradle_tasks` or any other), run through overseer.nvim (a terminal split when overseer is off) and also listed in `<leader>Rp` as `android: <task>`; `<leader>Ab` / `<leader>Ai` / `<leader>At` build, install and test the variant (`config.android.variant`), and `<leader>Ar` installs and starts the app. `<leader>Ad` picks the device from `adb devices` (Gradle gets it as `ANDROID_SERIAL`, adb as `-s`; a single connected device is used without asking), `<leader>Ae` starts an AVD from `emulator -list-avds` and uses it once it has booted, and `<leader>Al` starts or stops a logcat buffer filtered to the app's processes (followed across restarts), from `config.android.logcat_level` up, with errors and warnings colored. The SDK is found through `config.android.sdk`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `local.properties` or the usual install folder, and every key says what to set or install when a tool is missing; `:checkhealth codeart` has an "Android extra" section (SDK, adb, emulator and AVDs, the JDK for Gradle, the project, a reminder to add the `kotlin` / `java` packs). No plugin is added. See [Android extra](docs/extras.md#android-extra).
+
+### Changed
+
+- **`java`: no `gradle run` task in Android projects.** Android apps have no `run` task (the plugin for that is `application`), so the `java` pack's `gradle run` template is no longer offered when the project uses the Android Gradle plugin; with the Android extra on, use `<leader>Ar` instead.
+
+### Fixed
+
+- **Android extra: the `android:` templates in `<leader>Rp` pick the device too.** Before a task that needs a device (`install...`, `uninstall...`, `connected...`) starts, also when it is rerun with `<leader>Rr`, the device is checked against `adb devices`: the picked device while it is connected, else the only connected one, else the picker asks. Cancelling the picker does not start the task.
+
+## [2.12.0] - 2026-12-08
+
+### Highlights
+
+- **Spring Boot in the `java` pack** (`language_packs.java.spring`): the Spring Boot language server and spring-boot.nvim for `application.yml` / `.properties`, beans, endpoints and `bootRun` tasks.
+- **An `erlang` pack** with two language servers you choose between: ELP (default) or Erlang LS (`language_packs.erlang.server`).
+- **Kotlin tests through neotest**, **`:CodeArtCompileCommands`** for C/C++ projects without CMake, and **a minimap extra** (`config.extras.minimap`).
+- **Python multi-root workspaces** (`python.extra_roots`), **XAML** in the `csharp` pack (opt-in) and docs for extra Roslyn analyzers.
+- **jdtls installs again**: CodeArt's Mason registry replaces mason-org's broken jdtls download.
+
+### Added
+
+- **An `erlang` pack** (aliases `erl`, `otp`, `rebar`, `rebar3`) with two language servers, picked by `language_packs.erlang.server`: `"elp"` (default), WhatsApp's [Erlang Language Platform](https://whatsapp.github.io/erlang-language-platform/), or `"erlangls"`, [Erlang LS](https://erlang-ls.github.io/), which is archived upstream and no longer in nvim-lspconfig but still built by Mason (with rebar3); CodeArt brings its server config. Only the picked server is installed and started, even when both are in Mason. The tree-sitter `erlang` parser, erlfmt formatting when it is installed (else Erlang LS formats), and `<leader>R` tasks: `rebar3 compile` / `shell` / `eunit` / `ct` / `dialyzer`, `escript <file>` and `erl <file>`. `:checkhealth codeart` shows the server and whether `erl` and `rebar3` are installed. No debugger yet. See [Erlang](docs/language-packs.md#erlang).
+- **A minimap extra.** `config.extras.minimap = true` adds [xmap.nvim](https://github.com/ivantokar/xmap.nvim), an Xcode-style minimap beside the current window with Tree-sitter symbols and the distance of each line from the cursor (Lua, Markdown, C, C++, Rust, Swift, TypeScript). `<leader>Mm` toggles it, `<leader>Mf` moves into it (`<CR>` jumps), `<leader>Ms` picks the symbol kinds it shows and `<leader>Mr` redraws it; xmap's own `<leader>m...` keys are off so the `cpp` pack's CMake keys keep working. It loads only on those keys or its `:Xmap...` commands. `disable_plugins.xmap`, options in `config.xmap`, offered by `:CodeArtSetup` and listed by `:checkhealth codeart`. See [Minimap extra](docs/extras.md#minimap-extra).
+- **Kotlin tests through neotest.** The `kotlin` pack brings [neotest-gradle](https://github.com/weilbith/neotest-gradle): `<leader>T` runs JUnit 4 / 5 and kotlin.test tests in `*Test.kt` files of Gradle projects (`gradlew` when the project has one), with results and failure diagnostics from Gradle's JUnit XML reports, including with Gradle 9. neotest-java no longer picks up `*Test.kt` files, so the two packs share a mixed project. `:checkhealth codeart` checks for `gradle`. Kotest specs and Maven-only Kotlin projects still run from `<leader>R`. See [Kotlin](docs/testing.md#kotlin).
+- **Python multi-root workspaces.** `language_packs.python.extra_roots = { "../shared-lib", ... }` gives basedpyright more project folders, as `extraPaths` and as workspace folders: imports from them resolve, and go to definition, references and the workspace symbol search reach across all of them. `require("codeart.languages.util").python_roots(true)` returns the working directory and those folders, for a grep or file search across every root. See [Python: several projects at once](docs/language-packs.md#python).
+- **`:CodeArtCompileCommands`** in the `cpp` pack, for projects without CMake: runs the build command (asks, `make` by default) under [Bear](https://github.com/rizsotto/Bear) or [compiledb](https://github.com/nickdiego/compiledb), whichever is installed, writes `compile_commands.json` in the project folder, reports how many files it recorded and restarts clangd. `:checkhealth codeart` says which tool it found. The C/C++ docs also cover clangd with Visual Studio solutions (Clang Power Tools, an MSBuild logger, `compile_flags.txt` with `--driver-mode=cl`). Packs get a `commands` field for user commands. See [Projects without CMake](docs/language-packs.md#compile-commands).
+- **XAML in the `csharp` pack (opt-in).** `language_packs.csharp.xaml = true` opens `.xaml` (WPF, WinUI, MAUI) and `.axaml` (Avalonia) files as XML with the tree-sitter `xml` parser and [lemminx](https://github.com/eclipse-lemminx/lemminx) (Mason's `lemminx`): mismatched tags are reported as you type, tags complete and close, and the file formats. There is no XAML-aware language server to install. The C# docs now show how to add extra Roslyn analyzers (a `PackageReference` or `Directory.Build.props`, severities in `.editorconfig`) and that Roslyn needs a `.sln` / `.slnx` to load a project's analyzers. See [C# and .NET](docs/language-packs.md#csharp).
+- **Spring Boot in the `java` pack (opt-in).** `language_packs.java.spring = true` installs Mason's `vscode-spring-boot-tools` and loads [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim): in Spring Boot projects the Spring Boot language server completes and validates `application.yml` / `application.properties` keys and values, and the workspace symbol search and `:SpringBoot` list beans (`@+`), request mappings (`@/`) and annotations. jdtls starts with the tools' extension jars as bundles. `<leader>R` gets `mvn spring-boot:run`, `mvn spring-boot:test-run`, `gradle bootRun` and `gradle bootTestRun` in Spring Boot projects; `:checkhealth codeart` says whether the server is installed. Options go in `config.spring_boot`. See [Java](docs/language-packs.md#java).
+
+### Fixed
+
+- **`java`: jdtls installs again.** mason-org's jdtls package (v1.64.0) downloads `jdt-language-server-1.64.0-202610191322.tar.gz` from Eclipse's snapshots folder, a build that does not exist, so `:MasonInstall jdtls` and the language packs CI failed (404, `wget` exit 8). CodeArt's own Mason registry now has a jdtls entry that downloads the same 1.64.0 release from Eclipse's milestones folder (`lua/codeart/mason_registry/jdtls.lua`, removed once mason-org's package works). The registry is now listed on every system, not only on Apple silicon, where it still holds the arm64 netcoredbg.
+
+## [2.11.1] - 2026-12-08
+
+### Highlights
+
+- **`:Dotnet debug` stops at breakpoints on macOS again** with `debugger = "sharpdbg"`: it keeps easy-dotnet's netcoredbg there.
+- **`:checkhealth codeart` warns about sharpdbg older than 0.1.22**, which cannot debug tests with `<leader>Td`.
+- **Docs:** the Clojure cache folders with a `.gitignore` snippet, and how Conjure reaches Fennel and Common Lisp.
+
+### Fixed
+
+- `csharp`: with `debugger = "sharpdbg"` and `easy_dotnet`, `:Dotnet debug` on macOS keeps easy-dotnet's bundled netcoredbg; its bundled sharpdbg failed to attach ("Value does not fall within the expected range") and the breakpoint never stopped. `<F5>`, launch.json and `<leader>Td` still use sharpdbg.
+- `csharp`: `:checkhealth codeart` warns when sharpdbg is older than 0.1.22 (Mason installs 0.1.13): that version attaches to the test host of `<leader>Td` but never stops at a breakpoint. The debugging docs say to install `sharpdbg@0.1.22`.
+
+### Documentation
+
+- `clojure`: how Conjure reaches Fennel (`fennel` on PATH) and Common Lisp (a Swank server on port 4005).
+- `clojure`: the cache folders clojure-lsp and clj-kondo write into a project (`.lsp/.cache/`, `.clj-kondo/.cache/`), with a `.gitignore` snippet.
+
 ## [2.11.0] - 2026-12-07
 
 ### Highlights

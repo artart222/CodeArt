@@ -166,6 +166,12 @@ jobs:
         with:
           otp-version: "28"
           elixir-version: "1.19"
+      # Mason's ELP is built for OTP 27; Erlang LS is built with rebar3.
+      - if: matrix.pack == 'erlang'
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          rebar3-version: "3"
       - if: matrix.pack == 'tex'
         run: sudo apt-get install -y latexmk texlive-latex-base chktex
       - if: matrix.pack == 'csharp'
@@ -202,7 +208,12 @@ jobs:
         run: |
           mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" user
           ln -sfn "$CODEART_ROOT" "$XDG_CONFIG_HOME/nvim"
-          printf 'return { languages = { "%s" } }\n' "$PACK" > user/settings.lua
+          if [ "$PACK" = "java" ]; then
+            # The java fixture is a Spring Boot project: check java.spring too.
+            printf 'return { languages = { "java" }, config = { language_packs = { java = { spring = true } } } }\n' > user/settings.lua
+          else
+            printf 'return { languages = { "%s" } }\n' "$PACK" > user/settings.lua
+          fi
 
       - name: Install plugins
         run: nvim --headless -c "Lazy! restore" -c qa
@@ -219,9 +230,21 @@ jobs:
         run: nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
         timeout-minutes: 15
 
+      # The erlang pack has two servers (language_packs.erlang.server): the
+      # steps above checked ELP, the default; check Erlang LS too.
+      - name: Erlang LS (erlang.server = "erlangls")
+        if: matrix.pack == 'erlang'
+        env:
+          CODEART_PACK_STRICT: "1"
+        run: |
+          printf 'return { languages = { "erlang" }, config = { language_packs = { erlang = { server = "erlangls" } } } }\n' > user/settings.lua
+          nvim --headless --cmd "luafile scripts/ci/install_check.lua"
+          nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
+        timeout-minutes: 25
+
       # The other packs' neotest fixtures run in ci.yml (job neotest).
       - name: Tests through neotest
-        if: contains(fromJSON('["php", "ruby", "dart", "elixir"]'), matrix.pack)
+        if: contains(fromJSON('["kotlin", "php", "ruby", "dart", "elixir"]'), matrix.pack)
         env:
           CODEART_FIXTURES_STRICT: "1"
         run: nvim -l scripts/ci/neotest_fixtures.lua "$PACK"

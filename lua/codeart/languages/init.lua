@@ -43,6 +43,9 @@
 --                    PATH to be useful (any of a list is enough) when no
 --                    Mason package says so, e.g. "dart" for a server that
 --                    comes with its SDK; :checkhealth codeart reports it
+--   commands         table<string, { [1]: fun(opts), desc?: string, nargs?:
+--                    string|integer, complete?: any }>, user commands
+--                    created while the pack is active
 --   run              run and build templates for overseer.nvim (<leader>R),
 --                    offered whether or not the pack is active; fields in
 --                    lua/codeart/run_templates.lua
@@ -62,6 +65,7 @@ M.builtin = {
   "dart",
   "docker",
   "elixir",
+  "erlang",
   "go",
   "java",
   "kotlin",
@@ -145,6 +149,10 @@ M.aliases = {
   exs = "elixir",
   phoenix = "elixir",
   heex = "elixir",
+  erl = "erlang",
+  otp = "erlang",
+  rebar = "erlang",
+  rebar3 = "erlang",
   clj = "clojure",
   cljs = "clojure",
   clojurescript = "clojure",
@@ -182,6 +190,7 @@ M.fields = {
   mason = "mason",
   needs = "needs",
   run = "run",
+  commands = "commands",
 }
 
 -- Filled by setup().
@@ -275,6 +284,22 @@ function M.validate(pack, name)
             bad(key .. "." .. k, "a list of strings")
           elseif kind == "map_of_tables" and type(item) ~= "table" then
             bad(key .. "." .. k, "a table")
+          end
+        end
+      end
+    elseif kind == "commands" then
+      if type(v) ~= "table" then
+        bad(key, "a table")
+      else
+        for k, item in pairs(v) do
+          if
+            type(k) ~= "string"
+            or not k:match("^%u[%w]*$")
+            or type(item) ~= "table"
+            or type(item[1]) ~= "function"
+          then
+            bad(key, 'a table like { MyCommand = { function(opts) end, desc = "..." } }')
+            break
           end
         end
       end
@@ -571,6 +596,17 @@ function M.setup(values)
     end
   end
   values.languages = vim.deepcopy(names)
+  for _, pack in ipairs(M.packs) do
+    for cmd, def in pairs(type(pack.commands) == "table" and pack.commands or {}) do
+      if type(def) == "table" and type(def[1]) == "function" then
+        pcall(vim.api.nvim_create_user_command, cmd, def[1], {
+          nargs = def.nargs or "*",
+          complete = def.complete,
+          desc = def.desc,
+        })
+      end
+    end
+  end
 
   local msgs = {}
   local msg = M.message(unknown, invalid)

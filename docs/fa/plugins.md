@@ -58,6 +58,7 @@
 | [flash.nvim](https://github.com/folke/flash.nvim) | پرش با `s` / `S` (`f`، `t` و `/` بدون تغییر)؛ [افزونهٔ اختیاری](extras.md) ویرایش، به‌طور پیش‌فرض خاموش | `config.extras.editing`، سپس `flash` |
 | [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects) (`main`) | text objectها و حرکت‌های تابع، کلاس و پارامتر؛ افزونهٔ اختیاری ویرایش | `config.extras.editing`، سپس `treesitter_textobjects` |
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | جست‌وجو و جایگزینی در پروژه (`<leader>fr`)؛ افزونهٔ اختیاری ویرایش | `config.extras.editing`، سپس `grug_far` |
+| [xmap.nvim](https://github.com/ivantokar/xmap.nvim) | مینی‌مپ کد کنار پنجره (`<leader>Mm`)؛ [افزونهٔ اختیاری](extras.md) مینی‌مپ، به‌طور پیش‌فرض خاموش | `config.extras.minimap`، سپس `xmap` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | خروج از حالت insert با دو کلید پشت هم مثل `jk` (پیش‌فرض‌های خود افزونه؛ در CodeArt به‌طور پیش‌فرض خاموش) | `better_escape` |
 
 ## هوش مصنوعی {#ai}
@@ -98,7 +99,7 @@
 |--------|--------|------|
 | [overseer.nvim](https://github.com/stevearc/overseer.nvim) | اجرا و ساخت کارهای پروژه (`<leader>R`، `:CodeArtRun`، `:CodeArtBuild`؛ [اجرا و ساخت پروژه](running.md) را ببینید) | `overseer` |
 | [neotest](https://github.com/nvim-neotest/neotest) | اجرا و دیباگ تست‌ها (`<leader>T`، [اجرای تست‌ها](testing.md) را ببینید) | `neotest` |
-| [neotest-plenary](https://github.com/nvim-neotest/neotest-plenary)، [neotest-python](https://github.com/nvim-neotest/neotest-python)، [neotest-golang](https://github.com/fredrikaverpil/neotest-golang)، [neotest-jest](https://github.com/nvim-neotest/neotest-jest)، [neotest-vitest](https://github.com/marilari88/neotest-vitest)، [neotest-ctest](https://github.com/orjangj/neotest-ctest)، [neotest-java](https://github.com/rcasia/neotest-java)، [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | adapterهای تست، فقط با بستهٔ زبانشان نصب می‌شوند | بستهٔ زبان و `neotest` |
+| [neotest-plenary](https://github.com/nvim-neotest/neotest-plenary)، [neotest-python](https://github.com/nvim-neotest/neotest-python)، [neotest-golang](https://github.com/fredrikaverpil/neotest-golang)، [neotest-jest](https://github.com/nvim-neotest/neotest-jest)، [neotest-vitest](https://github.com/marilari88/neotest-vitest)، [neotest-ctest](https://github.com/orjangj/neotest-ctest)، [neotest-java](https://github.com/rcasia/neotest-java)، [neotest-gradle](https://github.com/weilbith/neotest-gradle)، [neotest-vstest](https://github.com/Nsidorenco/neotest-vstest) | adapterهای تست، فقط با بستهٔ زبانشان نصب می‌شوند | بستهٔ زبان و `neotest` |
 | [resession.nvim](https://github.com/stevearc/resession.nvim) | نشست برای هر پوشه، هنگام خروج ذخیره و به‌صورت دستی بارگذاری می‌شود | `config.sessions.enabled` (به‌طور پیش‌فرض خاموش) |
 
 ## تم‌ها {#themes}

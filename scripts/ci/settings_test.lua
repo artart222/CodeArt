@@ -918,7 +918,7 @@ test("languages: every built-in pack loads and passes validation", function()
   end
   local plugins = has("nvim-lspconfig") and has("conform.nvim") and has("nvim-lint") and has("nvim-treesitter")
   local ts_queries = vim.fs.joinpath(lazy, "nvim-treesitter", "runtime", "queries")
-  eq(#L.builtin, 28, "number of built-in packs")
+  eq(#L.builtin, 29, "number of built-in packs")
   for _, name in ipairs(L.builtin) do
     local ok, pack = pcall(require, "codeart.languages." .. name)
     check(ok, name .. ": failed to load: " .. tostring(pack))
@@ -939,7 +939,10 @@ test("languages: every built-in pack loads and passes validation", function()
     check(#(pack.mason or {}) > 0 or pack.needs ~= nil, name .. ": mason (or needs, for tools from an SDK)")
     if plugins then
       for _, server in ipairs(vim.list_extend(vim.deepcopy(pack.lsp), vim.tbl_keys(pack.lsp_managed or {}))) do
-        check(has("nvim-lspconfig/lsp/" .. server .. ".lua"), name .. ": unknown server " .. server)
+        check(
+          has("nvim-lspconfig/lsp/" .. server .. ".lua") or (pack.lsp_config or {})[server] ~= nil,
+          name .. ": unknown server " .. server
+        )
       end
       for _, list in pairs(pack.formatters_by_ft or {}) do
         for _, f in ipairs(list) do
@@ -975,7 +978,7 @@ test("languages: every built-in pack at once boots without errors", function()
   )
   write(box.user_file, "return { languages = { " .. all .. " } }\n")
   local r = boot(box, LANG_PROBE)
-  eq(#r.lang_names, 28, "active packs")
+  eq(#r.lang_names, 29, "active packs")
   eq(lang_warnings(r), {}, "warnings")
   check(not has_note(r, ".", ERROR), "error notification")
 end)
@@ -2572,12 +2575,17 @@ end)
 
 test("csharp: Apple silicon gets the arm64 netcoredbg from CodeArt's Mason registry", function()
   local util = require("codeart.languages.util")
-  eq(util.use_codeart_registry({ sysname = "Darwin", machine = "arm64" }), true, "Apple silicon")
-  eq(util.use_codeart_registry({ sysname = "Darwin", machine = "x86_64" }), false, "Intel Mac")
-  eq(util.use_codeart_registry({ sysname = "Linux", machine = "arm64" }), false, "Linux")
+  eq(util.use_arm64_netcoredbg({ sysname = "Darwin", machine = "arm64" }), true, "Apple silicon")
+  eq(util.use_arm64_netcoredbg({ sysname = "Darwin", machine = "x86_64" }), false, "Intel Mac")
+  eq(util.use_arm64_netcoredbg({ sysname = "Linux", machine = "arm64" }), false, "Linux")
 
+  local u0 = vim.uv.os_uname()
   local index = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "init.lua"))
-  eq(index, { netcoredbg = "codeart.mason_registry.netcoredbg" }, "registry index")
+  local apple = u0.sysname == "Darwin" and u0.machine == "arm64"
+  eq(index, {
+    jdtls = "codeart.mason_registry.jdtls",
+    netcoredbg = apple and "codeart.mason_registry.netcoredbg" or nil,
+  }, "registry index")
   local spec = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "netcoredbg.lua"))
   eq(spec.name, "netcoredbg", "name")
   check(spec.source.id:find("^pkg:github/Samsung/netcoredbg@") ~= nil, "source")
@@ -2616,18 +2624,40 @@ local u = vim.uv.os_uname()
 R.apple_silicon = u.sysname == "Darwin" and u.machine == "arm64"
 ]]
   local r = boot(box, probe)
-  if r.apple_silicon then
-    eq(r.registries, { "lua:codeart.mason_registry", "github:mason-org/mason-registry" }, "CodeArt's registry first")
-  else
-    eq(r.registries, { "github:mason-org/mason-registry" }, "mason-org's registry only")
-  end
-  write(
-    box.user_file,
-    'return { languages = { "csharp" }, config = { language_packs = { csharp = { netcoredbg_arm64 = false } } } }\n'
-  )
-  eq(boot(box, probe).registries, { "github:mason-org/mason-registry" }, "netcoredbg_arm64 = false")
+  eq(r.registries, { "lua:codeart.mason_registry", "github:mason-org/mason-registry" }, "CodeArt's registry first")
   write(box.user_file, 'return { config = { mason = { registries = { "github:me/my-registry" } } } }\n')
   eq(boot(box, probe).registries, { "github:me/my-registry" }, "config.mason.registries wins")
+end)
+
+test("java: CodeArt's Mason registry has a jdtls whose download URLs exist", function()
+  local spec = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "mason_registry", "jdtls.lua"))
+  eq(spec.name, "jdtls", "name")
+  eq(spec.neovim.lspconfig, "jdtls", "lspconfig name")
+  eq(spec.bin.jdtls, "python:bin/jdtls", "launcher")
+  local version = spec.source.id:match("@v([%d%.]+)$")
+  local seen = {}
+  for _, d in ipairs(spec.source.download) do
+    check(d.config:find("^config_%a+/$") ~= nil, "config folder: " .. tostring(d.config))
+    local url = d.files["jdtls.tar.gz"]
+    -- A milestone build of the same version, not a snapshot (snapshots of
+    -- other versions are what broke mason-org's package).
+    check(
+      url:find(
+        "^https://download%.eclipse%.org/jdtls/milestones/"
+          .. version:gsub("%.", "%%.")
+          .. "/jdt%-language%-server%-"
+          .. version:gsub("%.", "%%.")
+          .. "%-%d+%.tar%.gz$"
+      ) ~= nil,
+      "url: " .. url
+    )
+    seen[url] = true
+  end
+  eq(vim.tbl_count(seen), 1, "one download for every platform")
+  check(
+    spec.share["jdtls/plugins/org.eclipse.equinox.launcher.jar"]:find("^plugins/org%.eclipse%.equinox%.launcher_"),
+    "launcher jar"
+  )
 end)
 
 test("csharp: DOTNET_ROOT is taken from `dotnet --list-sdks` when unset, and left alone when set", function()
@@ -2780,8 +2810,14 @@ end, keep.configurations.cs)
       'return { languages = { "csharp" }, config = { language_packs = { csharp = { debugger = "sharpdbg", easy_dotnet = true } } } }\n'
     )
     r = boot(box, probe)
-    eq(r.easy_opts.debugger, { engine = "sharpdbg" }, "easy-dotnet engine")
-    check(r.easy_opts.debugger.bin_path == nil, "no bin_path")
+    if vim.fn.has("mac") == 1 then
+      -- easy-dotnet's bundled sharpdbg cannot attach on macOS: :Dotnet debug
+      -- keeps its netcoredbg there.
+      eq(r.easy_opts.debugger, nil, "no easy-dotnet engine on macOS")
+    else
+      eq(r.easy_opts.debugger, { engine = "sharpdbg" }, "easy-dotnet engine")
+      check(r.easy_opts.debugger.bin_path == nil, "no bin_path")
+    end
     write(
       box.user_file,
       'return { languages = { "csharp" }, config = { easy_dotnet = { debugger = { engine = "dncdbg" } }, language_packs = { csharp = { debugger = "sharpdbg", easy_dotnet = true } } } }\n'
@@ -2814,6 +2850,45 @@ end, keep.configurations.cs)
     check(#issues == 1 and issues[1].message:find("should be a string", 1, true), "type issue: " .. vim.inspect(issues))
   end
 )
+
+test("csharp: xaml = true detects .xaml / .axaml as XML with the xml parser and lemminx; off by default", function()
+  local box = new_box()
+  local probe = [[
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.treesitter = tools.treesitter
+R.lemminx = tools.lsp_config.lemminx
+R.xaml = vim.filetype.match({ filename = "MainWindow.xaml" }) or "none"
+R.axaml = vim.filetype.match({ filename = "App.axaml" }) or "none"
+]]
+  write(box.user_file, 'return { languages = { "csharp" } }\n')
+  local r = boot(box, probe)
+  check(not vim.tbl_contains(r.lsp, "lemminx"), "no lemminx by default")
+  check(not vim.tbl_contains(r.mason, "lemminx"), "lemminx not installed by default")
+  eq(r.xaml, "none", ".xaml not detected by default")
+
+  write(
+    box.user_file,
+    'return { languages = { "csharp" }, config = { language_packs = { csharp = { xaml = true } } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.issues, {}, "no settings issues")
+  check(vim.tbl_contains(r2.lsp, "roslyn_ls") and vim.tbl_contains(r2.lsp, "lemminx"), vim.inspect(r2.lsp))
+  check(vim.tbl_contains(r2.mason, "lemminx"), "lemminx from Mason")
+  check(vim.tbl_contains(r2.treesitter, "xml"), "xml parser")
+  eq(r2.xaml, "xml", ".xaml")
+  eq(r2.axaml, "xml", ".axaml")
+  eq(r2.lemminx.settings.xml.validation.noGrammar, "ignore", "no grammar hint")
+
+  -- With razor on too, Roslyn moves to roslyn.nvim and lemminx stays.
+  write(
+    box.user_file,
+    'return { languages = { "csharp" }, config = { language_packs = { csharp = { xaml = true, razor = true } } } }\n'
+  )
+  local r3 = boot(box, probe)
+  check(vim.tbl_contains(r3.lsp, "html") and vim.tbl_contains(r3.lsp, "lemminx"), vim.inspect(r3.lsp))
+end)
 
 test("yaml: Helm chart templates get the helm filetype and helm_ls while the pack is on", function()
   local box = new_box()
@@ -2854,6 +2929,256 @@ R.treesitter = tools.treesitter
   write(box.user_file, 'return { languages = { "lua" } }\n')
   r = boot(box, probe)
   eq(r.fts["chart/templates/d.yaml"], "yaml", "no helm detection without the yaml pack")
+end)
+
+test("python: extra_roots go to basedpyright as extraPaths and workspace folders; off by default", function()
+  local box = new_box()
+  local work = vim.fs.joinpath(box.dir, "work")
+  vim.fn.mkdir(vim.fs.joinpath(work, "app"), "p")
+  vim.fn.mkdir(vim.fs.joinpath(work, "shared"), "p")
+  local probe = string.format(
+    [[
+vim.cmd.cd(%q)
+package.loaded["codeart.languages.python"] = nil
+local pack = require("codeart.languages.python")
+local cfg = pack.lsp_config.basedpyright
+R.extra = cfg.settings.basedpyright.analysis.extraPaths
+R.mode = cfg.settings.basedpyright.analysis.typeCheckingMode
+R.has_before_init = cfg.before_init ~= nil
+if cfg.before_init then
+  local params = { workspaceFolders = { { uri = vim.uri_from_fname(vim.fn.getcwd()), name = "app" } } }
+  cfg.before_init(params, {})
+  R.folders = vim.tbl_map(function(f) return vim.uri_to_fname(f.uri) end, params.workspaceFolders)
+end
+R.roots = require("codeart.languages.util").python_roots(true)
+]],
+    vim.fs.joinpath(work, "app")
+  )
+  write(box.user_file, 'return { languages = { "python" } }\n')
+  local r = boot(box, probe)
+  eq(r.extra, nil, "no extraPaths by default")
+  eq(r.has_before_init, false, "no extra workspace folders by default")
+  eq(r.mode, "standard", "typeCheckingMode kept")
+
+  write(
+    box.user_file,
+    'return { languages = { "python" }, config = { language_packs = { python = { extra_roots = { "../shared", "../missing" } } } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.issues, {}, "no settings issues")
+  local shared = vim.fs.normalize(vim.uv.fs_realpath(vim.fs.joinpath(work, "shared")))
+  local function real(list)
+    return vim.tbl_map(function(p)
+      return vim.fs.normalize(vim.uv.fs_realpath(p) or p)
+    end, list or {})
+  end
+  eq(real(r2.extra), { shared }, "extraPaths: the existing extra folder, absolute")
+  eq(r2.mode, "standard", "typeCheckingMode kept")
+  eq(#r2.folders, 2, "workspace folders: the project and the extra folder")
+  eq(real(r2.folders)[2], shared, "the extra folder")
+  eq(#r2.roots, 2, "python_roots(true): the working directory first")
+
+  local issues = require("codeart.schema").types({ config = { language_packs = { python = { extra_roots = "x" } } } })
+  check(#issues == 1 and issues[1].path == "config.language_packs.python.extra_roots", vim.inspect(issues))
+end)
+
+test("kotlin: neotest-gradle runs Kotlin tests, neotest-java keeps Java ones", function()
+  local box = new_box()
+  local proj = vim.fs.joinpath(box.dir, "kt")
+  write(vim.fs.joinpath(proj, "build.gradle.kts"), "")
+  local probe = [[
+-- Stand-ins for the adapters: both claim every *Test file, as the real ones do.
+local claims = function(f) return vim.fs.basename(f):match("Test%%.%%w+$") ~= nil end
+package.loaded["neotest-gradle"] = {
+  name = "gradle-test",
+  root = function() return %q end,
+  is_test_file = claims,
+  build_spec = function() return { command = "gradle test", context = { test_resuls_directory = "null/test" } } end,
+}
+package.loaded["neotest-java"] = { name = "neotest-java", is_test_file = claims }
+local spec = require("lazy.core.config").spec.plugins["neotest-gradle"]
+R.spec = spec ~= nil and spec.enabled ~= false
+local L = require("codeart.languages")
+local kt = L.get("kotlin").test()
+local java = L.get("java").test()
+R.kt = { kt.is_test_file("/p/src/test/kotlin/MathTest.kt"), kt.is_test_file("/p/src/test/java/MathTest.java") }
+R.java = { java.is_test_file("/p/src/test/kotlin/MathTest.kt"), java.is_test_file("/p/src/test/java/MathTest.java") }
+local tree = { data = function() return { path = %q } end }
+R.dir = kt.build_spec({ tree = tree }).context.test_resuls_directory
+R.runners = require("codeart.health").test_runners.kotlin
+]]
+  probe = string.format(probe, proj, vim.fs.joinpath(proj, "src", "test", "kotlin", "MathTest.kt"))
+  write(box.user_file, 'return { languages = { "java", "kotlin" } }\n')
+  local r = boot(box, probe)
+  eq(r.spec, true, "neotest-gradle is a test plugin of the kotlin pack")
+  eq(r.kt, { true, false }, "the Kotlin adapter takes only .kt files")
+  eq(r.java, { false, true }, "neotest-java leaves .kt files alone")
+  eq(r.dir, vim.fs.joinpath(proj, "build", "test-results", "test"), "Gradle 9 report folder fallback")
+  eq(r.runners, { "gradle" }, "health checks for gradle")
+end)
+
+test("erlang: elp by default, erlangls by setting; only the picked server is installed and started", function()
+  local box = new_box()
+  local proj = vim.fs.joinpath(box.dir, "erl")
+  write(vim.fs.joinpath(proj, "app", "rebar.config"), "{erl_opts, [debug_info]}.\n")
+  write(vim.fs.joinpath(proj, "app", "src", "a.erl"), "-module(a).\n")
+  write(vim.fs.joinpath(proj, "loose", "b.erl"), "-module(b).\n-export([main/0]).\nmain() -> ok.\n")
+  write(vim.fs.joinpath(proj, "loose", "s.escript"), "#!/usr/bin/env escript\nmain(_) -> ok.\n")
+  local probe = [=[
+local L = require("codeart.languages")
+local tools = L.get_tools()
+R.lsp = tools.lsp
+R.mason = vim.tbl_map(function(m) return m.name .. ":" .. table.concat(m.needs, ",") end, tools.mason)
+R.exclude = tools.lsp_exclude
+R.treesitter = tools.treesitter
+R.formatters = tools.formatters_by_ft.erlang
+R.aliases = { L.aliases.erl, L.aliases.otp, L.aliases.rebar3 }
+local cfg = tools.lsp_config.erlangls
+R.erlangls_cmd = cfg and cfg.cmd and cfg.cmd[1] or nil
+local rt = require("codeart.run_templates")
+-- Run templates are only offered when their program is on PATH; the test
+-- does not need Erlang installed.
+local executable = vim.fn.executable
+vim.fn.executable = function(name)
+  return vim.tbl_contains({ "rebar3", "erl", "erlc", "escript" }, name) and 1 or executable(name)
+end
+local function names(file)
+  vim.cmd.edit(vim.fn.fnameescape(file))
+  local out = {}
+  for _, t in ipairs(rt.generate({ dir = vim.fs.dirname(file), filetype = vim.bo.filetype, codeart_file = file })) do
+    out[#out + 1] = t.name
+  end
+  table.sort(out)
+  return out
+end
+local proj = PROJ
+R.app = names(proj .. "/app/src/a.erl")
+R.loose = names(proj .. "/loose/b.erl")
+R.script = names(proj .. "/loose/s.escript")
+vim.cmd("checkhealth codeart")
+vim.wait(500)
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]=]
+  probe = probe:gsub("PROJ", string.format("%q", proj))
+  write(box.user_file, 'return { languages = { "erl" } }\n')
+  local r = boot(box, probe)
+  eq(r.lsp, { "elp" }, "servers")
+  eq(r.mason, { "elp:erl" }, "mason packages")
+  eq(r.exclude, { "erlangls" }, "Erlang LS is never started next to ELP")
+  eq(r.treesitter, { "erlang" }, "parsers")
+  eq(r.formatters, { "erlfmt" }, "erlfmt when installed")
+  eq(r.aliases, { "erlang", "erlang", "erlang" }, "aliases")
+  eq(r.app, { "rebar3 compile", "rebar3 ct", "rebar3 dialyzer", "rebar3 eunit", "rebar3 shell" }, "rebar3 project")
+  eq(r.loose, { "erl b.erl" }, "a module outside a project")
+  eq(r.script, { "escript s.escript" }, "an escript")
+  check(r.health:find("language server ELP", 1, true), "health names ELP")
+  eq(r.issues, {}, "issues")
+
+  write(
+    box.user_file,
+    'return { languages = { "erlang" }, config = { language_packs = { erlang = { server = "erlangls" } } } }\n'
+  )
+  r = boot(box, probe)
+  eq(r.lsp, { "erlangls" }, "servers with erlangls")
+  eq(r.mason, { "erlang-ls:rebar3" }, "Mason builds Erlang LS with rebar3")
+  eq(r.exclude, { "elp" }, "ELP is never started next to Erlang LS")
+  eq(r.erlangls_cmd, "erlang_ls", "CodeArt's erlangls config (nvim-lspconfig dropped it)")
+  check(r.health:find("language server Erlang LS", 1, true), "health names Erlang LS")
+  eq(r.issues, {}, "issues with erlangls")
+
+  write(
+    box.user_file,
+    'return { languages = { "erlang" }, config = { language_packs = { erlang = { server = "erls" } } } }\n'
+  )
+  r = boot(box, probe)
+  eq(r.lsp, { "elp" }, "an unknown value falls back to elp")
+  local wrong = require("codeart.schema").types({ config = { language_packs = { erlang = { server = "erls" } } } })
+  check(
+    #wrong == 1
+      and wrong[1].message == '`config.language_packs.erlang.server` should be "elp" or "erlangls" (got "erls")',
+    vim.inspect(wrong)
+  )
+end)
+
+test("java: spring is off by default; java.spring adds spring-boot.nvim, the server and its jdtls bundles", function()
+  local box = new_box()
+  -- A stand-in Mason root with the Spring Boot tools' files.
+  local mason = vim.fs.joinpath(box.dir, "mason")
+  local pkg = vim.fs.joinpath(mason, "packages", "vscode-spring-boot-tools", "extension")
+  for _, jar in ipairs({
+    "jdt-ls-commons.jar",
+    "jdt-ls-extension.jar",
+    "sts-gradle-tooling.jar",
+    "xml-ls-extension.jar",
+  }) do
+    write(vim.fs.joinpath(pkg, "jars", jar), "")
+  end
+  write(vim.fs.joinpath(pkg, "language-server", "spring-boot-language-server-2.2.0-SNAPSHOT-exec.jar"), "")
+  local probe = [[
+local tools = require("codeart.languages").get_tools()
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.bundles = vim.tbl_map(function(b) return vim.fs.basename(b) end, tools.lsp_config.jdtls.init_options.bundles)
+local spec = require("lazy.core.config").spec.plugins["spring-boot.nvim"]
+R.spec = spec ~= nil and spec.enabled ~= false
+if R.spec then
+  local opts = require("lazy.core.plugin").values(spec, "opts", false)
+  R.filter = type(opts.project_filter) == "function"
+  R.log_level = opts.log_level
+end
+local names = {}
+local rt = require("codeart.run_templates")
+for _, t in ipairs(rt.generate({ dir = %q, filetype = "java", codeart_file = %q })) do
+  names[#names + 1] = t.name
+end
+R.templates = names
+vim.cmd("checkhealth codeart")
+vim.wait(500)
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]]
+  local proj = vim.fs.joinpath(box.dir, "boot")
+  write(
+    vim.fs.joinpath(proj, "pom.xml"),
+    "<project><parent><artifactId>spring-boot-starter-parent</artifactId></parent></project>\n"
+  )
+  local file = vim.fs.joinpath(proj, "src", "main", "java", "App.java")
+  write(file, "class App {}\n")
+  probe = string.format(probe, vim.fs.dirname(file), file)
+  local base = string.format("install_root_dir = %q", mason)
+
+  write(box.user_file, 'return { languages = { "java" }, config = { mason = { ' .. base .. " } } }\n")
+  local r = boot(box, probe)
+  eq(r.spec, false, "spring-boot.nvim off by default")
+  check(not vim.tbl_contains(r.mason, "vscode-spring-boot-tools"), "no Spring Boot tools by default")
+  check(not vim.tbl_contains(r.bundles, "jdt-ls-commons.jar"), "no Spring jars in jdtls' bundles by default")
+  check(not r.health:find("Spring Boot language server"), "no Spring health line by default")
+  -- The run templates come from the pom.xml, whatever the option says.
+  check(vim.tbl_contains(r.templates, "mvn spring-boot:run"), "mvn spring-boot:run: " .. vim.inspect(r.templates))
+
+  write(
+    box.user_file,
+    'return { languages = { "java" }, config = { mason = { '
+      .. base
+      .. ' }, spring_boot = { log_level = "debug" }, language_packs = { java = { spring = true } } } }\n'
+  )
+  local r2 = boot(box, probe)
+  eq(r2.issues, {}, "no settings issues")
+  eq(r2.spec, true, "spring-boot.nvim on")
+  eq(r2.filter, true, "only in Spring Boot projects")
+  eq(r2.log_level, "debug", "config.spring_boot is merged")
+  check(vim.tbl_contains(r2.mason, "vscode-spring-boot-tools"), "Mason's vscode-spring-boot-tools")
+  for _, jar in ipairs({ "jdt-ls-commons.jar", "jdt-ls-extension.jar", "sts-gradle-tooling.jar" }) do
+    check(vim.tbl_contains(r2.bundles, jar), jar .. " in jdtls' bundles: " .. vim.inspect(r2.bundles))
+  end
+  check(not vim.tbl_contains(r2.bundles, "xml-ls-extension.jar"), "only the jdtls extension jars")
+  check(r2.health:find("Spring Boot language server is installed"), "health: server found\n" .. r2.health)
+
+  -- Without the server, health says what to install.
+  vim.fn.delete(vim.fs.joinpath(mason, "packages"), "rf")
+  local r3 = boot(box, probe)
+  check(r3.health:find("vscode%-spring%-boot%-tools%) is not installed"), "health: server missing\n" .. r3.health)
+
+  local issues = require("codeart.schema").types({ config = { language_packs = { java = { spring = "yes" } } } })
+  check(#issues == 1 and issues[1].path == "config.language_packs.java.spring", vim.inspect(issues))
 end)
 
 test("swift: sourcekit-lsp only for Swift, through xcrun when it is not on PATH", function()
@@ -2966,6 +3291,65 @@ end
   eq(r2.spec, false, "cpp.cmake = false turns cmake-tools.nvim off")
   eq(r2.loaded, false, "not loaded")
   eq(r2.issues, {}, "no settings issues")
+end)
+
+test("cpp: :CodeArtCompileCommands runs the build under bear or compiledb and reports compile_commands.json", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in bear is a shell script", 0)
+  end
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "cpp" } }\n')
+  -- A stand-in bear: writes a database with one entry, then runs the build.
+  local bin = vim.fs.joinpath(box.dir, "bin")
+  write(
+    vim.fs.joinpath(bin, "bear"),
+    '#!/bin/sh\nshift\necho \'[{"directory":".","file":"a.c","arguments":["cc","-c","a.c"]}]\' > compile_commands.json\nexec "$@"\n'
+  )
+  vim.uv.fs_chmod(vim.fs.joinpath(bin, "bear"), 493)
+  box.env = { PATH = bin .. ":" .. vim.env.PATH }
+  local proj = vim.fs.joinpath(box.dir, "proj")
+  write(vim.fs.joinpath(proj, "Makefile"), "all:\n\t@true\n")
+  write(vim.fs.joinpath(proj, "src", "a.c"), "int main(void) { return 0; }\n")
+  local probe = string.format(
+    [[
+local cc = require("codeart.compile_commands")
+R.cmd = vim.fn.exists(":CodeArtCompileCommands") == 2
+R.tool = cc.tool()
+R.bear = cc.command("bear", "make -j4")
+R.compiledb_make = cc.command("compiledb", "make -j4")
+R.compiledb_pipe = cc.command("compiledb", "ninja -v")
+vim.cmd.edit(%q)
+R.root = cc.root()
+_G.__codeart_async = function(R, done)
+  cc.run("true", { on_done = function(ok, count)
+    R.ok, R.count = ok, count
+    done()
+  end })
+end
+]],
+    vim.fs.joinpath(proj, "src", "a.c")
+  )
+  local r = boot(box, probe)
+  eq(r.cmd, true, ":CodeArtCompileCommands with the cpp pack")
+  eq(r.tool, "bear", "bear first")
+  eq(r.bear, { "bear", "--", "make", "-j4" }, "bear -- <build>")
+  eq(r.compiledb_make, { "compiledb", "make", "-j4" }, "compiledb make")
+  eq(r.compiledb_pipe, { "sh", "-c", "ninja -v 2>&1 | compiledb" }, "other builds pipe into compiledb")
+  eq(vim.uv.fs_realpath(r.root), vim.uv.fs_realpath(proj), "the folder with the Makefile")
+  eq(r.ok, true, "the build ran")
+  eq(r.count, 1, "one entry")
+  check(has_note(r, "Wrote .*compile_commands%.json %(1 entry%)"), vim.inspect(r.notes))
+
+  -- Without the pack there is no command.
+  write(box.user_file, 'return { languages = { "lua" } }\n')
+  local r2 = boot(box, "R.cmd = vim.fn.exists(':CodeArtCompileCommands') == 2")
+  eq(r2.cmd, false, "no command without the cpp pack")
+
+  -- The `commands` pack field is validated.
+  local L = require("codeart.languages")
+  eq(#L.validate({ name = "x", commands = { Good = { function() end } } }, "x"), 0, "a good commands table")
+  check(#L.validate({ name = "x", commands = { bad = { function() end } } }, "x") == 1, "lower-case name")
+  check(#L.validate({ name = "x", commands = { Bad = "nope" } }, "x") == 1, "not a table")
 end)
 
 test("r: the R languageserver, air in air.toml projects, R.nvim for the console", function()
@@ -3534,7 +3918,11 @@ end)
 
 test("2.8 defaults: extras off, overseer on", function()
   local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
-  eq(d.config.extras, { editing = false, git = false, ai = false, notebooks = false }, "config.extras")
+  eq(
+    d.config.extras,
+    { editing = false, git = false, ai = false, notebooks = false, minimap = false, android = false },
+    "config.extras"
+  )
   eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
   for _, k in ipairs({
     "overseer",
@@ -3546,6 +3934,7 @@ test("2.8 defaults: extras off, overseer on", function()
     "jupytext",
     "molten",
     "quarto",
+    "xmap",
   }) do
     eq(d.disable_plugins[k], false, "disable_plugins." .. k)
   end
@@ -4207,7 +4596,7 @@ local plugins = require("lazy.core.config").plugins
 R.specs = {}
 for _, name in ipairs({
   "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim",
-  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim",
+  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim",
 }) do
   R.specs[name] = plugins[name] ~= nil
 end
@@ -4222,6 +4611,7 @@ R.maps = {
   ji = has("<leader>ji", "n"), jr = has("<leader>jr", "n"), jr_x = has("<leader>jr", "x"), jl = has("<leader>jl", "n"),
   ja = has("<leader>ja", "n"), jR = has("<leader>jR", "n"), jo = has("<leader>jo", "n"), jh = has("<leader>jh", "n"),
   jn = has("<leader>jn", "n"), jp = has("<leader>jp", "n"),
+  Mm = has("<leader>Mm", "n"), Mf = has("<leader>Mf", "n"), Ms = has("<leader>Ms", "n"), Mr = has("<leader>Mr", "n"),
 }
 R.flash_loaded = package.loaded["flash"] ~= nil
 R.diffview_loaded = package.loaded["diffview"] ~= nil
@@ -4234,6 +4624,8 @@ R.otter_loaded = package.loaded["otter"] ~= nil
 R.molten_loaded = require("lazy.core.config").plugins["molten-nvim"] ~= nil
   and require("lazy.core.config").plugins["molten-nvim"]._.loaded ~= nil
 R.ipynb_read = #vim.api.nvim_get_autocmds({ event = "BufReadCmd", pattern = "*.ipynb" }) > 0
+R.xmap_loaded = package.loaded["xmap"] ~= nil
+R.xmap_cmd = vim.fn.exists(":XmapToggle") == 2
 ]]
 
 test("extras: off by default; no extra plugins and s is not remapped", function()
@@ -4326,6 +4718,821 @@ test("extras: ai adds codecompanion on <leader>aa and <leader>ai, loaded only wh
   local r3 = boot(box3, EXTRAS_PROBE)
   eq(r3.specs["codecompanion.nvim"], false, "disable_plugins.codecompanion")
   eq(r3.maps.aa, false, "no <leader>aa")
+end)
+
+test("extras: minimap adds xmap.nvim on <leader>M, loaded only when used; cpp's <leader>m stays", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { minimap = true } } }\n")
+  local r = boot(box, EXTRAS_PROBE)
+  eq(r.specs["xmap.nvim"], true, "xmap.nvim")
+  eq(r.specs["flash.nvim"], false, "flash")
+  eq(r.maps.Mm and r.maps.Mf and r.maps.Ms and r.maps.Mr, true, "minimap maps")
+  eq(r.xmap_cmd, true, ":XmapToggle (lazy stub)")
+  eq(r.xmap_loaded, false, "xmap loaded at startup")
+  eq(r.issues, {}, "issues")
+  local box2 = new_box()
+  write(box2.user_file, "return { config = { extras = { minimap = true } }, disable_plugins = { xmap = true } }\n")
+  local r2 = boot(box2, EXTRAS_PROBE)
+  eq(r2.specs["xmap.nvim"], false, "disable_plugins.xmap")
+  eq(r2.maps.Mm, false, "no <leader>Mm")
+end)
+
+test("extras: the minimap opens on <leader>Mm without xmap's own <leader>m maps", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "xmap.nvim")) then
+    error("SKIP xmap.nvim is not installed (sync once with config.extras.minimap = true)", 0)
+  end
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { minimap = true }, xmap = { width = 30 } } }\n")
+  local file = vim.fs.joinpath(box.dir, "m.lua")
+  write(file, "local function a()\n  return 1\nend\n\nlocal function b()\n  return a()\nend\n")
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.edit(%q)
+vim.api.nvim_feedkeys(vim.keycode("<leader>Mm"), "mx", false)
+vim.wait(1000, function() return #vim.api.nvim_tabpage_list_wins(0) > 1 end)
+local wins = vim.api.nvim_tabpage_list_wins(0)
+R.wins = #wins
+for _, w in ipairs(wins) do
+  local b = vim.api.nvim_win_get_buf(w)
+  if b ~= vim.api.nvim_get_current_buf() then
+    R.width = vim.api.nvim_win_get_width(w)
+    R.ft = vim.bo[b].filetype
+  end
+end
+R.mm = vim.fn.maparg("<leader>mm", "n")
+R.ms = vim.fn.maparg("<leader>ms", "n")
+vim.cmd("XmapClose")
+R.after = #vim.api.nvim_tabpage_list_wins(0)
+]],
+      file
+    )
+  )
+  eq(r.wins, 2, "a minimap window next to the file")
+  eq(r.width, 30, "config.xmap.width")
+  eq(r.mm, "", "xmap's <leader>mm is off")
+  eq(r.ms, "", "xmap's <leader>ms is off")
+  eq(r.after, 1, ":XmapClose")
+end)
+
+-- Android extra (lua/codeart/android.lua). No real SDK is needed: the
+-- cases below use plain functions, or a stand-in SDK whose adb and
+-- emulator are shell scripts.
+
+local ANDROID_KEYS = { "Ag", "Ab", "Ai", "Ar", "At", "Ad", "Ae", "Al", "Ac", "AI" }
+
+test("extras: android adds the <leader>A keys and :CodeArtAndroid; off by default it adds neither", function()
+  local probe = EXTRAS_PROBE
+    .. [[
+R.android_cmd = vim.fn.exists(":CodeArtAndroid") == 2
+R.android_loaded = package.loaded["codeart.android"] ~= nil
+R.android_maps = {}
+for _, k in ipairs({ "Ag", "Ab", "Ai", "Ar", "At", "Ad", "Ae", "Al", "Ac", "AI" }) do
+  R.android_maps[k] = vim.fn.maparg("<leader>" .. k, "n") ~= ""
+end
+]]
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { android = true } } }\n")
+  local r = boot(box, probe)
+  eq(r.android_cmd, true, ":CodeArtAndroid")
+  for _, k in ipairs(ANDROID_KEYS) do
+    eq(r.android_maps[k], true, "map <leader>" .. k)
+  end
+  eq(r.specs["xmap.nvim"], false, "no plugins of other extras")
+  eq(r.maps.Mm, false, "no minimap keys")
+  eq(r.issues, {}, "issues")
+  local r2 = boot(new_box(), probe)
+  eq(r2.android_cmd, false, ":CodeArtAndroid when the extra is off")
+  eq(r2.android_loaded, false, "lua/codeart/android.lua loaded when the extra is off")
+  for _, k in ipairs(ANDROID_KEYS) do
+    eq(r2.android_maps[k], false, "map <leader>" .. k .. " when the extra is off")
+  end
+  -- A misspelled config.android key and a wrong type are reported.
+  local box3 = new_box()
+  write(box3.user_file, 'return { config = { extras = { android = true }, android = { varaint = "release" } } }\n')
+  local r3 = boot(box3, probe)
+  local all = table.concat(r3.issues, "\n")
+  check(all:find("config.android.varaint", 1, true) and all:find("config.android.variant", 1, true), all)
+end)
+
+---Call `fn(android)` with `config` as config.android, the given environment
+---variables (nil clears one) and no default SDK folders; restores them after.
+local function with_android(config, env, fn)
+  local android = require("codeart.android")
+  local saved_settings = package.loaded["codeart.settings"]
+  local saved_dirs = android.default_sdk_dirs
+  local saved_env = {}
+  for _, k in ipairs({ "ANDROID_HOME", "ANDROID_SDK_ROOT" }) do
+    saved_env[k] = vim.env[k]
+    vim.env[k] = env[k]
+  end
+  package.loaded["codeart.settings"] = {
+    config = { android = config, extras = { android = true } },
+    disable_plugins = {},
+  }
+  android.default_sdk_dirs = function()
+    return env.default_dirs or {}
+  end
+  local ok, err = pcall(fn, android)
+  package.loaded["codeart.settings"] = saved_settings
+  android.default_sdk_dirs = saved_dirs
+  for k, v in pairs(saved_env) do
+    vim.env[k] = v
+  end
+  if not ok then
+    error(err, 0)
+  end
+end
+
+---A stand-in Android SDK folder with platform-tools/adb and emulator/emulator.
+local function fake_sdk(dir, adb_script, emulator_script)
+  local win = vim.fn.has("win32") == 1
+  local adb = vim.fs.joinpath(dir, "platform-tools", win and "adb.exe" or "adb")
+  local emulator = vim.fs.joinpath(dir, "emulator", win and "emulator.exe" or "emulator")
+  write(adb, adb_script or "#!/bin/sh\nexit 0\n")
+  write(emulator, emulator_script or "#!/bin/sh\nexit 0\n")
+  vim.uv.fs_chmod(adb, 493)
+  vim.uv.fs_chmod(emulator, 493)
+  return adb, emulator
+end
+
+---An Android project: a root that only declares the plugins, an app module
+---(version catalog alias, applicationId) and a library module (Groovy).
+local function android_project(dir)
+  write(vim.fs.joinpath(dir, "settings.gradle.kts"), 'rootProject.name = "sample"\ninclude(":app", ":lib")\n')
+  write(
+    vim.fs.joinpath(dir, "build.gradle.kts"),
+    "plugins {\n  alias(libs.plugins.android.application) apply false\n  alias(libs.plugins.android.library) apply false\n}\n"
+  )
+  write(
+    vim.fs.joinpath(dir, "app", "build.gradle.kts"),
+    'plugins {\n  alias(libs.plugins.android.application)\n}\n\nandroid {\n  namespace = "dev.codeart.sample.ns"\n'
+      .. '  defaultConfig {\n    applicationId = "dev.codeart.sample"\n    minSdk = 24\n  }\n}\n'
+  )
+  write(
+    vim.fs.joinpath(dir, "app", "src", "main", "java", "dev", "codeart", "sample", "Main.java"),
+    "package dev.codeart.sample;\nclass Main {}\n"
+  )
+  write(
+    vim.fs.joinpath(dir, "lib", "build.gradle"),
+    "apply plugin: 'com.android.library'\n\nandroid {\n  namespace 'dev.codeart.lib'\n}\n"
+  )
+  return dir
+end
+
+test(
+  "android: the SDK comes from config.android.sdk, ANDROID_HOME, ANDROID_SDK_ROOT, local.properties, then the usual folder",
+  function()
+    local base = vim.fs.joinpath(TMP, "android-sdk-order")
+    local dirs = {}
+    for _, name in ipairs({ "configured", "home", "root", "props", "default" }) do
+      dirs[name] = vim.fs.joinpath(base, name)
+      vim.fn.mkdir(dirs[name], "p")
+    end
+    local proj = vim.fs.joinpath(base, "proj")
+    -- Android Studio escapes the value (C\:\\Users\\... on Windows).
+    write(
+      vim.fs.joinpath(proj, "local.properties"),
+      "# comment\nsdk.dir=" .. dirs.props:gsub("([:\\])", "\\%1") .. "\n"
+    )
+    -- vim.fn.expand() (used for config.android.sdk) writes backslashes on
+    -- Windows; compare paths with forward slashes.
+    local function slash(path)
+      return type(path) == "string" and (path:gsub("\\", "/")) or path
+    end
+    local function sdk(config, env)
+      local dir, source
+      with_android(config, env, function(a)
+        dir, source = a.sdk(proj)
+      end)
+      return slash(dir), source
+    end
+    local all = { ANDROID_HOME = dirs.home, ANDROID_SDK_ROOT = dirs.root, default_dirs = { dirs.default } }
+    eq(
+      { sdk({ sdk = dirs.configured }, all) },
+      { slash(dirs.configured), "config.android.sdk" },
+      "config.android.sdk first"
+    )
+    eq({ sdk({}, all) }, { slash(dirs.home), "ANDROID_HOME" }, "then ANDROID_HOME")
+    eq(
+      { sdk({}, { ANDROID_SDK_ROOT = dirs.root, default_dirs = { dirs.default } }) },
+      { slash(dirs.root), "ANDROID_SDK_ROOT" },
+      "then ANDROID_SDK_ROOT"
+    )
+    eq(
+      { sdk({}, { default_dirs = { dirs.default } }) },
+      { slash(dirs.props), "local.properties" },
+      "then local.properties"
+    )
+    eq(
+      { sdk({}, { ANDROID_HOME = vim.fs.joinpath(base, "missing"), default_dirs = { dirs.default } }) },
+      { slash(dirs.props), "local.properties" },
+      "an ANDROID_HOME that is not a folder is skipped"
+    )
+    os.remove(vim.fs.joinpath(proj, "local.properties"))
+    eq(
+      { sdk({}, { default_dirs = { dirs.default } }) },
+      { slash(dirs.default), "default location" },
+      "then the usual folder"
+    )
+    eq(sdk({}, {}), nil, "no SDK")
+
+    -- adb and emulator come from the SDK; without one the warning says what to set.
+    local adb, emulator = fake_sdk(dirs.home)
+    with_android({}, { ANDROID_HOME = dirs.home }, function(a)
+      eq(slash(a.tool("adb", proj)), slash(adb), "adb from platform-tools")
+      eq(slash(a.tool("emulator", proj)), slash(emulator), "emulator from emulator/")
+      eq(a.env(proj), {}, "Gradle finds the SDK through ANDROID_HOME itself")
+    end)
+    with_android({ sdk = dirs.home }, {}, function(a)
+      eq(
+        slash(a.env(proj).ANDROID_HOME),
+        slash(dirs.home),
+        "ANDROID_HOME for Gradle when the SDK comes from config.android.sdk"
+      )
+    end)
+    with_android({}, {}, function(a)
+      local hint = a.missing_hint("adb", proj)
+      check(hint:find("ANDROID_HOME", 1, true) and hint:find("config.android.sdk", 1, true), hint)
+    end)
+    with_android({}, { ANDROID_HOME = dirs.root }, function(a)
+      local hint = a.missing_hint("emulator", proj)
+      check(hint:find('sdkmanager "emulator"', 1, true), hint)
+    end)
+  end
+)
+
+test("android: modules, the app module and the application id come from the build files", function()
+  local proj = android_project(vim.fs.joinpath(TMP, "android-project"))
+  local src = vim.fs.joinpath(proj, "app", "src", "main", "java", "dev", "codeart", "sample")
+  with_android({}, {}, function(a)
+    local mods = vim.tbl_map(function(m)
+      return { m.name, m.kind }
+    end, a.modules(proj))
+    eq(mods, { { "app", "application" }, { "lib", "library" } }, "modules (the root only declares the plugins)")
+    eq(vim.uv.fs_realpath(a.root(src)), vim.uv.fs_realpath(proj), "the project folder from a source file")
+    eq(a.app_module(proj).name, "app", "app module")
+    eq(a.package(proj), "dev.codeart.sample", "applicationId")
+    eq(a.module_kind('// id("com.android.application")\n'), nil, "a comment does not count")
+    eq(a.module_kind("plugins {\n  id 'com.android.application' version '9.0.0' apply false\n}\n"), nil, "apply false")
+    eq(a.module_kind('plugins { id("com.android.dynamic-feature") }\n'), "dynamic-feature", "dynamic feature")
+  end)
+  with_android({ package = "dev.other" }, {}, function(a)
+    eq(a.package(proj), "dev.other", "config.android.package wins")
+  end)
+  with_android({ module = "lib" }, {}, function(a)
+    eq(a.package(proj), "dev.codeart.lib", "config.android.module; the namespace when there is no applicationId")
+    eq(a.variant_task("install"), ":lib:installDebug", "the module's own task")
+  end)
+  -- The package attribute of the manifest when the build file has neither.
+  local old = vim.fs.joinpath(TMP, "android-old")
+  write(vim.fs.joinpath(old, "settings.gradle"), "include ':app'\n")
+  write(vim.fs.joinpath(old, "app", "build.gradle"), "apply plugin: 'com.android.application'\n")
+  write(
+    vim.fs.joinpath(old, "app", "src", "main", "AndroidManifest.xml"),
+    '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.codeart.manifest" />\n'
+  )
+  with_android({}, {}, function(a)
+    eq(a.package(old), "dev.codeart.manifest", "manifest package")
+  end)
+  -- A plain Gradle (JVM) project is not an Android project.
+  local jvm = vim.fs.joinpath(TMP, "android-jvm")
+  write(vim.fs.joinpath(jvm, "settings.gradle.kts"), 'rootProject.name = "jvm"\n')
+  write(vim.fs.joinpath(jvm, "build.gradle.kts"), "plugins {\n  application\n}\n")
+  with_android({}, {}, function(a)
+    eq(a.root(jvm), nil, "no Android root in a JVM project")
+    eq(a.is_android(jvm), false, "is_android")
+  end)
+
+  -- The java pack's `gradle run` is not offered in an Android project
+  -- (there is no run task); gradle build and test still are.
+  for _, dir in ipairs({ proj, jvm }) do
+    write(vim.fs.joinpath(dir, "gradlew"), "#!/bin/sh\nexit 0\n")
+  end
+  with_android({}, {}, function()
+    local rt = require("codeart.run_templates")
+    local entries = {}
+    for _, e in ipairs(dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "languages", "java.lua")).run) do
+      entries[e.name] = e
+    end
+    local function offered(name, dir)
+      return rt.template(entries[name], { file = "", filetype = "", dir = dir }) ~= nil
+    end
+    eq(offered("gradle run", proj), false, "gradle run in the Android project")
+    eq(offered("gradle build", proj), true, "gradle build in the Android project")
+    eq(offered("gradle test", proj), true, "gradle test in the Android project")
+    eq(offered("gradle run", jvm), true, "gradle run in a JVM project")
+  end)
+end)
+
+test("android: variant tasks, the task list, overseer tags and the tasks that need a device", function()
+  with_android({}, {}, function(a)
+    eq(a.variant_task("assemble"), "assembleDebug", "assemble")
+    eq(a.task_list(), {
+      "assembleDebug",
+      "installDebug",
+      "test",
+      "connectedAndroidTest",
+      "lint",
+      "clean",
+      "bundleRelease",
+    }, "default list")
+    eq(a.task_tag("assembleDebug"), "BUILD", "assemble tag")
+    eq(a.task_tag(":app:installDebug"), "RUN", "install tag")
+    eq(a.task_tag("testDebugUnitTest"), "TEST", "test tag")
+    eq(a.task_tag("connectedAndroidTest"), "TEST", "connected tag")
+    eq(a.task_tag("clean"), "CLEAN", "clean tag")
+    eq(a.task_tag("lint"), nil, "lint has no tag")
+    eq(a.needs_device("installDebug"), true, "install needs a device")
+    eq(a.needs_device(":app:connectedDebugAndroidTest"), true, "connected tests need a device")
+    eq(a.needs_device("uninstallAll"), true, "uninstall needs a device")
+    eq(a.needs_device("assembleDebug"), false, "assemble does not")
+  end)
+  with_android({ variant = "freeRelease", module = "app", gradle_tasks = { "lint", "dependencies" } }, {}, function(a)
+    eq(a.variant_task("assemble"), ":app:assembleFreeRelease", "variant and module")
+    local list = a.task_list()
+    eq(list[1], ":app:assembleFreeRelease", "first task")
+    eq(list[2], ":app:installFreeRelease", "second task")
+    eq(list[#list], "dependencies", "config.android.gradle_tasks at the end, without duplicates")
+    eq(#list, 8, "one more task")
+  end)
+end)
+
+test(
+  "android: adb devices, emulator -list-avds and logcat lines are parsed; logcat follows the app's processes",
+  function()
+    local a = require("codeart.android")
+    eq(
+      a.parse_devices(table.concat({
+        "* daemon not running; starting now at tcp:5037",
+        "* daemon started successfully",
+        "List of devices attached",
+        "emulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1",
+        "R58N12ABCDE            unauthorized usb:1-1 transport_id:2",
+        "192.168.1.20:5555      offline",
+        "",
+      }, "\n")),
+      {
+        { serial = "emulator-5554", state = "device", model = "sdk_gphone64_arm64", emulator = true },
+        { serial = "R58N12ABCDE", state = "unauthorized", emulator = false },
+        { serial = "192.168.1.20:5555", state = "offline", emulator = false },
+      },
+      "adb devices -l"
+    )
+    eq(
+      a.parse_avds("INFO    | Storing crashdata in: /tmp/android/emu-crash.db\nPixel_8_API_35\r\nSmall_Phone\n\n"),
+      { "Pixel_8_API_35", "Small_Phone" },
+      "emulator -list-avds"
+    )
+    eq(
+      { a.parse_logcat_line("12-08 21:00:00.123  4242  4250 W Hello   : a: b") },
+      { "4242", "4250", "W", "Hello", "a: b" },
+      "threadtime line"
+    )
+    eq(a.parse_logcat_line("--------- beginning of main"), nil, "separator")
+    local f = { package = "dev.codeart.sample", pids = { ["4242"] = true } }
+    eq(a.logcat_keep(f, "12-08 21:00:00.000  4242  4242 W Hello   : app"), true, "the app's pid")
+    eq(a.logcat_keep(f, "12-08 21:00:00.000   999   999 W Other   : other"), false, "another app")
+    eq(a.logcat_keep(f, "--------- beginning of main"), false, "separators when following one app")
+    eq(
+      a.logcat_keep(
+        f,
+        "12-08 21:00:01.000  1000  1100 I ActivityManager: Start proc 5151:dev.codeart.sample/u0a123 for top-activity {dev.codeart.sample/.Main}"
+      ),
+      false,
+      "the ActivityManager line itself"
+    )
+    eq(
+      a.logcat_keep(f, "12-08 21:00:01.100  5151  5151 E Hello   : restarted"),
+      true,
+      "the new process after a restart"
+    )
+    a.logcat_keep(
+      f,
+      "12-08 21:00:02.000  1000  1100 I ActivityManager: Start proc 6161:dev.codeart.sample:remote/u0a123"
+    )
+    eq(f.pids["6161"], true, "a :remote process of the app")
+    a.logcat_keep(f, "12-08 21:00:02.000  1000  1100 I ActivityManager: Start proc 7171:dev.codeart.samplex/u0a124")
+    eq(f.pids["7171"], nil, "another app whose id starts the same")
+    local all = { package = nil, pids = {} }
+    eq(a.logcat_keep(all, "12-08 21:00:00.000   999   999 W Other   : other"), true, "every app without a package")
+    eq(a.logcat_cmd("adb", "S", "W", true), {
+      "adb",
+      "-s",
+      "S",
+      "logcat",
+      "-v",
+      "threadtime",
+      "-T",
+      "1000",
+      "ActivityManager:I",
+      "*:W",
+    }, "logcat at W keeps ActivityManager's Start proc lines")
+    eq(a.logcat_cmd("adb", "S", "D", true)[9], "*:D", "no ActivityManager filter at D")
+    eq(a.logcat_cmd("adb", "S", "E", false)[9], "*:E", "no ActivityManager filter without a package")
+  end
+)
+
+---A stand-in SDK whose adb answers devices, pidof, logcat, monkey and
+---version, and whose emulator lists two AVDs; both log their arguments.
+local function android_box(extra_settings)
+  local box = new_box()
+  local sdk = vim.fs.joinpath(box.dir, "sdk")
+  local log = vim.fs.joinpath(box.dir, "android.log")
+  local adb_script = [[#!/bin/sh
+echo "adb $*" >> "$CODEART_ANDROID_LOG"
+if [ "$1" = "-s" ]; then serial="$2"; shift 2; fi
+case "$1" in
+  version) echo "Android Debug Bridge version 1.0.41" ;;
+  devices)
+    echo "List of devices attached"
+    case "$CODEART_ADB_DEVICE_SET" in
+      two)
+        echo "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64 transport_id:1"
+        echo "emulator-5556          device product:sdk_gphone64 model:Pixel_Tablet transport_id:2"
+        ;;
+      none) ;;
+      *)
+        echo "emulator-5554          device product:sdk_gphone64 model:sdk_gphone64 transport_id:1"
+        echo "R58N12ABCDE            unauthorized usb:1-1 transport_id:2"
+        ;;
+    esac
+    ;;
+  shell)
+    case "$2" in
+      pidof) echo "4242" ;;
+      monkey) echo "Events injected: 1" ;;
+      getprop) echo "1" ;;
+    esac
+    ;;
+  logcat)
+    echo "--------- beginning of main"
+    echo "12-08 21:00:00.000  4242  4242 W Hello   : from the app"
+    echo "12-08 21:00:00.100   999   999 W Other   : from another app"
+    echo "12-08 21:00:01.000  1000  1100 I ActivityManager: Start proc 5151:dev.codeart.sample/u0a123 for activity"
+    echo "12-08 21:00:01.100  5151  5151 E Hello   : from the restarted app"
+    ;;
+esac
+exit 0
+]]
+  local emulator_script = [[#!/bin/sh
+echo "emulator $*" >> "$CODEART_ANDROID_LOG"
+if [ "$1" = "-list-avds" ]; then
+  echo "INFO    | Storing crashdata in: /tmp/emu-crash.db"
+  echo "Pixel_Test"
+  echo "Small_Phone"
+fi
+exit 0
+]]
+  fake_sdk(sdk, adb_script, emulator_script)
+  local proj = android_project(vim.fs.joinpath(box.dir, "proj"))
+  -- gradlew: logs its arguments and the device it was given.
+  write(
+    vim.fs.joinpath(proj, "gradlew"),
+    '#!/bin/sh\necho "gradlew $* serial=$ANDROID_SERIAL" >> "$CODEART_ANDROID_LOG"\nexit 0\n'
+  )
+  vim.uv.fs_chmod(vim.fs.joinpath(proj, "gradlew"), 493)
+  write(
+    box.user_file,
+    'return { languages = { "lua" }, config = { extras = { android = true }, android = { logcat_level = "W", emulator_args = { "-no-window" } } }'
+      .. (extra_settings or "")
+      .. " }\n"
+  )
+  box.env = { ANDROID_HOME = sdk, ANDROID_SDK_ROOT = "", CODEART_ANDROID_LOG = log }
+  return box, proj, sdk, log
+end
+
+test("android: with a stand-in SDK, devices, the emulator, logcat, run and the Gradle tasks work", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in adb, emulator and gradlew are shell scripts", 0)
+  end
+  local box, proj, sdk, log = android_box()
+  local file = vim.fs.joinpath(proj, "app", "src", "main", "java", "dev", "codeart", "sample", "Main.java")
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.edit(%q)
+local a = require("codeart.android")
+R.sdk = a.sdk(a.root())
+R.adb = a.tool("adb", a.root())
+R.root = a.root()
+R.package = a.package()
+R.avds = a.avds(a.tool("emulator"))
+a.device(function(serial) R.auto_serial = serial end)
+R.env_serial = a.env(a.root()).ANDROID_SERIAL
+a.emulator("Pixel_Test")
+vim.cmd("CodeArtAndroid info")
+vim.cmd("CodeArtAndroid bogus")
+R.complete = vim.fn.getcompletion("CodeArtAndroid lo", "cmdline")
+R.complete_levels = vim.fn.getcompletion("CodeArtAndroid logcat ", "cmdline")
+_G.__codeart_async = function(R, done)
+  -- The dashboard may have taken the window since; the file again.
+  vim.cmd.edit(%q)
+  local function finish()
+    local buf = a.logcat_buf()
+    R.logcat = buf and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or {}
+    R.logcat_running = a.logcat_running()
+    done()
+  end
+  -- logcat (the stand-in prints five lines and exits).
+  a.logcat_start()
+  vim.wait(10000, function()
+    local buf = a.logcat_buf()
+    if not buf then return false end
+    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    return lines[#lines]:find("logcat ended", 1, true) ~= nil
+  end)
+  -- Templates in <leader>Rp.
+  require("codeart.run").templates(R.root, function(templates)
+    R.templates = vim.tbl_map(function(t) return t.name end, templates)
+    -- Run: installDebug through overseer, then the app is started.
+    a.run()
+    vim.wait(20000, function()
+      local text = table.concat(vim.fn.readfile(vim.env.CODEART_ANDROID_LOG), "\n")
+      return text:find("monkey", 1, true) ~= nil
+    end)
+    a.gradle("assembleDebug", function(ok)
+      R.gradle_ok = ok
+      finish()
+    end)
+  end)
+end
+]],
+      file,
+      file
+    )
+  )
+  eq(r.sdk, sdk, "SDK from ANDROID_HOME")
+  eq(r.adb, vim.fs.joinpath(sdk, "platform-tools", "adb"), "adb")
+  eq(vim.uv.fs_realpath(r.root), vim.uv.fs_realpath(proj), "project")
+  eq(r.package, "dev.codeart.sample", "application id")
+  eq(r.avds, { "Pixel_Test", "Small_Phone" }, "AVDs")
+  eq(r.auto_serial, "emulator-5554", "the only ready device is used without asking")
+  eq(r.env_serial, "emulator-5554", "Gradle gets ANDROID_SERIAL")
+  check(has_note(r, "Starting the Pixel_Test emulator"), vim.inspect(r.notes))
+  check(has_note(r, "Application id: dev%.codeart%.sample"), vim.inspect(r.notes))
+  check(has_note(r, 'Unknown :CodeArtAndroid action "bogus"', vim.log.levels.WARN), vim.inspect(r.notes))
+  eq(r.complete, { "logcat" }, "action completion")
+  eq(r.complete_levels, { "V", "D", "I", "W", "E", "F" }, "level completion")
+  -- logcat: only the app's lines, the restarted process included.
+  local body = table.concat(r.logcat, "\n")
+  check(body:find("from the app", 1, true), body)
+  check(body:find("from the restarted app", 1, true), body)
+  check(not body:find("from another app", 1, true), body)
+  check(body:find("logcat dev.codeart.sample on emulator-5554, W and up", 1, true), body)
+  eq(r.logcat_running, false, "logcat ended with adb")
+  local text = read(log)
+  check(text:find("emulator -avd Pixel_Test -no-window", 1, true), text)
+  check(text:find("adb -s emulator-5554 shell pidof dev.codeart.sample", 1, true), text)
+  check(text:find("adb -s emulator-5554 logcat -v threadtime -T 1000 ActivityManager:I *:W", 1, true), text)
+  -- Templates: the Android tasks, the java pack's gradle build but not its gradle run.
+  for _, name in ipairs({ "android: assembleDebug", "android: installDebug", "android: lint", "gradle build" }) do
+    check(vim.tbl_contains(r.templates, name), name .. " in " .. vim.inspect(r.templates))
+  end
+  check(not vim.tbl_contains(r.templates, "gradle run"), vim.inspect(r.templates))
+  -- run: installDebug on the device, then monkey starts the launcher activity.
+  check(text:find("gradlew installDebug serial=emulator-5554", 1, true), text)
+  check(
+    text:find("adb -s emulator-5554 shell monkey -p dev.codeart.sample -c android.intent.category.LAUNCHER 1", 1, true),
+    text
+  )
+  check(has_note(r, "Started dev%.codeart%.sample on emulator%-5554"), vim.inspect(r.notes))
+  eq(r.gradle_ok, true, "assembleDebug through overseer")
+  check(text:find("gradlew assembleDebug serial=emulator-5554", 1, true), text)
+end)
+
+test("android: overseer android: templates pick the device before Gradle starts", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in adb and gradlew are shell scripts", 0)
+  end
+  local box, proj, _, log = android_box()
+  local r = boot(
+    box,
+    string.format(
+      [[
+_G.__codeart_async = function(R, done)
+  local file = %q
+  vim.cmd.edit(file)
+  local a = require("codeart.android")
+  local overseer = require("overseer")
+  local root = a.root()
+  -- vim.ui.select answers with the item whose serial is `answer`, or
+  -- cancels when answer is nil; prompts records each prompt.
+  local answer, prompts = nil, {}
+  vim.ui.select = function(items, opts, cb)
+    prompts[#prompts + 1] = opts.prompt
+    for _, item in ipairs(items) do
+      if answer ~= nil and type(item) == "table" and item.serial == answer then
+        return cb(item)
+      end
+    end
+    cb(nil)
+  end
+  local function gradle_runs()
+    local runs = {}
+    for _, line in ipairs(vim.fn.filereadable(vim.env.CODEART_ANDROID_LOG) == 1 and vim.fn.readfile(vim.env.CODEART_ANDROID_LOG) or {}) do
+      if line:find("^gradlew ") then
+        runs[#runs + 1] = line
+      end
+    end
+    return runs
+  end
+  local function wait_runs(n)
+    vim.wait(15000, function()
+      return #gradle_runs() >= n
+    end)
+    vim.wait(300)
+  end
+  -- Run an "android: <task>" template the way <leader>Rp does, then rerun it.
+  local done_step
+  local function run_template(key, name, rerun)
+    local run = require("codeart.run")
+    run.templates(root, function(templates)
+      for _, t in ipairs(templates) do
+        if t.name == name then
+          run.start(t, root, function()
+            wait_runs(1)
+            if rerun then
+              run.rerun()
+              wait_runs(2)
+            end
+            R[key] = { runs = gradle_runs(), prompts = vim.deepcopy(prompts) }
+            os.remove(vim.env.CODEART_ANDROID_LOG)
+            prompts = {}
+            done_step()
+          end)
+          return
+        end
+      end
+      R.missing = name
+      done_step()
+    end)
+  end
+  local steps = {}
+  local index = 0
+  done_step = function()
+    index = index + 1
+    steps[index]()
+  end
+  steps = {
+    -- 1. Two devices, none picked: the picker asks; the second is chosen.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = nil
+      answer = "emulator-5556"
+      run_template("two_none_picked", "android: installDebug")
+    end,
+    -- 2. Two devices, the picked one disconnected: ask again, do not reuse it.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = "R58N12ABCDE"
+      answer = "emulator-5554"
+      run_template("two_stale", "android: connectedAndroidTest")
+    end,
+    -- 3. The picker is cancelled: Gradle does not start.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = nil
+      answer = nil
+      run_template("two_cancelled", "android: installDebug")
+    end,
+    -- 4. Two devices, none picked, a task that needs no device: no prompt.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = "two"
+      a.state.serial = nil
+      answer = nil
+      run_template("no_device_needed", "android: assembleDebug")
+    end,
+    -- 5. One ready device, and a rerun: used without asking, both times.
+    function()
+      vim.env.CODEART_ADB_DEVICE_SET = ""
+      a.state.serial = nil
+      answer = nil
+      run_template("one_device_rerun", "android: installDebug", true)
+    end,
+    function()
+      done()
+    end,
+  }
+  done_step()
+end
+]],
+      vim.fs.joinpath(proj, "app", "src", "main", "java", "dev", "codeart", "sample", "Main.java")
+    )
+  )
+  local function case(key)
+    local c = r[key]
+    check(c ~= nil, key .. " ran: " .. vim.inspect(r.missing))
+    return c or { runs = {}, prompts = {} }
+  end
+  local c = case("two_none_picked")
+  eq(c.prompts, { "Android device:" }, "two devices, none picked: the picker asks")
+  eq(c.runs, { "gradlew installDebug serial=emulator-5556" }, "installDebug gets the picked device")
+  c = case("two_stale")
+  eq(c.prompts, { "Android device:" }, "the picked device disconnected: the picker asks again")
+  eq(c.runs, { "gradlew connectedAndroidTest serial=emulator-5554" }, "not the disconnected serial")
+  c = case("two_cancelled")
+  eq(c.prompts, { "Android device:" }, "cancelled: the picker asked once")
+  eq(c.runs, {}, "cancelled: Gradle did not start")
+  check(
+    has_note(r, "android: installDebug was not started: no Android device was picked", vim.log.levels.WARN),
+    vim.inspect(r.notes)
+  )
+  c = case("no_device_needed")
+  eq(c.prompts, {}, "assembleDebug does not ask for a device")
+  eq(#c.runs, 1, "assembleDebug ran")
+  check(c.runs[1]:find("^gradlew assembleDebug serial=$") ~= nil, vim.inspect(c.runs))
+  c = case("one_device_rerun")
+  eq(c.prompts, {}, "one ready device: no prompt, also on a rerun")
+  eq(
+    c.runs,
+    { "gradlew installDebug serial=emulator-5554", "gradlew installDebug serial=emulator-5554" },
+    "both runs on it"
+  )
+end)
+
+test("android: without overseer, Gradle runs in a terminal split", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in gradlew is a shell script", 0)
+  end
+  local box, proj, _, log = android_box(", disable_plugins = { overseer = true }")
+  local r = boot(
+    box,
+    string.format(
+      [[
+_G.__codeart_async = function(R, done)
+  vim.cmd.edit(%q)
+  require("codeart.android").gradle("lint", function(ok)
+    R.ok = ok
+    R.terminals = #vim.tbl_filter(function(b) return vim.bo[b].buftype == "terminal" end, vim.api.nvim_list_bufs())
+    R.overseer = package.loaded["overseer"] ~= nil
+    done()
+  end)
+end
+]],
+      vim.fs.joinpath(proj, "app", "build.gradle.kts")
+    )
+  )
+  eq(r.ok, true, "lint ran")
+  eq(r.terminals, 1, "a terminal buffer")
+  eq(r.overseer, false, "overseer not loaded")
+  check(read(log):find("gradlew lint", 1, true), read(log))
+end)
+
+test("android: without an SDK the keys warn with what to set", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { android = true } } }\n")
+  local win = vim.fn.has("win32") == 1
+  box.env = {
+    ANDROID_HOME = "",
+    ANDROID_SDK_ROOT = "",
+    -- No SDK in the usual folders either; the plugins stay where they are.
+    XDG_DATA_HOME = vim.fs.dirname(vim.fn.stdpath("data")),
+    HOME = box.dir,
+    LOCALAPPDATA = box.dir,
+    PATH = win and ((vim.env.SystemRoot or "C:\\Windows") .. "\\System32") or "/usr/bin:/bin",
+  }
+  local r = boot(
+    box,
+    [[
+local a = require("codeart.android")
+R.sdk = a.sdk(nil)
+a.pick_device()
+a.emulator()
+vim.cmd("CodeArtAndroid gradle")
+]]
+  )
+  eq(r.sdk, nil, "no SDK")
+  check(has_note(r, "adb was not found: no Android SDK%. Set ANDROID_HOME", vim.log.levels.WARN), vim.inspect(r.notes))
+  check(has_note(r, "emulator was not found", vim.log.levels.WARN), vim.inspect(r.notes))
+  check(has_note(r, "Not in an Android project", vim.log.levels.WARN), vim.inspect(r.notes))
+end)
+
+test("android: :checkhealth codeart has an Android extra section", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP the stand-in adb is a shell script", 0)
+  end
+  local box, proj = android_box()
+  local r = boot(
+    box,
+    string.format(
+      [[
+vim.cmd.cd(%q)
+vim.cmd("checkhealth codeart")
+R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+]],
+      proj
+    )
+  )
+  check(r.health:find("Android extra", 1, true), r.health)
+  check(r.health:find("android: on", 1, true), r.health)
+  check(r.health:find("Android SDK: ", 1, true), r.health)
+  check(r.health:find("Android Debug Bridge version 1.0.41", 1, true), r.health)
+  check(r.health:find("virtual devices: Pixel_Test, Small_Phone", 1, true), r.health)
+  check(r.health:find("application id dev.codeart.sample", 1, true), r.health)
+  check(r.health:find('Add "kotlin"', 1, true), r.health)
 end)
 
 test("extras: notebooks adds jupytext, molten and quarto with keys on <leader>j, loaded only when used", function()

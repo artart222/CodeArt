@@ -20,10 +20,10 @@ M.extra_which_keys = {}
 
 -- Language packs: language servers, formatters, linters, treesitter parsers
 -- and a debugger per language, installed with Mason (lua/codeart/languages/).
--- Built-in: bash, cpp (C/C++), csharp, dart, docker, elixir, go, java,
--- kotlin, lua, markdown, nix, php, powershell, python, r, ruby, rust, sql,
--- swift, terraform, tex (LaTeX, Typst), toml, vue, web (JavaScript,
--- TypeScript, HTML, CSS, JSON), yaml, zig.
+-- Built-in: bash, clojure, cpp (C/C++), csharp, dart, docker, elixir,
+-- erlang, go, java, kotlin, lua, markdown, nix, php, powershell, python, r,
+-- ruby, rust, sql, swift, terraform, tex (LaTeX, Typst), toml, vue, web
+-- (JavaScript, TypeScript, HTML, CSS, JSON), yaml, zig.
 -- Your own packs go in <config>/user/languages/<name>.lua. Setting this replaces
 -- the list. Use {} to turn every pack off.
 M.languages = { "lua" }
@@ -101,6 +101,7 @@ M.disable_plugins = {
   jupytext = false, -- notebooks extra: jupytext.nvim (.ipynb files as text)
   molten = false, -- notebooks extra: molten-nvim (run cells, output below them, <leader>j)
   quarto = false, -- notebooks extra: quarto-nvim and otter.nvim (LSP in code cells)
+  xmap = false, -- minimap extra: xmap.nvim (<leader>Mm toggles the minimap)
   lsp_file_operations = false, -- renaming a file in neo-tree updates imports through the LSP
 }
 
@@ -147,6 +148,29 @@ M.config = {
       -- The .NET debugger: "netcoredbg" (Samsung's) or "sharpdbg" (a newer
       -- debugger written in C#, see docs/debugging.md#net).
       debugger = "netcoredbg",
+      -- XAML (.xaml, .axaml) as XML: the xml parser and lemminx (XML
+      -- diagnostics, tag completion, formatting).
+      xaml = false,
+    },
+    python = {
+      -- More project folders for one workspace (multi-root): basedpyright
+      -- resolves imports from them and searches them for definitions,
+      -- references and workspace symbols. Absolute paths, or relative to
+      -- the folder Neovim starts in. Example: { "../shared-lib", "~/work/api" }
+      extra_roots = {},
+    },
+    java = {
+      -- Spring Boot: spring-boot.nvim and the Spring Boot language server
+      -- (completion and validation in application.yml / .properties, beans,
+      -- endpoints, :SpringBoot) and its jdtls extension. Options go in
+      -- config.spring_boot.
+      spring = false,
+    },
+    erlang = {
+      -- The language server: "elp" (WhatsApp's Erlang Language Platform) or
+      -- "erlangls" (Erlang LS, archived upstream; Mason builds it with
+      -- rebar3). Only the one picked is installed and started.
+      server = "elp",
     },
     clojure = {
       -- Conjure: evaluate code in a running REPL (nREPL for Clojure, Fennel,
@@ -239,15 +263,50 @@ M.config = {
   --            .ipynb files as text, molten-nvim runs cells in a Jupyter
   --            kernel (keys under <leader>j), quarto-nvim and otter.nvim give
   --            LSP, completion and diagnostics inside code cells.
+  --   minimap: xmap.nvim, an Xcode-style minimap beside the window with
+  --            Tree-sitter symbols (<leader>Mm toggles, <leader>Mf focuses).
+  --   android: Android apps (docs/extras.md#android-extra): Gradle tasks,
+  --            the device to run on, logcat and the emulator on <leader>A
+  --            and :CodeArtAndroid. Options in config.android.
   -- Plugin options go in config.flash, config.treesitter_textobjects,
   -- config.grug_far, config.diffview, config.codecompanion,
   -- config.jupytext, config.molten (molten_* variables without the prefix),
-  -- config.quarto and config.otter.
+  -- config.quarto, config.otter and config.xmap.
   extras = {
     editing = false,
     git = false,
     ai = false,
     notebooks = false,
+    minimap = false,
+    android = false,
+  },
+
+  -- Android extra (config.extras.android):
+  --   sdk               the Android SDK folder ("" = ANDROID_HOME, then
+  --                     ANDROID_SDK_ROOT, sdk.dir in local.properties, then
+  --                     where Android Studio installs it)
+  --   variant           build variant for build / install / run ("debug",
+  --                     "release", "freeDebug", ...)
+  --   module            the app module ("" = "app" or the first module that
+  --                     applies com.android.application); when set, the
+  --                     variant's tasks run as :<module>:<task>
+  --   package           application id for run and logcat ("" = applicationId
+  --                     from the app module's build file)
+  --   logcat_level      lowest logcat priority shown: "V", "D", "I", "W", "E"
+  --                     or "F"
+  --   logcat_max_lines  older logcat lines are dropped past this
+  --   gradle_tasks      more Gradle tasks for the <leader>Ag picker
+  --   emulator_args     extra arguments for `emulator -avd <name>`, e.g.
+  --                     { "-no-snapshot-load" }
+  android = {
+    sdk = "",
+    variant = "debug",
+    module = "",
+    package = "",
+    logcat_level = "I",
+    logcat_max_lines = 10000,
+    gradle_tasks = {},
+    emulator_args = {},
   },
 
   -- Notebooks extra (config.extras.notebooks):

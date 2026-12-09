@@ -82,6 +82,13 @@ local FIXTURE_LIST = {
     setup_cmd = "NeotestJava setup",
   },
   {
+    name = "kotlin",
+    pack = "kotlin",
+    file = "src/test/kotlin/fixture/MathTest.kt",
+    needs = { "java", "gradle" },
+    parsers = { "kotlin" },
+  },
+  {
     name = "csharp",
     pack = "csharp",
     file = "MathTests.cs",

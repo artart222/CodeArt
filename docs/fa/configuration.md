@@ -179,6 +179,7 @@ M.config = {
     editing = true, -- flash روی s / S، text objectهای treesitter، grug-far روی <leader>fr
     git = true,     -- diffview-plus: <leader>gD، <leader>gH، <leader>gX
     notebooks = true, -- jupytext، molten، quarto: اجرای نوت‌بوک‌های Jupyter (<leader>j)
+    android = true, -- تسک‌های Gradle، دستگاه‌ها، logcat و شبیه‌ساز (<leader>A)
   },
 }
 ```

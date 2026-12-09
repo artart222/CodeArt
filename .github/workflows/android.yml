@@ -1,0 +1,89 @@
+name: Android extra
+
+# The Android extra (config.extras.android) against the Android SDK on the
+# runner (ANDROID_HOME): the SDK, adb and the emulator are found, and
+# assembleDebug of scripts/ci/fixtures/android, started by the extra through
+# overseer, builds the APK (scripts/ci/android_check.lua). The settings
+# tests cover the rest with a stand-in SDK on every OS.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lua/codeart/android.lua"
+      - "lua/codeart/extras.lua"
+      - "lua/codeart/run.lua"
+      - "lua/codeart/plugins/overseer.lua"
+      - "scripts/ci/android_check.lua"
+      - "scripts/ci/fixtures/android/**"
+      - "lazy-lock.json"
+      - ".github/workflows/android.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "lua/codeart/android.lua"
+      - "lua/codeart/extras.lua"
+      - "lua/codeart/run.lua"
+      - "lua/codeart/plugins/overseer.lua"
+      - "scripts/ci/android_check.lua"
+      - "scripts/ci/fixtures/android/**"
+      - "lazy-lock.json"
+      - ".github/workflows/android.yml"
+  schedule:
+    - cron: "41 5 * * 2" # weekly, Tuesday 05:41 UTC: catches SDK and Gradle plugin changes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: android (real SDK, Gradle build)
+    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      # The Android Gradle plugin 9.3 needs a JDK 17+ and Gradle 9; the
+      # fixture has no wrapper, so the extra runs `gradle` from PATH.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.9.1"
+
+      - name: Sandbox config with the Android extra
+        run: |
+          base="$PWD/.ci-xdg"
+          mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
+          ln -s "$PWD" "$base/config/nvim"
+          mkdir -p user
+          printf 'return { config = { extras = { android = true } } }\n' > user/settings.lua
+          {
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+          } >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME"
+
+      - name: Install plugins
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: Android settings tests (stand-in SDK)
+        run: CODEART_TEST_FILTER=android nvim -l scripts/ci/settings_test.lua
+        timeout-minutes: 10
+
+      - name: Real SDK and Gradle build
+        run: ANDROID_FIXTURE=scripts/ci/fixtures/android nvim --headless -c "luafile scripts/ci/android_check.lua"
+        timeout-minutes: 30

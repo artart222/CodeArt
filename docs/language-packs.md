@@ -28,13 +28,13 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
 | `rust` | rust_analyzer (started by rustaceanvim ⁵) | rustfmt ³ | rust-analyzer (cargo check) | codelldb | cargo (rustup) |
 | `cpp` | clangd, neocmakelsp | clang-format ⁴ | clangd (clang-tidy) | codelldb | Python for clang-format |
-| `java` | jdtls (with [nvim-jdtls and Lombok](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
+| `java` | jdtls (with [nvim-jdtls and Lombok](#java)), spring-boot ([`spring`](#java)) | jdtls | jdtls | java-debug (through jdtls) | Java 25+ (current jdtls), Python for the jdtls launcher |
 | `bash` | bashls | shfmt | shellcheck (through bashls) | bash-debug-adapter | Node.js / npm |
 | `markdown` | marksman | – | markdownlint-cli2 | – | Node.js / npm for the linter |
 | `yaml` | yamlls, helm_ls ([Helm charts](#helm)) | yamlls | yamlls (schemas) | – | Node.js / npm; helm for the chart tasks |
 | `toml` | taplo | taplo | taplo | – | – |
 | `docker` | dockerls, docker_compose_language_service | – | hadolint | – | Node.js / npm |
-| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg ([or sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet); Node.js / npm for Razor markup |
+| `csharp` | roslyn_ls (roslyn.nvim with [`razor`](#csharp)), lemminx ([`xaml`](#csharp)) | csharpier | roslyn_ls (analyzers) | netcoredbg ([or sharpdbg](debugging.md#sharpdbg)) | .NET SDK (dotnet); Node.js / npm for Razor markup |
 | `swift` | sourcekit ([sourcekit-lsp, from the toolchain](#swift)) | swift format (Swift 6+) | sourcekit (the compiler) | lldb-dap from the toolchain, else codelldb | Swift: Xcode or the Command Line Tools on macOS, [swift.org](https://www.swift.org/install/) elsewhere (nothing but codelldb comes from Mason) |
 | `sql` | sqls, sqruff | sqruff ⁶ | sqruff (server) | – | Go for sqls |
 | `php` | phpactor | pint or php-cs-fixer ⁷ | phpactor | php-debug-adapter (Xdebug) | PHP; Node.js for the debugger |
@@ -48,6 +48,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `tex` | texlab, tinymist (Typst) | latexindent (through texlab), typstyle (through tinymist) | chktex (through texlab), tinymist | – | latexmk (TeX Live, MacTeX, MiKTeX) or Tectonic for LaTeX; nothing extra for Typst |
 | `nix` | nil_ls ⁸ | nixfmt ⁸ | nil_ls | – | Nix |
 | `elixir` | elixirls (ElixirLS) | mix format | elixirls (compiler, Dialyzer) | ElixirLS's debug adapter | Elixir (and Erlang/OTP) |
+| `erlang` | elp ([ELP](#erlang)), or erlangls (Erlang LS) by setting | erlfmt when installed, else Erlang LS | the server (compiler; eqwalizer with ELP) | – | Erlang/OTP (`erl`); rebar3 for projects, and for Mason to build Erlang LS |
 | `r` | r_language_server (the R languageserver) | air ⁹, else styler (through the server) | lintr (through the server) | – | R (Mason builds the languageserver with it); make and a C compiler for [R.nvim](#r)'s console |
 | `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (through clojure-lsp) | clj-kondo (through clojure-lsp) | – | The Clojure CLI or Leiningen (and a JDK) for the REPL and the tasks |
 
@@ -61,7 +62,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 8. nil and nixfmt come from Nix, not Mason (Mason builds nil with cargo, which needs Nix too, and has nixfmt for Linux x64 only): `nix profile install nixpkgs#nil nixpkgs#nixfmt`. They are used from PATH; `:CodeArtLanguages install` installs nothing for this pack.
 9. Only in projects with an `air.toml` or `.air.toml`. Elsewhere the R languageserver formats with styler (the tidyverse style).
 
-These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart), `elixir` (neotest-elixir). See [Testing](testing.md#per-language).
+These packs also bring a test adapter for [neotest](testing.md): `lua` (neotest-plenary), `python` (neotest-python), `go` (neotest-golang), `web` (neotest-jest and neotest-vitest), `rust` (rustaceanvim), `cpp` (neotest-ctest), `java` (neotest-java), `kotlin` (neotest-gradle), `csharp` (neotest-vstest), `php` (neotest-phpunit), `ruby` (neotest-rspec), `dart` (neotest-dart), `elixir` (neotest-elixir). See [Testing](testing.md#per-language).
 
 In the `web` pack, jsonls validates and completes JSON files against the [SchemaStore](https://www.schemastore.org/) catalog (`package.json`, `tsconfig.json`, `.eslintrc.json`, ...) through [SchemaStore.nvim](https://github.com/b0o/SchemaStore.nvim); jsonls downloads a schema the first time a file needs it. Your own `json.schemas` in `config.lsp.jsonls` replace the catalog. `disable_plugins.schemastore = true` turns SchemaStore off.
 
@@ -96,6 +97,7 @@ Mason's netcoredbg download for macOS has been broken upstream at times; if it f
 | `latex`, `typst`, `bibtex` | `tex` |
 | `nixos` | `nix` |
 | `ex`, `exs`, `phoenix`, `heex` | `elixir` |
+| `erl`, `otp`, `rebar`, `rebar3` | `erlang` |
 | `swiftui` | `swift` |
 | `rlang`, `rstats`, `rmd`, `rmarkdown` | `r` |
 | `clj`, `cljs`, `clojurescript`, `edn`, `bb`, `babashka`, `lisp`, `commonlisp`, `fennel`, `fnl` | `clojure` |
@@ -135,8 +137,12 @@ M.config = {
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
 | `cpp.cmake` | `true` | cmake-tools.nvim in CMake projects: presets, targets, `<leader>m` (see [C, C++ and CMake](#cpp)) |
 | `csharp.debugger` | `"netcoredbg"` | `"sharpdbg"` debugs .NET with [SharpDbg](https://github.com/MattParkerDev/sharpdbg) instead of netcoredbg (see [.NET debugging](debugging.md#net)) |
+| `csharp.xaml` | `false` | `.xaml` / `.axaml` files as XML, with the xml parser and lemminx (see [C# and .NET](#csharp)) |
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
+| `python.extra_roots` | `{}` | More project folders for basedpyright: imports, go to definition and symbol search across several projects (see [Python](#python)) |
+| `java.spring` | `false` | Spring Boot: the Spring Boot language server (`application.yml` / `.properties` completion and validation, beans, endpoints) through spring-boot.nvim (see [Java](#java)) |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
+| `erlang.server` | `"elp"` | The Erlang language server: `"elp"` or `"erlangls"` (see [Erlang](#erlang)) |
 | `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
 | `clojure.paredit` | `true` | nvim-paredit, structural editing for the Lisps (see [Clojure and Lisps](#clojure)) |
 
@@ -171,6 +177,22 @@ The `cpp` pack runs clangd for C, C++, Objective-C and CUDA, codelldb for debugg
 
 cmake-tools.nvim's options go in `config.cmake_tools`; `language_packs.cpp.cmake = false` turns it off (the `cmake` tasks in `<leader>R` stay).
 
+**Projects without CMake** {#compile-commands}. clangd needs to know how each file is compiled (include paths, defines, the language standard), and reads it from a `compile_commands.json` in the project folder (or a `build/` folder under it). CMake writes one; for Make, Autotools, Ninja files or build scripts, run **`:CodeArtCompileCommands`**: it asks for the build command (`make` by default; `:CodeArtCompileCommands make -j8` skips the question), runs it in the project folder (the nearest `Makefile`, `GNUmakefile`, `build.ninja`, `configure` or `meson.build` above the current file) under [Bear](https://github.com/rizsotto/Bear) or [compiledb](https://github.com/nickdiego/compiledb), whichever is installed, says how many files it recorded, and restarts clangd so it uses them.
+
+- Install one of them: `brew install bear` / `sudo apt install bear` (Linux and macOS), or `pip install compiledb` (`pipx install compiledb`; any OS, Make only). `:checkhealth codeart` says which one it found.
+- Only files that are actually compiled are recorded, so run a full build: `make -B` (or `make clean` first) when the project is already built.
+- compiledb runs `make` itself; any other build command is piped into it, so it must print the compiler command lines (`ninja -v`, `make V=1`).
+- Add `compile_commands.json` to your `.gitignore`; run the command again when you add files or change flags.
+
+**Visual Studio solutions (`.sln`, `.vcxproj`).** Bear and compiledb cannot read MSBuild, and clangd does not read `.vcxproj` files. Ways to give clangd a database:
+
+- If the solution is generated by CMake, configure it with CMake directly (`cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, or the `cmake build` task) and the CMake section above applies.
+- In Visual Studio, the [Clang Power Tools](https://clangpowertools.com/) extension has **Export Compilation Database**, which writes `compile_commands.json` for the solution.
+- From the command line, the [MsBuildCompileCommandsJson](https://github.com/0xabu/MsBuildCompileCommandsJson) logger (build it once with `dotnet build`) writes it during a full build: `msbuild MyApp.sln /t:Rebuild /logger:path\to\CompileCommandsJson.dll`.
+- For a small project, a `compile_flags.txt` next to the sources (one flag per line, for example `-std=c++20`, `-Iinclude`, `-DUNICODE`) is enough: clangd uses the same flags for every file. With MSVC headers and flags, add `--driver-mode=cl` as the first line so clangd reads `/I`, `/D` and `/std:c++20` the way `cl.exe` does.
+
+Start Neovim from the "x64 Native Tools Command Prompt" (or run `vcvarsall.bat x64` first) so clangd finds the MSVC and Windows SDK headers.
+
 ### C# and .NET {#csharp}
 
 The `csharp` pack starts roslyn_ls (Mason's `roslyn-language-server`, the server behind VS Code's C# extension), formats with CSharpier and debugs with netcoredbg (see [Debugging](debugging.md#net); `debugger = "sharpdbg"` [switches to SharpDbg](debugging.md#sharpdbg)). `.razor` and `.cshtml` files are highlighted by the treesitter `razor` parser either way. Two options add more:
@@ -195,6 +217,26 @@ dotnet tool install -g roslyn-language-server --prerelease --source https://pkgs
 
 **`easy_dotnet = true`: [easy-dotnet.nvim](https://github.com/GustavEikaas/easy-dotnet.nvim).** Adds `:Dotnet` for the things an IDE's solution explorer does: `:Dotnet run`, `watch`, `build`, `test` and `debug` with a project and launch profile picker, `:Dotnet add package` (NuGet search), `:Dotnet outdated`, `:Dotnet new` (projects and files from templates), `:Dotnet secrets`, solution and project references, and `.csproj` package completion. It needs its server, a .NET tool: `dotnet tool install -g EasyDotnet` (easy-dotnet installs it itself the first time it loads, if it is missing). It loads only when `dotnet` is on PATH. When `DOTNET_ROOT` is unset, CodeArt sets it from `dotnet --list-sdks` so easy-dotnet's server can find the SDK behind a mise or asdf shim (otherwise the server reports that no .NET SDK was found).
 
+**`xaml = true`: XAML files.** `.xaml` (WPF, WinUI, .NET MAUI) and `.axaml` (Avalonia) files open as XML, with the tree-sitter `xml` parser and [lemminx](https://github.com/eclipse-lemminx/lemminx), Red Hat's XML language server (Mason's `lemminx`, a native program): mismatched or unclosed tags are reported as you type, tags complete and close, and the file formats. Neither knows XAML itself (controls, properties, bindings): there is no XAML language server Mason can install. lemminx also attaches to other XML files, such as `.csproj` and `Directory.Build.props`.
+
+**Extra Roslyn analyzers** {#csharp-analyzers}. Roslyn runs the analyzers your projects reference, the same ones `dotnet build` runs, so there is nothing to set in CodeArt. Add the package to a project:
+
+```sh
+dotnet add package Roslynator.Analyzers   # or StyleCop.Analyzers, SonarAnalyzer.CSharp, Meziantou.Analyzer, ...
+```
+
+or to every project under a folder at once, in a `Directory.Build.props` next to the solution:
+
+```xml
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Roslynator.Analyzers" Version="4.15.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
+```
+
+A local analyzer DLL goes in the same place as `<Analyzer Include="path/to/MyAnalyzers.dll" />`. Set rule severities in `.editorconfig` (`dotnet_diagnostic.RCS1102.severity = warning`; `none` silences one). Then run `dotnet restore` (or `dotnet build`) and restart the server (`:lsp restart roslyn_ls`, or restart Neovim): the analyzers' diagnostics show up next to Roslyn's own. Roslyn loads projects through a solution, so keep a `.sln` or `.slnx` in the folder you open (`dotnet new sln`, then `dotnet sln add <project>.csproj`); a folder with only a `.csproj` is opened as loose files, without the project's analyzers. Diagnostics are reported for open files; for the whole solution add `config.lsp` settings for `roslyn_ls`: `["csharp|background_analysis"] = { dotnet_analyzer_diagnostics_scope = "fullSolution" }`.
+
 CodeArt keeps its own language server (easy-dotnet's Roslyn is off, so diagnostics are not reported twice) and its neotest adapter (`<leader>T`); easy-dotnet's test runner is on `:Dotnet testrunner`. Its options go in `config.easy_dotnet`; to let easy-dotnet run Roslyn instead, set `config.easy_dotnet = { lsp = { enabled = true } }` and turn CodeArt's off with `vim.lsp.enable("roslyn_ls", false)` in `config.lsp` (without `razor`).
 
 ### Java {#java}
@@ -216,7 +258,59 @@ The same actions are in the code action menu (`<leader>la`). Some ask first, for
 
 **Lombok:** Mason's jdtls package comes with `lombok.jar`, and CodeArt starts jdtls with it as a `-javaagent`, so `@Getter`, `@Builder`, `@Data` and the rest are understood: no false "method undefined" errors, and completion knows the generated methods. Your project still needs Lombok as a dependency (`provided` in Maven, `compileOnly` and `annotationProcessor` in Gradle). Extra JVM options for jdtls go in `$JDTLS_JVM_ARGS`, as with nvim-lspconfig.
 
-jdtls needs Java 25 or newer to run (your projects can target older Java versions).
+jdtls needs Java 25 or newer to run (your projects can target older Java versions). Mason's own jdtls package currently points at a download that does not exist (a 404, or `wget` exit 8), so CodeArt's Mason registry (`lua/codeart/mason_registry/jdtls.lua`) supplies the 1.64.0 release from Eclipse's milestones folder; it goes away once mason-org's package works again.
+
+**Spring Boot (`java.spring = true`).** Off by default. Turn it on with:
+
+```lua
+M.config = {
+  language_packs = {
+    java = { spring = true },
+  },
+}
+```
+
+CodeArt then installs Mason's `vscode-spring-boot-tools` (the Spring Boot language server from VS Code's Spring Boot Tools) and loads [spring-boot.nvim](https://github.com/JavaHello/spring-boot.nvim), which starts it in Spring Boot projects (a `spring-boot` dependency or plugin in `pom.xml` or `build.gradle(.kts)`):
+
+- **`application.yml` / `application.properties`:** completion of property keys and values (`server.port`, `spring.datasource.url`, your own `@ConfigurationProperties`), hover docs, validation (unknown keys, wrong types) and go to the Java code behind a property.
+- **Java files:** Spring symbols in the workspace symbol search (`:lua vim.lsp.buf.workspace_symbol()`, `:Telescope lsp_dynamic_workspace_symbols`): `@/` lists the request mappings (`@/hello -- GET`), `@+` the beans, `@` the annotations. `:SpringBoot` asks which list you want and opens it in the picker (`:SpringBoot Beans`, `:SpringBoot RequestMappings`).
+- **jdtls** starts with the tools' extension jars as bundles, so the Spring server gets the project's class path from jdtls (open a `.java` file of the project once so jdtls imports it).
+- **`<leader>R`** offers `mvn spring-boot:run` / `gradle bootRun` and `mvn spring-boot:test-run` / `gradle bootTestRun` (the app with the test class path, for Testcontainers) in Spring Boot projects, next to the usual Maven and Gradle tasks. `mvn test` / `gradle test` and neotest run the tests.
+
+spring-boot.nvim's options go in `config.spring_boot` (for example `ls_path` for a server outside Mason, `log_file`, or `project_filter` to start it in other projects too). `:checkhealth codeart` says whether the server is installed. The server needs Java 21 or newer, which jdtls' Java 25 covers.
+
+### Python: several projects at once {#python}
+
+Coming from a VS Code multi-root workspace, or working on an app and the library it imports side by side? Start Neovim in one of them and list the others in `extra_roots`:
+
+```lua
+M.config = {
+  language_packs = {
+    python = { extra_roots = { "../shared-lib", "~/work/api" } },
+  },
+}
+```
+
+Paths are absolute, start with `~`, or are relative to the folder Neovim starts in; folders that do not exist are left out. basedpyright then gets them as `extraPaths` (so `import shared_lib` resolves to the source, not to a missing package) and as extra workspace folders, so it indexes them: go to definition (`gd`), references, hover and the workspace symbol search (`:lua vim.lsp.buf.workspace_symbol()`) reach across all the projects, and an import from another root is no longer reported as unresolved. A project installed in your virtual environment with `pip install -e` / `uv pip install -e` works without this; `extra_roots` is for folders that are not installed.
+
+**Searching every root.** `<leader>fw` and `<leader>ff` search the working directory. For a search across all the roots, add keys in `user/keymaps.lua`; `require("codeart.languages.util").python_roots(true)` returns the working directory followed by the `extra_roots`:
+
+```lua
+local roots = function()
+  return require("codeart.languages.util").python_roots(true)
+end
+-- Telescope (the default picker)
+vim.keymap.set("n", "<leader>fW", function()
+  require("telescope.builtin").live_grep({ search_dirs = roots() })
+end, { desc = "Grep in every project root" })
+vim.keymap.set("n", "<leader>fF", function()
+  require("telescope.builtin").find_files({ search_dirs = roots() })
+end, { desc = "Find files in every project root" })
+-- With config.picker = "snacks":
+--   Snacks.picker.grep({ dirs = roots() }) and Snacks.picker.files({ dirs = roots() })
+```
+
+For a one-off, `:lua vim.lsp.buf.add_workspace_folder("~/other-project")` adds a folder to the servers of the current buffer until you quit (`:lua vim.lsp.buf.list_workspace_folders()` shows them). Your own `basedpyright` settings in `config.lsp` still win over `extra_roots`.
 
 ### Swift {#swift}
 
@@ -243,6 +337,23 @@ The `r` pack needs R on PATH ([CRAN](https://cran.r-project.org/), `brew install
 
 The first time it starts R, R.nvim builds two small helpers (rnvimserver and the nvimcom R package), which needs make and a C compiler (Rtools on Windows). R.nvim's own language server is off, so completion and diagnostics come from one server; its options go in `config.r_nvim`, and `language_packs.r.r_nvim = false` turns it off. `<leader>R` offers `Rscript <file>`, rendering an R Markdown file, and in a package (a `DESCRIPTION` file) `R CMD INSTALL .`, `R CMD build .` and `testthat::test_local()`.
 
+### Erlang {#erlang}
+
+The `erlang` pack has two language servers; `language_packs.erlang.server` picks one, and only that one is installed and started:
+
+```lua
+M.config = {
+  language_packs = {
+    erlang = { server = "elp" }, -- or "erlangls"
+  },
+}
+```
+
+- **`"elp"` (default)**: WhatsApp's [Erlang Language Platform](https://whatsapp.github.io/erlang-language-platform/) (Mason's `elp`). Completion, go to definition, references, rename, code actions and diagnostics (its own, the compiler's and, in rebar3 projects, [eqwalizer](https://github.com/WhatsApp/eqwalizer) types). Mason's build is for OTP 27 (it also ran on OTP 28 here). It needs `erl` on PATH. ELP does not format.
+- **`"erlangls"`**: [Erlang LS](https://erlang-ls.github.io/) (Mason's `erlang-ls`, 1.1.0). It formats Erlang files itself. Its repository was archived in 2025 and nvim-lspconfig dropped its `erlangls` config, which is why LazyVim moved to ELP; Mason still builds it (with rebar3, so rebar3 must be on PATH), and CodeArt brings the server config itself. Without an `erlang_ls.config` in the project it says so once when it starts; the defaults work. Pick it if you rely on its formatting or features ELP does not have yet.
+
+If both are installed in Mason (after switching), the other one is not started. Formatting uses [erlfmt](https://github.com/WhatsApp/erlfmt) when it is on PATH (there is no Mason package: build its escript with `rebar3 as release escriptize`, or add `{project_plugins, [erlfmt]}` to `rebar.config` and run `rebar3 fmt`); without it, Erlang LS formats and ELP leaves the file as it is. `<leader>R` offers `rebar3 compile`, `rebar3 shell`, `rebar3 eunit`, `rebar3 ct` and `rebar3 dialyzer` in a project with a `rebar.config`, `escript <file>` for an escript, and `erl <file>` (compile the module and call its `main/0`) for a module outside a project. There is no debugger in the pack: Mason's edb is built for OTP 27 only, and Erlang LS's els_dap went with it. `:checkhealth codeart` says which server is in use and whether `erl` and `rebar3` are installed.
+
 ### Clojure and Lisps {#clojure}
 
 The `clojure` pack runs [clojure-lsp](https://clojure-lsp.io/) (Mason's `clojure-lsp`, a native program) for Clojure, ClojureScript and EDN files: completion, go to definition, references, rename and refactors as code actions, [clj-kondo](https://github.com/clj-kondo/clj-kondo) diagnostics and [cljfmt](https://github.com/weavejester/cljfmt) formatting (it reads your project's `.cljfmt.edn`). It also installs the treesitter parsers for Clojure, Common Lisp and Fennel. The aliases `lisp`, `fennel` and `fnl` select the same pack, so `languages = { "fennel" }` works.
@@ -250,6 +361,7 @@ The `clojure` pack runs [clojure-lsp](https://clojure-lsp.io/) (Mason's `clojure
 **A REPL with Conjure.** [Conjure](https://github.com/Olical/conjure) evaluates code in a running REPL and prints the result in a small log window next to your code. It only attaches to Clojure, Fennel and Common Lisp files (not to Python, Lua or R files, which it also supports). Start an nREPL in your project, and Conjure connects to it through the `.nrepl-port` file the server writes:
 
 - `<leader>R` offers `lein repl` (Leiningen projects) or `clojure nREPL` (`deps.edn` projects; it starts nREPL with [cider-nrepl](https://github.com/clojure-emacs/cider-nrepl) for Conjure's completion and documentation, no `:nrepl` alias needed in your project).
+- **Fennel** needs only `fennel` on your PATH: Conjure starts it on the first evaluation. **Common Lisp** connects to a Swank server on port 4005. Start one in your Lisp, for example in `sbcl` with Quicklisp: `(ql:quickload :swank)` then `(swank:create-server :port 4005 :dont-close t)`. Conjure connects when you evaluate, and `:ConjureConnect` reconnects.
 - Keys on the local leader (`\` unless you set `maplocalleader`):
 
 | Keys | What they do |
@@ -278,6 +390,15 @@ The `clojure` pack runs [clojure-lsp](https://clojure-lsp.io/) (Mason's `clojure
 In Lisp buffers `W`, `B` and `E` move by element and `(` / `)` jump to the start and end of the enclosing form. Its options go in `config.nvim_paredit` (for example `nvim_paredit = { use_default_keys = false }`).
 
 nvim-autopairs does not pair `'` and `` ` `` in Lisp buffers, where they quote code. `<leader>R` also offers `lein run`, `lein test` and `lein uberjar`, `clojure -M <file>` for a script outside a Leiningen project, `bb <file>` for a `.bb` file, `fennel <file>` and `sbcl --script <file>`. The pack needs no program from Mason except clojure-lsp, but the REPL and the tasks need the [Clojure CLI](https://clojure.org/guides/install_clojure) or [Leiningen](https://leiningen.org/), and both need a JDK; `:checkhealth codeart` says what is missing. There is no Fennel language server in the pack (fennel-ls needs LuaRocks); Fennel gets highlighting, Conjure and paredit.
+
+**Cache folders.** clojure-lsp and clj-kondo write their caches into the project: `.lsp/.cache/` and `.clj-kondo/.cache/` (plus `.clj-kondo/` folders imported from your dependencies). Keep the caches out of git, but keep `.lsp/config.edn` and `.clj-kondo/config.edn` if you have them, because those are your project's settings:
+
+```gitignore
+# clojure-lsp and clj-kondo caches
+.lsp/.cache/
+.clj-kondo/.cache/
+.clj-kondo/*/
+```
 
 `language_packs.clojure.conjure = false` and `language_packs.clojure.paredit = false` turn the two plugins off.
 
@@ -381,6 +502,7 @@ Every pack is checked when CodeArt starts. A pack that fails to load or has a wr
 | `lsp_managed` | `{ server = "plugin" }` | Servers a plugin starts itself; CodeArt and mason-lspconfig leave them alone and `:CodeArtLanguages` shows who starts them |
 | `mason` | list | Mason packages: `"name"` or `{ "name", needs = "program" }` (`needs` may be a list; any one of them is enough) |
 | `needs` | string or list | A program the pack's tools need on PATH when no Mason package names it (a server that comes with its SDK, like `dart`); `:checkhealth codeart` reports it with an install hint |
+| `commands` | `{ Name = { function(opts), desc = ..., nargs = ... } }` | User commands created while the pack is on (the `cpp` pack's `:CodeArtCompileCommands`) |
 | `run` | list of templates | Run and build tasks for `<leader>R` / `:CodeArtRun`, offered whether or not the pack is on; see [Running and building](running.md#templates-in-your-own-packs) |
 
 `require("codeart.languages.install").bin("name")` returns the full path of a program from Mason (or PATH), and `require("codeart.languages.util").set_configs(dap, filetypes, configs)` adds launch configurations without replacing existing ones. See [Debugging](debugging.md).
