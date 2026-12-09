@@ -1,13 +1,13 @@
 # دیباگ
 
-CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) دیباگ می‌کند. هر دو اولین بار که کلید دیباگ را بزنید بارگذاری می‌شوند، پس هزینه‌ای برای زمان شروع ندارند. دیباگرها از [بسته‌های زبان](language-packs.md) می‌آیند: بستهٔ یک زبان را روشن کنید تا دیباگر آن نصب و تنظیم شود.
+CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) دیباگ می‌کند، یا اگر انتخابش کنید با [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) (بخش [انتخاب رابط](#choosing-the-ui)). هر کدام اولین بار که کلید دیباگ را بزنید بارگذاری می‌شوند، پس هزینه‌ای برای زمان شروع ندارند. دیباگرها از [بسته‌های زبان](language-packs.md) می‌آیند: بستهٔ یک زبان را روشن کنید تا دیباگر آن نصب و تنظیم شود.
 
 ## شروع سریع
 
 1. فایلی از زبانی باز کنید که بسته‌اش روشن است (مثلاً یک فایل Python با `languages = { "python" }`).
 2. مکان‌نما را روی یک خط ببرید و `<F9>` (یا `<leader>dbt`) را بزنید تا breakpoint گذاشته شود.
 3. `<F5>` (یا `<leader>dc`) را بزنید و یک پیکربندی اجرا را انتخاب کنید.
-4. رابط DAP با شروع جلسه باز می‌شود. با `<F10>` (step over)، `<F11>` (step into) و `<S-F11>` (step out) قدم بزنید. `<leader>du` رابط DAP را می‌بندد یا باز می‌کند و `<leader>de` عبارت زیر مکان‌نما یا متن انتخاب‌شده را ارزیابی می‌کند.
+4. رابط DAP با شروع جلسه باز می‌شود. با `<F10>` (step over)، `<F11>` (step into) و `<S-F11>` (step out) قدم بزنید. `<leader>du` رابط دیباگ را می‌بندد یا باز می‌کند و `<leader>de` عبارت زیر مکان‌نما یا متن انتخاب‌شده را ارزیابی می‌کند.
 5. `<leader>dt` جلسه را متوقف می‌کند و `<leader>dl` آخرین پیکربندی را دوباره اجرا می‌کند.
 
 همهٔ کلیدهای دیباگ در صفحهٔ [کلیدهای میانبر](keymaps.md) هستند.
@@ -63,7 +63,29 @@ CodeArt با [nvim-dap](https://github.com/mfussenegger/nvim-dap) و [nvim-dap-u
 
 پیش از 2.11، launch.json فقط از پوشهٔ کاری و فقط با نام‌های `type` شناخته‌شده برای nvim-dap خوانده می‌شد؛ breakpointها با خروج از بین می‌رفتند؛ رابط فقط با `<leader>du` باز می‌شد؛ و برنامه‌هایی که در ترمینال اجرا می‌شوند (مثلاً با codelldb) وقتی toggleterm.nvim روشن بود اجرا نمی‌شدند.
 
-nvim-dap-view هم به‌عنوان رابطی سبک‌تر بررسی شد. CodeArt 2.x همان nvim-dap-ui را نگه می‌دارد تا `config.dapui`، `disable_plugins.nvim_dap_ui`، `<leader>du` و `<leader>de` همچنان کار کنند ([تعهد پایداری](stability.md)).
+## انتخاب رابط {#choosing-the-ui}
+
+nvim-dap-ui پیش‌فرض است، پس `config.dapui`، `disable_plugins.nvim_dap_ui`، `<leader>du` و `<leader>de` مثل قبل کار می‌کنند ([تعهد پایداری](stability.md)). از 2.14 می‌توانید به‌جای آن از [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) استفاده کنید؛ رابطی سبک‌تر که به‌جای چند پنل، یک پنجره است با یک winbar برای بخش‌هایش (watches، scopes، exceptions، breakpoints، threads، REPL و console):
+
+```lua
+-- user/settings.lua
+return {
+  config = {
+    debug = { ui = "dap-view" }, -- "dap-ui" (پیش‌فرض) یا "dap-view"
+    -- dapview = { windows = { size = 0.4 } }, -- گزینه‌های nvim-dap-view که با setup() آن ادغام می‌شوند
+  },
+}
+```
+
+فقط رابطی که انتخاب کرده‌اید نصب و بارگذاری می‌شود (بعد از تغییر، `:Lazy install` را بزنید؛ دیگری را `:Lazy clean` پاک می‌کند). کلیدها عوض نمی‌شوند:
+
+| کلید | nvim-dap-ui | nvim-dap-view |
+|------|-------------|---------------|
+| `<leader>du` | `require("dapui").toggle()` | `require("dap-view").toggle()` |
+| `<leader>de` (حالت normal و visual) | `require("dapui").eval()` | `require("dap-view").hover()`، پنجره‌ای شناور با مقدار |
+| شروع جلسه (`config.debug.auto_open_ui`) | پنل‌ها باز می‌شوند | پنجره زیر کد باز می‌شود و بعد از پایان برنامه هم باز می‌ماند |
+
+در nvim-dap-view داخل پنجره‌اش `g?` را بزنید تا کلیدهای همان بخش را ببینید، و با `:DapViewWatch` عبارت زیر مکان‌نما را زیر نظر بگیرید. خروجی برنامه در بخش `console` است. `disable_plugins.nvim_dap_ui = true` هر رابطی را که انتخاب شده خاموش می‌کند. `:checkhealth codeart` رابط فعال را نشان می‌دهد؛ مقدار ناشناختهٔ `config.debug.ui` همان‌جا گزارش می‌شود و به معنی nvim-dap-ui است.
 
 ## فرانت‌اند در Chrome {#front-ends-in-chrome}
 
@@ -170,8 +192,10 @@ M.config = {
 | `config.debug.launch_json` | `true` | خواندن `.vscode/launch.json` از پوشهٔ کاری یا نزدیک‌ترین پوشهٔ بالای فایل، با نگاشت نام‌های `type` در VS Code به دیباگرهای CodeArt. `false` کار را به nvim-dap می‌سپارد (فقط پوشهٔ کاری) |
 | `config.debug.filter_launch_json` | `true` | فقط پیکربندی‌های launch.json مربوط به زبان فایل (اگر هیچ‌کدام نخورد، همه) |
 | `config.debug.persistent_breakpoints` | `true` | ذخیرهٔ breakpointها برای هر فایل و برگرداندن‌شان هنگام باز کردن فایل |
-| `config.debug.auto_open_ui` | `true` | باز شدن رابط DAP با شروع هر جلسه |
+| `config.debug.auto_open_ui` | `true` | باز شدن رابط دیباگ با شروع هر جلسه |
+| `config.debug.ui` | `"dap-ui"` | `"dap-ui"` (nvim-dap-ui) یا `"dap-view"` (nvim-dap-view، از 2.14)؛ بخش [انتخاب رابط](#choosing-the-ui) |
 | `config.dapui` | | گزینه‌هایی که با `require("dapui").setup()` ادغام می‌شوند (مثلاً چیدمان) |
+| `config.dapview` | | گزینه‌هایی که وقتی `config.debug.ui = "dap-view"` است با `require("dap-view").setup()` ادغام می‌شوند |
 
 ## رفع مشکل
 
