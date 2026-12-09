@@ -146,6 +146,11 @@ jobs:
           printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } }, disable_plugins = { telescope_fzf_native = %s } }\n' \
             "$fzf_off" > user/settings.lua
           nvim --headless -c "Lazy! restore" -c qa
+          # nvim-dap-view (config.debug.ui = "dap-view") is only installed
+          # with that setting; the lock file keeps nvim-dap-ui's pin.
+          printf 'return { config = { debug = { ui = "dap-view" } } }\n' > user/settings.lua
+          nvim --headless -c "Lazy! restore" -c qa
+          git checkout -- lazy-lock.json
           rm -rf user
         timeout-minutes: 15
 

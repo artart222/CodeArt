@@ -73,6 +73,10 @@ jobs:
             -c "lua assert(vim.fn.resolve(vim.fn.stdpath('config')) == vim.fn.resolve(vim.env.CODEART_ROOT), 'XDG config is not this checkout')" \
             -c "Lazy! sync" \
             -c qa
+          # nvim-dap-view is only installed with config.debug.ui = "dap-view"
+          # (the debug.ui test uses it); install does not remove nvim-dap-ui.
+          printf 'return { config = { debug = { ui = "dap-view" } } }\n' > user/settings.lua
+          nvim --headless -c "Lazy! install" -c qa
         timeout-minutes: 15
 
       - name: User settings (user/settings.lua)
