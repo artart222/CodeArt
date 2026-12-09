@@ -1,13 +1,13 @@
 # Debugging
 
-CodeArt debugs with [nvim-dap](https://github.com/mfussenegger/nvim-dap) and [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui). Both load the first time you use a debug key, so they cost nothing at startup. The debug adapters come from the [language packs](language-packs.md): turn on a pack and its debugger is installed and set up.
+CodeArt debugs with [nvim-dap](https://github.com/mfussenegger/nvim-dap) and [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui), or with [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) if you choose it (see [Choosing the UI](#choosing-the-ui)). They load the first time you use a debug key, so they cost nothing at startup. The debug adapters come from the [language packs](language-packs.md): turn on a pack and its debugger is installed and set up.
 
 ## Quick start
 
 1. Open a file of a language whose pack is on (for example a Python file with `languages = { "python" }`).
 2. Put the cursor on a line and press `<F9>` (or `<leader>dbt`) to set a breakpoint.
 3. Press `<F5>` (or `<leader>dc`) and pick a launch configuration.
-4. The DAP UI opens when the session starts (scopes, watches, call stack, breakpoints, console and REPL). Step with `<F10>` (over), `<F11>` (into) and `<S-F11>` (out). `<leader>du` closes or opens the DAP UI; `<leader>de` evaluates the expression under the cursor or the selection.
+4. The DAP UI opens when the session starts (scopes, watches, call stack, breakpoints, console and REPL). Step with `<F10>` (over), `<F11>` (into) and `<S-F11>` (out). `<leader>du` closes or opens the debug UI; `<leader>de` evaluates the expression under the cursor or the selection.
 5. `<leader>dt` stops the session. `<leader>dl` runs the last configuration again.
 
 All debug keys are on the [Key maps](keymaps.md#debugging) page.
@@ -65,7 +65,29 @@ The `type` of a VS Code configuration runs on CodeArt's adapter for it, so a `la
 
 Before 2.11, launch.json was read from the working directory only, with the `type` names nvim-dap knows; breakpoints were lost on quit; the UI opened only with `<leader>du`; and programs started in a terminal (codelldb, for example) failed to start when toggleterm.nvim was on.
 
-nvim-dap-view was considered as a lighter UI. CodeArt 2.x keeps nvim-dap-ui so `config.dapui`, `disable_plugins.nvim_dap_ui`, `<leader>du` and `<leader>de` keep working ([stability promise](stability.md)).
+## Choosing the UI {#choosing-the-ui}
+
+nvim-dap-ui is the default, so `config.dapui`, `disable_plugins.nvim_dap_ui`, `<leader>du` and `<leader>de` keep working as before ([stability promise](stability.md)). Since 2.14 you can use [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) instead, a lighter UI that is one window with a winbar for its sections (watches, scopes, exceptions, breakpoints, threads, REPL and console) rather than several panels:
+
+```lua
+-- user/settings.lua
+return {
+  config = {
+    debug = { ui = "dap-view" }, -- "dap-ui" (default) or "dap-view"
+    -- dapview = { windows = { size = 0.4 } }, -- nvim-dap-view options, merged into its setup()
+  },
+}
+```
+
+Only the UI you choose is installed and loaded (run `:Lazy install` after changing it; the other one is removed by `:Lazy clean`). The keys do not change:
+
+| Key | nvim-dap-ui | nvim-dap-view |
+|-----|-------------|---------------|
+| `<leader>du` | `require("dapui").toggle()` | `require("dap-view").toggle()` |
+| `<leader>de` (normal and visual mode) | `require("dapui").eval()` | `require("dap-view").hover()`, a floating window with the value |
+| A session starts (`config.debug.auto_open_ui`) | opens the panels | opens the window below the code; it stays open when the program ends |
+
+In nvim-dap-view press `g?` in its window for the keys of the section you are in, and use `:DapViewWatch` to watch the expression under the cursor. The program's output is the `console` section. `disable_plugins.nvim_dap_ui = true` turns off whichever UI is chosen. `:checkhealth codeart` shows which one is active; an unknown value of `config.debug.ui` is reported there and means nvim-dap-ui.
 
 ## Front ends in Chrome
 
@@ -188,13 +210,15 @@ Or in `config.other_configs`, with `preLaunchTask = "${defaultBuildTask}"` in th
 | Setting | Default | Effect |
 |---------|---------|--------|
 | `disable_plugins.nvim_dap` | `false` | `true` turns off debugging and the debug keys |
-| `disable_plugins.nvim_dap_ui` | `false` | `true` turns off the DAP UI |
+| `disable_plugins.nvim_dap_ui` | `false` | `true` turns off the debug UI (nvim-dap-ui, or nvim-dap-view with `config.debug.ui = "dap-view"`) |
 | `disable_plugins.mason_nvim_dap` | `false` | `true` leaves all adapter setup to the packs |
 | `config.debug.launch_json` | `true` | Read `.vscode/launch.json` from the working directory or the nearest folder above the file, with VS Code `type` names mapped to CodeArt's adapters. `false` leaves it to nvim-dap (working directory only) |
 | `config.debug.filter_launch_json` | `true` | Offer only the launch.json configurations for the file's language (all of them when none match) |
 | `config.debug.persistent_breakpoints` | `true` | Save breakpoints per file and bring them back when the file opens |
-| `config.debug.auto_open_ui` | `true` | Open the DAP UI when a session starts |
+| `config.debug.auto_open_ui` | `true` | Open the debug UI when a session starts |
+| `config.debug.ui` | `"dap-ui"` | `"dap-ui"` (nvim-dap-ui) or `"dap-view"` (nvim-dap-view, 2.14 and later); see [Choosing the UI](#choosing-the-ui) |
 | `config.dapui` | | Options merged into `require("dapui").setup()` (the layout, for example) |
+| `config.dapview` | | Options merged into `require("dap-view").setup()` when `config.debug.ui = "dap-view"` |
 | `config.mason_dap_config` | | Options merged into `require("mason-nvim-dap").setup()` |
 
 ## Troubleshooting

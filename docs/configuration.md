@@ -367,6 +367,7 @@ Tables under `M.config.<key>` are deep-merged into that plugin's setup options, 
 | `colorizer` | nvim-colorizer.lua |
 | `conform` | conform.nvim (ships with `format_on_save = { timeout_ms = 500, lsp_fallback = true }`) |
 | `dapui` | nvim-dap-ui |
+| `dapview` | nvim-dap-view (with `debug.ui = "dap-view"`) |
 | `dashboard` | dashboard-nvim |
 | `diffview` | diffview-plus.nvim (git extra) |
 | `flash` | flash.nvim (editing extra; CodeArt turns its `f`/`t` and `/` modes off) |
@@ -426,7 +427,8 @@ These keys are CodeArt's own:
 | `debug.launch_json` | `true` | Read `.vscode/launch.json` from the working directory or the nearest folder above the file, with VS Code debugger types mapped (see [Debugging](debugging.md#launch-json)) |
 | `debug.filter_launch_json` | `true` | Offer only the launch.json configurations for the file's language |
 | `debug.persistent_breakpoints` | `true` | Save breakpoints per file and bring them back when it opens |
-| `debug.auto_open_ui` | `true` | Open the DAP UI when a debug session starts |
+| `debug.auto_open_ui` | `true` | Open the debug UI when a debug session starts |
+| `debug.ui` | `"dap-ui"` | The debug UI: `"dap-ui"` (nvim-dap-ui) or `"dap-view"` (nvim-dap-view, see [Debugging](debugging.md#choosing-the-ui)) |
 | `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
 | `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
 | `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |

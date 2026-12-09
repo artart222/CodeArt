@@ -90,7 +90,8 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | Plugin | Purpose | Flag |
 |--------|---------|------|
 | [nvim-dap](https://github.com/mfussenegger/nvim-dap) | Debug Adapter Protocol client | `nvim_dap` |
-| [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | Debugger UI | `nvim_dap_ui` |
+| [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | Debugger UI (default) | `nvim_dap_ui` |
+| [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) | Debugger UI instead of nvim-dap-ui, with `config.debug.ui = "dap-view"` | `nvim_dap_ui` |
 | [mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim) | Install debug adapters with Mason | `mason_nvim_dap` |
 
 ## Testing, running and sessions

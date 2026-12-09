@@ -90,7 +90,8 @@
 | افزونه | کاربرد | پرچم |
 |--------|--------|------|
 | [nvim-dap](https://github.com/mfussenegger/nvim-dap) | کلاینت Debug Adapter Protocol | `nvim_dap` |
-| [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | رابط دیباگر | `nvim_dap_ui` |
+| [nvim-dap-ui](https://github.com/rcarriga/nvim-dap-ui) | رابط دیباگر (پیش‌فرض) | `nvim_dap_ui` |
+| [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) | رابط دیباگر به‌جای nvim-dap-ui، با `config.debug.ui = "dap-view"` | `nvim_dap_ui` |
 | [mason-nvim-dap.nvim](https://github.com/jay-babu/mason-nvim-dap.nvim) | نصب debug adapterها با Mason | `mason_nvim_dap` |
 
 ## تست، اجرا و نشست‌ها {#testing-running-and-sessions}
