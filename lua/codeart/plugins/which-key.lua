@@ -288,7 +288,9 @@ end
 which_key.add(lsp_maps)
 
 local has_dap = is_plugin_installed("nvim-dap") and not disable_plugins.nvim_dap
-local has_dapui = is_plugin_installed("nvim-dap-ui") and not disable_plugins.nvim_dap_ui
+local debug_ui = require("codeart.debug").ui()
+local has_dapui = is_plugin_installed(debug_ui == "dap-view" and "nvim-dap-view" or "nvim-dap-ui")
+  and not disable_plugins.nvim_dap_ui
 if has_dap or has_dapui then
   local debug_maps = {
     { "<leader>d", group = "Debugging" },
@@ -335,7 +337,16 @@ if has_dap or has_dapui then
     table.insert(debug_maps, { "<F11>", '<Cmd>lua require("dap").step_into()<CR>', desc = "Debug: step into" })
     table.insert(debug_maps, { "<S-F11>", '<Cmd>lua require("dap").step_out()<CR>', desc = "Debug: step out" })
   end
-  if has_dapui then
+  if has_dapui and debug_ui == "dap-view" then
+    -- nvim-dap-view (config.debug.ui): the same keys as with nvim-dap-ui.
+    table.insert(debug_maps, { "<leader>du", ':lua require("dap-view").toggle()<CR>', desc = "Toggle the DAP UI" })
+    table.insert(debug_maps, {
+      "<leader>de",
+      '<Cmd>lua require("dap-view").hover()<CR>',
+      desc = "Evaluate expression",
+      mode = { "n", "x" },
+    })
+  elseif has_dapui then
     table.insert(debug_maps, { "<leader>du", ':lua require("dapui").toggle()<CR>', desc = "Toggle the DAP UI" })
     table.insert(debug_maps, {
       "<leader>de",

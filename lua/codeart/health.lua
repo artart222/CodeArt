@@ -817,6 +817,32 @@ local function check_testing()
   end
 end
 
+local function check_debug()
+  health.start("Debugging (nvim-dap)")
+  local settings = require("codeart.settings")
+  if settings.disable_plugins.nvim_dap then
+    health.info("Debugging is off (disable_plugins.nvim_dap = true)")
+    return
+  end
+  local dbg = require("codeart.debug")
+  local want = vim.tbl_get(settings, "config", "debug", "ui")
+  if want ~= nil and not vim.tbl_contains(dbg.uis, want) then
+    health.warn(
+      string.format("config.debug.ui = %s is not a debug UI, so nvim-dap-ui is used", vim.inspect(want)),
+      { 'Use "dap-ui" (nvim-dap-ui, the default) or "dap-view" (nvim-dap-view)' }
+    )
+  end
+  local ui = dbg.ui()
+  local plugin = ui == "dap-view" and "nvim-dap-view" or "nvim-dap-ui"
+  if settings.disable_plugins.nvim_dap_ui then
+    health.info("The debug UI is off (disable_plugins.nvim_dap_ui = true); debug with the REPL and the keys")
+  elseif not require("codeart.utils").is_plugin_installed(plugin) then
+    health.warn(plugin .. " is not installed, so there is no debug UI", { "Run :Lazy install" })
+  else
+    health.ok(string.format("Debug UI: %s (config.debug.ui = %q); <leader>du toggles it", plugin, ui))
+  end
+end
+
 local function check_sessions()
   health.start("Sessions")
   local sessions = require("codeart.sessions")
@@ -973,6 +999,7 @@ function M.check()
   check_languages()
   check_runtimes()
   check_testing()
+  check_debug()
   check_lsp_ui()
   check_sessions()
   check_run()
