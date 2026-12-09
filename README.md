@@ -2,6 +2,10 @@
 
 <p align="center"><b>A complete Neovim IDE: clone it, pick your languages, start coding.</b></p>
 
+<p align="center">
+  <img src="docs/assets/hero.gif" alt="CodeArt in a Python project: the dashboard, Telescope file search with preview, neo-tree, LSP completion with signature help, an LSP diagnostic, and the live theme picker" width="900">
+</p>
+
 <div align="center">
   <a href="https://github.com/artart222/CodeArt/blob/main/LICENSE">
     <img src="https://img.shields.io/github/license/artart222/CodeArt?color=important&style=flat-square" alt="License">
@@ -33,10 +37,6 @@
     <img src="https://img.shields.io/github/last-commit/artart222/CodeArt?color=blueviolet&style=flat-square" alt="Last commit">
   </a>
 </div>
-
-<p align="center">
-  <img src="docs/assets/demo.gif" alt="CodeArt demo: dashboard, Telescope file search, neo-tree, LSP completion with signature help and the parameter hint, theme picker, zen mode" width="900">
-</p>
 
 <p align="center">
   <a href="https://artart222.github.io/CodeArt/">Documentation</a> ·
@@ -96,6 +96,10 @@ You need Neovim 0.12+ and git (the [installers](#install) set up everything else
 The full list is on the [Plugins](https://artart222.github.io/CodeArt/plugins/) page.
 
 ## Screenshots
+
+<p align="center">
+  <img src="docs/assets/screenshots/editor-diagnostics.png" alt="Editing Python: neo-tree, the basedpyright diagnostic for a misspelled attribute, git and LSP status in the statusline (Tokyonight theme)" width="900">
+</p>
 
 | | |
 | --- | --- |
