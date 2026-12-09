@@ -10,9 +10,10 @@ CodeArt is free and open source, built and maintained in my spare time. If it sa
 | Bitcoin (BTC) | Bitcoin | `bc1qvsxstkpxwwsvmfyu2qf5jtsycq8vzwmk5ppkph` |
 | Ethereum (ETH) | Ethereum Mainnet | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
 | Tether (USDT) | **TRON (TRC20)** | `TSf87iFL6tzMALAym24RGfTvt5n3Vd51zK` |
+| Tether (USDT) | **BNB Smart Chain (BEP-20 / BSC)** | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
 
 > [!WARNING]
-> Send each coin **only on the network listed** next to it. Coins sent on a different network (for example USDT sent on Ethereum instead of TRON) can be lost permanently.
+> Send each coin **only on the network listed** next to it. Coins sent on a different network (for example USDT sent on Ethereum instead of TRON, or USDT sent on Ethereum instead of BNB Smart Chain) can be lost permanently.
 
 Please copy the addresses only from this file in the official repository, [github.com/artart222/CodeArt](https://github.com/artart222/CodeArt). If you see different addresses claimed for CodeArt elsewhere, please do not use them and let me know.
 

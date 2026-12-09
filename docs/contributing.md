@@ -93,4 +93,4 @@ It needs JetBrainsMono Nerd Font, and ImageMagick for `optimize.sh`.
 
 ## Donate
 
-If CodeArt is useful to you, you can support its development with a crypto donation (USDT on TRC20, BTC or ETH). GitHub Sponsors is not available to developers in Iran, so the addresses are in [DONATE.md](https://github.com/artart222/CodeArt/blob/main/DONATE.md). Starring the repo and sharing it helps a lot too.
+If CodeArt is useful to you, you can support its development with a crypto donation (USDT on TRC20, USDT on BEP-20 / BSC, BTC or ETH). GitHub Sponsors is not available to developers in Iran, so the addresses are in [DONATE.md](https://github.com/artart222/CodeArt/blob/main/DONATE.md). Starring the repo and sharing it helps a lot too.

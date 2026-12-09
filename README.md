@@ -199,8 +199,9 @@ CodeArt is free and built in my spare time. GitHub Sponsors is not available to 
 | Bitcoin (BTC) | Bitcoin | `bc1qvsxstkpxwwsvmfyu2qf5jtsycq8vzwmk5ppkph` |
 | Ethereum (ETH) | Ethereum Mainnet | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
 | Tether (USDT) | **TRON (TRC20)** | `TSf87iFL6tzMALAym24RGfTvt5n3Vd51zK` |
+| Tether (USDT) | **BNB Smart Chain (BEP-20 / BSC)** | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
 
 > [!WARNING]
-> Send each coin **only on the network listed** next to it. Coins sent on a different network (for example USDT sent on Ethereum instead of TRON) can be lost permanently.
+> Send each coin **only on the network listed** next to it. Coins sent on a different network (for example USDT sent on Ethereum instead of TRON, or USDT sent on Ethereum instead of BNB Smart Chain) can be lost permanently.
 
 Only trust addresses shown in the official repository; the same list is in [DONATE.md](DONATE.md). Starring the repo and sharing CodeArt helps a lot too.
