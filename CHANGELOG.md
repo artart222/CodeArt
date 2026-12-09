@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **An opt-in debug UI: nvim-dap-view** (`config.debug.ui = "dap-view"`). It replaces nvim-dap-ui (which is then not installed or loaded) with [nvim-dap-view](https://github.com/igorlfs/nvim-dap-view) (v1.4.0 or later, pinned in `lazy-lock.json`): one window below the code with a winbar for watches, scopes, exceptions, breakpoints, threads, REPL and console. The keys do not change: `<leader>du` toggles it, `<leader>de` evaluates the expression under the cursor or the selection in a floating window, and the UI still opens when a session starts (`config.debug.auto_open_ui`). Options go in `config.dapview`, and `disable_plugins.nvim_dap_ui` turns off whichever UI is chosen. The default stays `"dap-ui"`, so nothing changes unless you set it; an unknown value is reported by `:checkhealth codeart` (which also has a new "Debugging" section naming the active UI) and means nvim-dap-ui. See [Debugging](docs/debugging.md#choosing-the-ui).
+
 ## [2.13.0] - 2026-12-09
 
 ### Highlights
