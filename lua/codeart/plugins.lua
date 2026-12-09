@@ -3,6 +3,7 @@ local additional_plugins = require("codeart.settings").additional_plugins
 local use_telescope = require("codeart.picker").backend() == "telescope"
 local lazy_nvim_path = require("codeart.utils").lazy_nvim_path
 local plugins_path = require("codeart.utils").plugins_path
+local debug_ui = require("codeart.debug").ui()
 
 -- The lazy.nvim commit in lazy-lock.json, so a fresh install gets the tested
 -- version and :Lazy restore leaves lazy-lock.json unchanged.
@@ -500,7 +501,8 @@ local plugins = {
 
   {
     "mfussenegger/nvim-dap",
-    dependencies = { "jay-babu/mason-nvim-dap.nvim", "nvim-dap-ui" },
+    -- The debug UI is nvim-dap-ui, or nvim-dap-view with config.debug.ui.
+    dependencies = { "jay-babu/mason-nvim-dap.nvim", debug_ui == "dap-view" and "nvim-dap-view" or "nvim-dap-ui" },
     keys = {
       { "<leader>dc", mode = "n" },
       { "<leader>db", mode = "n" },
@@ -536,7 +538,19 @@ local plugins = {
     config = function()
       require("codeart.plugins.dapui")
     end,
-    enabled = not disable_plugins.nvim_dap_ui,
+    enabled = not disable_plugins.nvim_dap_ui and debug_ui == "dap-ui",
+  },
+  -- config.debug.ui = "dap-view": nvim-dap-view instead of nvim-dap-ui, which
+  -- is then not installed or loaded. disable_plugins.nvim_dap_ui turns off
+  -- whichever of the two is selected.
+  {
+    "igorlfs/nvim-dap-view",
+    version = "1.*",
+    keys = { { "<leader>du", mode = "n" } },
+    config = function()
+      require("codeart.plugins.dapview")
+    end,
+    enabled = not disable_plugins.nvim_dap_ui and debug_ui == "dap-view",
   },
 
   -- Tests: the language packs add the adapters (lua/codeart/languages/).

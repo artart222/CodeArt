@@ -229,12 +229,15 @@ M.config = {
 
   -- Debugging (docs/debugging.md): .vscode/launch.json from the working
   -- directory or above the file, only the file's configurations on <F5>,
-  -- breakpoints saved per file, and the DAP UI opening with a session.
+  -- breakpoints saved per file, and the debug UI opening with a session.
+  -- ui is "dap-ui" (nvim-dap-ui) or "dap-view" (nvim-dap-view, with its
+  -- options in config.dapview).
   -- debug = {
   --   launch_json = true,
   --   filter_launch_json = true,
   --   persistent_breakpoints = true,
   --   auto_open_ui = true,
+  --   ui = "dap-ui",
   -- },
 
   -- Sessions (resession.nvim). With enabled = true the open files, windows

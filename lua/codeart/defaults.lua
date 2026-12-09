@@ -332,12 +332,15 @@ M.config = {
   --                          the file's language (all when none match).
   --   persistent_breakpoints breakpoints are saved per file and come back
   --                          when you open it again; <leader>dbx forgets all.
-  --   auto_open_ui           open the DAP UI when a session starts.
+  --   auto_open_ui           open the debug UI when a session starts.
+  --   ui                     "dap-ui" (nvim-dap-ui) or "dap-view"
+  --                          (nvim-dap-view, options in config.dapview).
   debug = {
     launch_json = true,
     filter_launch_json = true,
     persistent_breakpoints = true,
     auto_open_ui = true,
+    ui = "dap-ui",
   },
 
   -- Run and build tasks (overseer.nvim): :CodeArtRun, :CodeArtBuild and the

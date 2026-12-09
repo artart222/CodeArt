@@ -29,6 +29,7 @@ M.config = {
   colorizer = "free",
   conform = "free",
   dapui = "free",
+  dapview = "free",
   dashboard = "free",
   diffview = "free",
   codecompanion = "free",
@@ -291,6 +292,12 @@ M.language_pack_values = {
   erlang = { server = { "elp", "erlangls" } },
 }
 
+-- Values a config.<table>.<option> must be one of (checked by M.types() after
+-- the type).
+M.config_values = {
+  debug = { ui = { "dap-ui", "dap-view" } },
+}
+
 local function type_ok(value, allowed)
   return vim.tbl_contains(allowed, type(value))
 end
@@ -365,6 +372,29 @@ function M.types(user, defaults)
     end
   end
   if type(config) == "table" then
+    for key, options in pairs(M.config_values) do
+      local mine = config[key]
+      for option, values in pairs(options) do
+        local value = type(mine) == "table" and mine[option] or nil
+        if type(value) == "string" and not vim.tbl_contains(values, value) then
+          local path = string.format("config.%s.%s", key, option)
+          issues[#issues + 1] = {
+            path = path,
+            message = string.format(
+              "`%s` should be %s (got %q)",
+              path,
+              table.concat(
+                vim.tbl_map(function(v)
+                  return string.format("%q", v)
+                end, values),
+                " or "
+              ),
+              value
+            ),
+          }
+        end
+      end
+    end
     for key, kind in pairs(M.config) do
       local value = config[key]
       if kind == "free" then

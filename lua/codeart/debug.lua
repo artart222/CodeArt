@@ -3,7 +3,8 @@
 --     folder above the buffer, VS Code debugger types mapped to CodeArt's
 --     adapters, and only the configurations for the buffer's language.
 --   * Persistent breakpoints, saved per file in the state folder.
---   * The DAP UI opens when a session starts.
+--   * The debug UI (nvim-dap-ui, or nvim-dap-view with config.debug.ui) opens
+--     when a session starts.
 -- Options: config.debug in user/settings.lua.
 local M = {}
 
@@ -20,6 +21,37 @@ local function option(key)
     return require("codeart.defaults").config.debug[key]
   end
   return v
+end
+
+------------------------------------------------------------------------------
+-- The debug UI: nvim-dap-ui (the default) or nvim-dap-view (config.debug.ui)
+------------------------------------------------------------------------------
+
+-- The values of config.debug.ui and the plugin each one loads.
+M.uis = { "dap-ui", "dap-view" }
+M.ui_plugins = { ["dap-ui"] = "rcarriga/nvim-dap-ui", ["dap-view"] = "igorlfs/nvim-dap-view" }
+
+---The debug UI in use. An unknown value (reported by :checkhealth codeart)
+---means the default, nvim-dap-ui.
+---@return "dap-ui"|"dap-view"
+function M.ui()
+  local ui = option("ui")
+  return vim.tbl_contains(M.uis, ui) and ui or "dap-ui"
+end
+
+---Open the debug UI.
+function M.open_ui()
+  if M.ui() == "dap-view" then
+    local ok, dapview = pcall(require, "dap-view")
+    if ok then
+      dapview.open()
+    end
+    return
+  end
+  local ok, dapui = pcall(require, "dapui")
+  if ok then
+    dapui.open()
+  end
 end
 
 ------------------------------------------------------------------------------
@@ -447,10 +479,7 @@ function M.setup(dap)
   -- ends, so its output can still be read; <leader>du closes it.
   if option("auto_open_ui") then
     dap.listeners.after.event_initialized["codeart_dapui"] = function()
-      local ok, dapui = pcall(require, "dapui")
-      if ok then
-        dapui.open()
-      end
+      M.open_ui()
     end
   end
 end
