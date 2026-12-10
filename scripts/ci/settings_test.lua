@@ -119,6 +119,17 @@ end
 local PROBE_HEAD = [[
 local out = vim.env.CODEART_TEST_OUT
 local R = {}
+-- Neovim 0.13 (and nightly before it) runs :checkhealth in the background
+-- (vim.async, neovim#41673), so the buffer is still empty right after the
+-- command. The "checkhealth" filetype is set once every check has written
+-- its section. Returns the finished report.
+local function run_checkhealth()
+  vim.cmd("checkhealth codeart")
+  vim.wait(10000, function()
+    return vim.bo.filetype == "checkhealth"
+  end)
+  return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+end
 local ok, err = pcall(function()
   vim.wait(200)
   local uc = require("codeart.user_config")
@@ -1142,9 +1153,7 @@ R.buf = vim.fn.expand("%:t")
 end)
 
 local HEALTH_PROBE = [[
-vim.cmd("checkhealth codeart")
-vim.wait(500)
-R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+R.health = run_checkhealth()
 ]]
 
 test(":checkhealth codeart reports version, settings and tools", function()
@@ -2192,11 +2201,7 @@ R.enabled = p ~= nil and p.enabled ~= false
     [[
 local p = require("lazy.core.config").plugins["SchemaStore.nvim"]
 R.enabled = p ~= nil and p.enabled ~= false
-R.health = (function()
-  vim.cmd("checkhealth codeart")
-  vim.wait(1000) -- nightly fills the buffer asynchronously
-  return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
-end)()
+R.health = run_checkhealth()
 ]]
   )
   eq(r2.enabled, false, "plugin disabled")
@@ -3055,9 +3060,7 @@ local proj = PROJ
 R.app = names(proj .. "/app/src/a.erl")
 R.loose = names(proj .. "/loose/b.erl")
 R.script = names(proj .. "/loose/s.escript")
-vim.cmd("checkhealth codeart")
-vim.wait(500)
-R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+R.health = run_checkhealth()
 ]=]
   probe = probe:gsub("PROJ", string.format("%q", proj))
   write(box.user_file, 'return { languages = { "erl" } }\n')
@@ -3131,9 +3134,7 @@ for _, t in ipairs(rt.generate({ dir = %q, filetype = "java", codeart_file = %q 
   names[#names + 1] = t.name
 end
 R.templates = names
-vim.cmd("checkhealth codeart")
-vim.wait(500)
-R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+R.health = run_checkhealth()
 ]]
   local proj = vim.fs.joinpath(box.dir, "boot")
   write(
@@ -5679,8 +5680,7 @@ test("android: :checkhealth codeart has an Android extra section", function()
     string.format(
       [[
 vim.cmd.cd(%q)
-vim.cmd("checkhealth codeart")
-R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+R.health = run_checkhealth()
 ]],
       proj
     )
@@ -6463,10 +6463,7 @@ R.group = pcall(vim.api.nvim_get_autocmds, { group = "MyCodeArtGroup" })
 
   local box2 = new_box()
   write(vim.fs.joinpath(box2.user_dir, "keymaps.lua"), "error('bad keymaps')\n")
-  local r2 = boot(
-    box2,
-    [[R.health = (function() vim.cmd("checkhealth codeart") vim.wait(1000) return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") end)()]]
-  )
+  local r2 = boot(box2, [[R.health = run_checkhealth()]])
   check(has_note(r2, "Error in .*keymaps%.lua.*bad keymaps", ERROR), vim.inspect(r2.notes))
   check(r2.health:find("Your files %(user/%)"), r2.health)
   check(r2.health:find("user/keymaps%.lua: .*bad keymaps"), r2.health)
@@ -6475,8 +6472,7 @@ end)
 test(":checkhealth codeart: the user/ section reports the move and leftovers", function()
   local box = new_box()
   write(box.old_user_file, "return {}\n")
-  local probe =
-    [[R.health = (function() vim.cmd("checkhealth codeart") vim.wait(1000) return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") end)()]]
+  local probe = [[R.health = run_checkhealth()]]
   local r = boot(box, probe)
   check(r.health:find("Moved into user/ at this start: codeart_settings%.lua → user/settings%.lua"), r.health)
   vim.fn.delete(box.user_dir, "rf")
@@ -6551,9 +6547,7 @@ test("3.0 removals: affected items, a notice once per version, and health", func
     d.notify_once()
     d.notify_once()
     R.marker = vim.uv.fs_stat(d.marker()) ~= nil
-    vim.cmd("checkhealth codeart")
-    vim.wait(1000) -- nightly fills the buffer asynchronously
-    R.health = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    R.health = run_checkhealth()
   ]]
   local r = boot(box, probe)
   local ids = table.concat(r.ids, "\n")
