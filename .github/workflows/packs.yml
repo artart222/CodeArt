@@ -277,6 +277,24 @@ jobs:
       - uses: actions/checkout@v7
         if: env.SELECTED == 'true'
 
+      - name: Ensure unzip (Windows Neovim install)
+        if: runner.os == 'Windows' && env.SELECTED == 'true'
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
+          # Git for Windows ships unzip.exe.
+          foreach ($dir in @('C:\Program Files\Git\usr\bin', "$env:ProgramFiles\Git\usr\bin", "$env:ProgramFiles\Git\mingw64\bin")) {
+            if (Test-Path (Join-Path $dir 'unzip.exe')) {
+              Add-Content -Path $env:GITHUB_PATH -Value $dir
+              Write-Host "Added $dir to PATH"
+              exit 0
+            }
+          }
+          choco install unzip -y --no-progress
+          $bin = Join-Path $env:ChocolateyInstall 'bin'
+          if (-not (Test-Path (Join-Path $bin 'unzip.exe'))) { throw 'unzip not found after choco install' }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
       - uses: rhysd/action-setup-vim@v1
         if: env.SELECTED == 'true'
         with:
