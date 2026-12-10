@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Windows sessions with Neovim 0.13.** On Windows, sessions (`config.sessions.enabled`, `:CodeArtSession`, `<leader>s`) are named after the working directory. Neovim 0.13 turns on `'shellslash'` when `'shell'` is PowerShell or a Unix shell ([neovim#40031](https://github.com/neovim/neovim/pull/40031)), and CodeArt sets `'shell'` to `pwsh` / `powershell` on Windows, so `getcwd()` now returns `C:/Users/...` instead of `C:\Users\...`. resession.nvim only replaces `\` and `:` in the session name, so the session was saved in subfolders of `dirsession/` under a different name: sessions saved with Neovim 0.12 were no longer found (`:CodeArtSession load` said "No session"), and the picker (`<leader>sp`) and the `[session]` markers in `:CodeArtProjects` did not list the new ones. CodeArt now uses `\` in the session name on Windows, so each folder keeps the same flat session file as before.
+
+### Changed
+
+- **Neovim 0.13: `Q` is Neovim's built-in multicursor.** Neovim 0.13 changed `Q` and `v_Q` to add multicursors instead of replaying the last recorded register. CodeArt does not map `Q`, so the new behavior applies as is (see `:help Q` in Neovim 0.13 for how to get the old behavior back).
+
+### CI
+
+- **Settings tests: wait for the async `:checkhealth`.** Neovim 0.13 (and nightly before it) runs `:checkhealth` in the background ([neovim#41673](https://github.com/neovim/neovim/pull/41673)), so the report buffer is still empty right after the command. A shared helper in `scripts/ci/settings_test.lua` now waits until the buffer's filetype is `checkhealth` (up to 10 s) instead of reading it at once or after a fixed 500 / 1000 ms. This fixes the Android extra health test on stable and nightly.
+
 ## [2.14.0] - 2026-12-09
 
 ### Added
