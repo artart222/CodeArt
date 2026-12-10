@@ -35,8 +35,16 @@ function M.has_files()
   return false
 end
 
+-- The session is named after the working directory. resession turns "\\"
+-- and ":" into "_" but not "/", and getcwd() follows 'shellslash' on Windows
+-- (on by default in Neovim 0.13 when 'shell' is PowerShell or a Unix shell),
+-- so use "\\" there: one flat file per folder, the same name as before.
 local function name()
-  return vim.fn.getcwd()
+  local cwd = vim.fn.getcwd()
+  if vim.fn.has("win32") == 1 then
+    cwd = cwd:gsub("/", "\\")
+  end
+  return cwd
 end
 
 ---True when the current directory has a saved session.

@@ -4053,7 +4053,9 @@ R.file = vim.fn.expand("%%:t")
     eq(r.loaded, false, "codeart.projects loaded at startup")
     eq(r.names, { "p2", "p1", "work" }, "projects, most recent first")
     eq(r.session, { false, false, true }, "which have a session")
-    eq(r.cwd, box.work, "cd into the project")
+    -- getcwd() follows 'shellslash' (on in Neovim 0.13 on Windows with a
+    -- PowerShell 'shell'); vim.uv.fs_realpath() always returns "\\".
+    eq(vim.fs.normalize(r.cwd), vim.fs.normalize(box.work), "cd into the project")
     eq(r.file, "a.txt", "its session is loaded")
   end)
   os.remove(file)
