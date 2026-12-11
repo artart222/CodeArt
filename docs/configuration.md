@@ -157,6 +157,18 @@ M.config = {
 }
 ```
 
+### Big files
+
+A file over 1.5 MB, or with lines averaging over 1000 characters, opens with language servers, Tree-sitter, folds, indent guides, matching-pair highlighting and completion off (snacks.nvim `bigfile`), and a notice names the file. See [Big files](lsp-treesitter.md#big-files).
+
+```lua
+M.config = {
+  bigfile = { enabled = false },     -- never switch features off
+  -- bigfile = { notify = false },   -- no notice
+  -- bigfile = { size = 5 * 1024 * 1024, line_length = 2000 },
+}
+```
+
 ### Sessions
 
 Sessions are off by default. With them on, CodeArt saves the open files, windows and tabs for the working directory when you quit (only when a file is open), using [resession.nvim](https://github.com/stevearc/resession.nvim). A session is never loaded on its own: `nvim` still opens the dashboard, and you load the session when you want it.
@@ -422,6 +434,10 @@ These keys are CodeArt's own:
 | `resize.keys` | `"ctrl_arrows"` | `"ctrl_arrows"` (`<C-Left/Right/Up/Down>`) or `"shift_hjkl"` (the pre-2.3 `H`/`J`/`K`/`L` maps) |
 | `resize.step_h` | `3` | Columns per horizontal resize |
 | `resize.step_v` | `1` | Lines per vertical resize |
+| `bigfile.enabled` | `true` | Open big files with language servers, Tree-sitter, folds, indent guides, matching-pair highlighting and completion off (see [Big files](lsp-treesitter.md#big-files)) |
+| `bigfile.notify` | `true` | Show a notice when a big file is detected |
+| `bigfile.size` | `1.5 * 1024 * 1024` | Files larger than this many bytes are big files |
+| `bigfile.line_length` | `1000` | Files whose lines average more than this many characters (minified files) are big files |
 | `inlay_hints.enabled` | `true` | Show inlay hints (types, parameter names) for servers that support them. `<leader>lH` toggles them in a buffer |
 | `code_lens.enabled` | `true` | Show code lens for servers that send it. `<leader>lc` runs the one on the cursor line, `<leader>lC` toggles them in a buffer |
 | `debug.launch_json` | `true` | Read `.vscode/launch.json` from the working directory or the nearest folder above the file, with VS Code debugger types mapped (see [Debugging](debugging.md#launch-json)) |
