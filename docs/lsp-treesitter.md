@@ -102,3 +102,29 @@ Fresh installs have **no** parsers until you install some. Neovim may still high
 ```vim
 :checkhealth nvim-treesitter
 ```
+
+## Big files
+
+A file larger than 1.5 MB, or whose lines are on average longer than 1000 characters (minified JavaScript, one-line JSON), opens with the heavy features off, so Neovim stays responsive. CodeArt uses the `bigfile` module of snacks.nvim for this. The buffer gets the filetype `bigfile`, and then in that buffer only:
+
+- no language server starts (CodeArt starts them by filetype) and no Tree-sitter parser is loaded;
+- folds are off, as are indent guides, matching-pair highlighting (matchparen and vim-matchup) and completion;
+- regular syntax highlighting stays on, using the file's real filetype;
+- a notice names the file.
+
+Other files are not affected. The limits and the notice are options:
+
+```lua
+M.config = {
+  bigfile = {
+    enabled = true,   -- false: never switch features off
+    notify = true,    -- false: no notice
+    size = 1.5 * 1024 * 1024, -- bytes
+    line_length = 1000,       -- average characters per line
+  },
+}
+```
+
+To work on one big file with everything on, set `enabled = false`, or turn a feature back on in the buffer: `:set filetype=json` gives the file its language server and Tree-sitter again (it can be slow; folds and completion stay off in that buffer).
+
+snacks.nvim only sees a file whose path is the same as the buffer name, so a file opened through a symlinked folder is not detected. snacks.nvim loads when the first file is read (with `enabled = false` it stays lazy). Options for the module itself go in `config.snacks.bigfile` (for example a different `setup` function); they are merged over the ones above.
