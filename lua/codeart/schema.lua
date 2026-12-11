@@ -92,6 +92,7 @@ M.config = {
   extras = "own",
   notebooks = "own",
   android = "own",
+  bigfile = "own",
   inlay_hints = "own",
   code_lens = "own",
   language_packs = "own",

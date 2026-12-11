@@ -108,8 +108,20 @@ local plugins = {
     -- Lazy-load on zen keymaps or the deprecated TZ* commands. When smooth
     -- scrolling is on, also load on VeryLazy so scroll is ready before the
     -- first WinScrolled. Zen is on by default; scroll stays off.
+    -- config.bigfile (on by default) also loads it on BufReadPre: the
+    -- "bigfile" filetype rule has to exist before Neovim picks the filetype
+    -- of the first file.
     lazy = true,
-    event = not disable_plugins.smooth_scroll and "VeryLazy" or nil,
+    event = (function()
+      local events = {}
+      if not disable_plugins.smooth_scroll then
+        events[#events + 1] = "VeryLazy"
+      end
+      if require("codeart.bigfile").enabled() then
+        events[#events + 1] = "BufReadPre"
+      end
+      return #events > 0 and events or nil
+    end)(),
     keys = {
       {
         "<leader>bm",

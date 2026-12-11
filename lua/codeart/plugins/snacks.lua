@@ -6,9 +6,9 @@ end
 local disable_plugins = require("codeart.settings").disable_plugins
 local config = require("codeart.settings").config
 
--- Zen (and zoom) is on by default. Smooth scrolling stays off unless the
--- user sets disable_plugins.smooth_scroll = false. Other snacks modules stay
--- off unless enabled via config.snacks.
+-- Zen (and zoom) and the big-file guard are on by default. Smooth scrolling
+-- stays off unless the user sets disable_plugins.smooth_scroll = false. Other
+-- snacks modules stay off unless enabled via config.snacks.
 local snacks_config = {
   zen = { enabled = true },
   scroll = {
@@ -21,6 +21,10 @@ local snacks_config = {
     },
   },
 }
+
+-- Big files (config.bigfile): see lua/codeart/bigfile.lua. A user's
+-- config.snacks.bigfile is merged over this below.
+snacks_config.bigfile = require("codeart.bigfile").snacks_opts()
 
 -- config.picker = "snacks": CodeArt's find/git/colorscheme maps use the
 -- snacks picker. It also takes over vim.ui.select (see
