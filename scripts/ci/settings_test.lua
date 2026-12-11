@@ -811,6 +811,216 @@ test("ui.select: snacks with ui_select = false keeps the built-in menu", functio
 end)
 
 ------------------------------------------------------------------------------
+-- config.bigfile (snacks.nvim bigfile)
+------------------------------------------------------------------------------
+
+-- Fixture files in one folder: a regular file, a file over the default size
+-- limit, a minified file (one very long line) and a medium file that only the
+-- `size` option turns into a big file. Paths are resolved first: snacks only
+-- recognises a file whose path is the same as the buffer name, and macOS temp
+-- folders are symlinks.
+local bigfile_dir
+local function bigfile_fixtures()
+  if bigfile_dir then
+    return bigfile_dir
+  end
+  local dir = vim.fs.joinpath(TMP, "bigfile")
+  vim.fn.mkdir(dir, "p")
+  dir = vim.fs.normalize(assert(uv.fs_realpath(dir)))
+  write(vim.fs.joinpath(dir, "small.lua"), "local x = 1\nprint(x)\n")
+  local lines = {}
+  for i = 1, 60000 do
+    lines[i] = string.format("local value_%d = %d -- filler to pass 1.5 MB", i, i)
+  end
+  write(vim.fs.joinpath(dir, "big.lua"), table.concat(lines, "\n") .. "\n")
+  local items = {}
+  for i = 1, 3000 do
+    items[i] = tostring(i)
+  end
+  write(vim.fs.joinpath(dir, "min.lua"), "local t = { " .. table.concat(items, ", ") .. " }\n")
+  lines = {}
+  for i = 1, 1500 do
+    lines[i] = string.format("local v%d = %d", i, i)
+  end
+  write(vim.fs.joinpath(dir, "medium.lua"), table.concat(lines, "\n") .. "\n")
+  bigfile_dir = dir
+  return dir
+end
+
+-- Opens each file in turn and records what is on in its buffer. A stand-in
+-- language server for Lua gives the "LSP attaches" check something to attach.
+local BIGFILE_PROBE = [[
+local dir = vim.env.CODEART_BF_DIR
+vim.lsp.config("codeart_bigfile_fake", {
+  cmd = function(dispatchers)
+    return {
+      request = function(method, _, callback)
+        if method == "initialize" then
+          callback(nil, { capabilities = {} })
+        elseif method == "shutdown" then
+          callback(nil, nil)
+        end
+        return true, 1
+      end,
+      notify = function() return true end,
+      is_closing = function() return false end,
+      terminate = function() end,
+    }
+  end,
+  filetypes = { "lua" },
+  root_dir = function(_, on_dir) on_dir(vim.fn.getcwd()) end,
+})
+vim.lsp.enable("codeart_bigfile_fake")
+R.files = {}
+for _, name in ipairs(vim.split(vim.env.CODEART_BF_FILES, ",")) do
+  _G.__codeart_notes = {}
+  vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/" .. name))
+  local buf = vim.api.nvim_get_current_buf()
+  -- Regular files get the stand-in server; give it time. For a big file the
+  -- wait is short: it must stay without a client.
+  vim.wait(name == "small.lua" and 3000 or 400, function()
+    return #vim.lsp.get_clients({ bufnr = buf }) > 0
+  end, 20)
+  vim.wait(300) -- scheduled work: 'syntax', the notice, lazy-loaded plugins
+  local f = {
+    ft = vim.bo[buf].filetype,
+    syntax = vim.bo[buf].syntax,
+    treesitter = vim.treesitter.highlighter.active[buf] ~= nil,
+    clients = #vim.lsp.get_clients({ bufnr = buf }),
+    foldmethod = vim.wo.foldmethod,
+    foldenable = vim.wo.foldenable,
+    completion = vim.b[buf].completion,
+    snacks_indent = vim.b[buf].snacks_indent,
+    notes = 0,
+  }
+  for _, n in ipairs(_G.__codeart_notes) do
+    if n.msg:find("Big file detected", 1, true) then
+      f.notes = f.notes + 1
+      f.note = n.msg
+    end
+  end
+  local ok_ibl, ibl_utils = pcall(require, "ibl.utils")
+  local ok_cfg, ibl_config = pcall(require, "ibl.config")
+  if ok_ibl and ok_cfg then
+    f.ibl_active = ibl_utils.is_buffer_active(buf, ibl_config.get_config(buf))
+  end
+  R.files[name] = f
+end
+R.snacks_loaded = package.loaded["snacks"] ~= nil
+]]
+
+local function bigfile_boot(settings, files)
+  if vim.fn.has("win32") == 1 then
+    error("SKIP file paths on Windows are not covered yet", 0)
+  end
+  local dir = bigfile_fixtures()
+  local box = new_box()
+  box.env = { CODEART_BF_DIR = dir, CODEART_BF_FILES = table.concat(files, ",") }
+  write(box.user_file, settings or "return {}\n")
+  return boot(box, BIGFILE_PROBE)
+end
+
+test("bigfile: a regular file keeps Tree-sitter, the language server and folds", function()
+  local r = bigfile_boot(nil, { "small.lua", "medium.lua" })
+  for _, name in ipairs({ "small.lua", "medium.lua" }) do
+    local f = r.files[name]
+    eq(f.ft, "lua", name .. " filetype")
+    check(f.treesitter, name .. ": Tree-sitter highlighting is off")
+    eq(f.clients, 1, name .. " language server clients")
+    eq(f.foldmethod, "expr", name .. " foldmethod")
+    check(f.foldenable, name .. ": folding is off")
+    eq(f.notes, 0, name .. " notices")
+    check(f.completion ~= false, name .. ": completion is off")
+    check(f.ibl_active ~= false, name .. ": indent guides are off")
+  end
+end)
+
+test("bigfile: a file over the size limit and a minified file turn the heavy features off", function()
+  local r = bigfile_boot(nil, { "small.lua", "big.lua", "min.lua" })
+  for _, name in ipairs({ "big.lua", "min.lua" }) do
+    local f = r.files[name]
+    eq(f.ft, "bigfile", name .. " filetype")
+    check(not f.treesitter, name .. ": Tree-sitter highlighting is on")
+    eq(f.clients, 0, name .. " language server clients")
+    eq(f.foldmethod, "manual", name .. " foldmethod")
+    check(not f.foldenable, name .. ": folding is on")
+    eq(f.completion, false, name .. " completion")
+    eq(f.snacks_indent, false, name .. " snacks indent guides")
+    eq(f.ibl_active, false, name .. " indent-blankline")
+    eq(f.syntax, "lua", name .. " regular syntax highlighting")
+    eq(f.notes, 1, name .. " notices")
+    check(f.note:find(name, 1, true), name .. " notice does not name the file: " .. tostring(f.note))
+  end
+  -- The same session still treats a regular file normally.
+  local s = r.files["small.lua"]
+  eq(s.ft, "lua", "small.lua filetype")
+  check(s.treesitter, "small.lua: Tree-sitter highlighting is off")
+  eq(s.clients, 1, "small.lua language server clients")
+  eq(s.foldmethod, "expr", "small.lua foldmethod")
+end)
+
+test("bigfile: enabled = false leaves big files alone and does not load snacks", function()
+  local r = bigfile_boot("return { config = { bigfile = { enabled = false } } }\n", { "big.lua", "min.lua" })
+  for _, name in ipairs({ "big.lua", "min.lua" }) do
+    local f = r.files[name]
+    eq(f.ft, "lua", name .. " filetype")
+    check(f.treesitter, name .. ": Tree-sitter highlighting is off")
+    eq(f.clients, 1, name .. " language server clients")
+    eq(f.foldmethod, "expr", name .. " foldmethod")
+    eq(f.notes, 0, name .. " notices")
+  end
+  check(not r.snacks_loaded, "snacks.nvim was loaded for the guard")
+end)
+
+test("bigfile: notify = false keeps the guard but hides the notice", function()
+  local r = bigfile_boot("return { config = { bigfile = { notify = false } } }\n", { "big.lua" })
+  local f = r.files["big.lua"]
+  eq(f.ft, "bigfile", "filetype")
+  eq(f.foldmethod, "manual", "foldmethod")
+  eq(f.clients, 0, "language server clients")
+  eq(f.notes, 0, "notices")
+end)
+
+test("bigfile: size and line_length set the limits", function()
+  -- medium.lua is about 20 KB with short lines: regular by default (first
+  -- test), big with a 10 KB limit.
+  local r =
+    bigfile_boot("return { config = { bigfile = { size = 10000 } } }\n", { "small.lua", "medium.lua", "big.lua" })
+  eq(r.files["medium.lua"].ft, "bigfile", "medium.lua with size = 10000")
+  eq(r.files["small.lua"].ft, "lua", "small.lua with size = 10000")
+  eq(r.files["big.lua"].ft, "bigfile", "big.lua with size = 10000")
+  -- A larger size limit lets big.lua through; min.lua still counts as
+  -- minified until line_length is raised too.
+  r = bigfile_boot("return { config = { bigfile = { size = 100 * 1024 * 1024 } } }\n", { "big.lua", "min.lua" })
+  eq(r.files["big.lua"].ft, "lua", "big.lua with size = 100 MB")
+  eq(r.files["min.lua"].ft, "bigfile", "min.lua with size = 100 MB")
+  r = bigfile_boot(
+    "return { config = { bigfile = { size = 100 * 1024 * 1024, line_length = 100000 } } }\n",
+    { "big.lua", "min.lua" }
+  )
+  eq(r.files["big.lua"].ft, "lua", "big.lua with both limits raised")
+  eq(r.files["min.lua"].ft, "lua", "min.lua with line_length = 100000")
+end)
+
+test("bigfile: a user's indent_blankline exclude list still skips big files", function()
+  local r = bigfile_boot(
+    'return { config = { indent_blankline = { exclude = { filetypes = { "help" } } } } }\n',
+    { "small.lua", "big.lua" }
+  )
+  eq(r.files["big.lua"].ft, "bigfile", "filetype")
+  eq(r.files["big.lua"].ibl_active, false, "indent-blankline in the big file")
+  check(r.files["small.lua"].ibl_active ~= false, "indent-blankline is off in a regular file")
+end)
+
+test("bigfile: an unknown option is reported", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { bigfile = { sizee = 1 } } }\n")
+  local r = boot(box)
+  local all = table.concat(r.issues, "\n")
+  check(all:find("`config%.bigfile%.sizee` %(did you mean `config%.bigfile%.size`%?%)"), all)
+end)
+
+------------------------------------------------------------------------------
 -- lspsaga (opt-in since 2.3)
 ------------------------------------------------------------------------------
 
