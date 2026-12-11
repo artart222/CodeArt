@@ -46,12 +46,21 @@ local blankline_config = {
       "terminal",
       "TelescopePrompt",
       "TelescopeResults",
+      "bigfile", -- config.bigfile
     },
   },
 }
 
 if config.indent_blankline then
   blankline_config = vim.tbl_deep_extend("force", blankline_config, config.indent_blankline)
+end
+
+-- A user's exclude.filetypes replaces the list above; big files (config.bigfile)
+-- stay excluded either way.
+local excluded = vim.tbl_get(blankline_config, "exclude", "filetypes")
+if type(excluded) == "table" and not vim.tbl_contains(excluded, "bigfile") then
+  excluded = vim.list_extend(vim.deepcopy(excluded), { "bigfile" })
+  blankline_config.exclude.filetypes = excluded
 end
 
 -- Disable indent-blankline on these pages.

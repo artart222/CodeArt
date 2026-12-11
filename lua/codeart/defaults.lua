@@ -242,6 +242,21 @@ M.config = {
     enabled = true,
   },
 
+  -- Big files: a file larger than `size` bytes, or whose lines are on
+  -- average longer than `line_length` characters (minified JS, one-line
+  -- JSON), opens with the heavy features off so Neovim stays responsive
+  -- (snacks.nvim bigfile). The buffer gets the filetype "bigfile", so
+  -- Tree-sitter highlighting, language servers, folds, indent guides,
+  -- matching-pair highlighting and completion stay off in that buffer
+  -- only; regular syntax highlighting is kept. notify = false hides the
+  -- notice. enabled = false turns the whole guard off.
+  bigfile = {
+    enabled = true,
+    notify = true,
+    size = 1.5 * 1024 * 1024, -- bytes
+    line_length = 1000, -- average characters per line
+  },
+
   -- Sessions (resession.nvim), off by default. With enabled = true the open
   -- files, windows and tabs are saved for the working directory when you
   -- quit, and :CodeArtSession load (<leader>sl) brings them back. A session
