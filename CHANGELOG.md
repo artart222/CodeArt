@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A big-file guard** (`config.bigfile`, on by default). A file larger than 1.5 MB, or whose lines average more than 1000 characters (minified JavaScript, one-line JSON), now opens with the filetype `bigfile`, so no language server and no Tree-sitter parser start for it, and folds, indent guides, matching-pair highlighting (matchparen and vim-matchup) and completion are off in that buffer. Regular syntax highlighting stays on and a notice names the file. It uses the `bigfile` module of snacks.nvim, which now also loads when the first file is read. Other files are not affected. `config.bigfile = { enabled = false }` turns it off, `notify = false` hides the notice, and `size` (bytes) and `line_length` change the limits (see [Big files](docs/lsp-treesitter.md#big-files)). A file opened through a symlinked folder is not detected (snacks.nvim compares the path with the buffer name).
+
 ### Fixed
 
 - **Windows sessions with Neovim 0.13.** On Windows, sessions (`config.sessions.enabled`, `:CodeArtSession`, `<leader>s`) are named after the working directory. Neovim 0.13 turns on `'shellslash'` when `'shell'` is PowerShell or a Unix shell ([neovim#40031](https://github.com/neovim/neovim/pull/40031)), and CodeArt sets `'shell'` to `pwsh` / `powershell` on Windows, so `getcwd()` now returns `C:/Users/...` instead of `C:\Users\...`. resession.nvim only replaces `\` and `:` in the session name, so the session was saved in subfolders of `dirsession/` under a different name: sessions saved with Neovim 0.12 were no longer found (`:CodeArtSession load` said "No session"), and the picker (`<leader>sp`) and the `[session]` markers in `:CodeArtProjects` did not list the new ones. CodeArt now uses `\` in the session name on Windows, so each folder keeps the same flat session file as before.
@@ -12,6 +16,7 @@
 
 ### CI
 
+- **Settings tests: `config.bigfile`.** `scripts/ci/settings_test.lua` opens a regular file, a file over the size limit and a minified file with a stand-in language server, and checks the filetype, Tree-sitter, the language server, folds, completion, indent guides and the notice, plus `enabled = false`, `notify = false`, `size`, `line_length` and a user's indent-blankline exclude list.
 - **Settings tests: wait for the async `:checkhealth`.** Neovim 0.13 (and nightly before it) runs `:checkhealth` in the background ([neovim#41673](https://github.com/neovim/neovim/pull/41673)), so the report buffer is still empty right after the command. A shared helper in `scripts/ci/settings_test.lua` now waits until the buffer's filetype is `checkhealth` (up to 10 s) instead of reading it at once or after a fixed 500 / 1000 ms. This fixes the Android extra health test on stable and nightly.
 
 ## [2.14.0] - 2026-12-09
