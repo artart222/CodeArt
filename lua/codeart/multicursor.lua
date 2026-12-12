@@ -46,18 +46,37 @@ local function ns()
 end
 
 -- Literal, case-sensitive pattern for text (optionally as a whole word).
-local function pattern(text, whole_word)
+-- kind: "word" (whole word), "line" (whole lines, from a linewise V
+-- selection) or nil (anywhere).
+local function pattern(text, kind)
   local p = vim.fn.escape(text, [[\]]):gsub("\n", [[\n]])
-  return [[\V\C]] .. (whole_word and [[\<]] or "") .. p .. (whole_word and [[\>]] or "")
+  if kind == "line" then
+    return [[\V\C\^]] .. p .. [[\$]]
+  end
+  local whole = kind == "word"
+  return [[\V\C]] .. (whole and [[\<]] or "") .. p .. (whole and [[\>]] or "")
 end
 
--- The word the last "next" / "all" in Normal mode selected, so the Visual
--- presses that follow keep matching whole words (a selection you make
--- yourself matches anywhere, like VS Code).
+-- What the last "next" / "all" selected: the word (Normal mode) or the
+-- lines (linewise V), so the Visual presses that follow keep matching whole
+-- words or whole lines. A selection you make yourself matches anywhere,
+-- like VS Code.
 local last = {}
 
 local function whole_word(text)
   return last.buf == vim.api.nvim_get_current_buf() and last.text == text
+end
+
+-- How the selection matches: whole lines (linewise V), whole words (the word
+-- selected by "next" / "all" in Normal mode), or anywhere.
+local function kind(text, linewise)
+  if linewise then
+    return "line"
+  end
+  if whole_word(text) then
+    return last.kind
+  end
+  return nil
 end
 
 -- Positions are { lnum, col }: 1-based line, 0-based byte column.
@@ -109,14 +128,22 @@ local function take_primary(pat, at)
   vim.api.nvim_feedkeys("gv", "nti", false)
 end
 
--- The selected text (charwise) and its start and end.
+-- The selected text, its start and end, and whether it is linewise.
+-- Linewise (V): whole lines, from column 0 of the first to the last byte of
+-- the last. A single-line block (<C-v>) is the same as a charwise selection.
 local function selection()
   local a, b = vim.fn.getpos("v"), vim.fn.getpos(".")
+  if vim.fn.mode() == "V" then
+    local l1, l2 = math.min(a[2], b[2]), math.max(a[2], b[2])
+    local lines = vim.api.nvim_buf_get_lines(0, l1 - 1, l2, false)
+    local last_len = #(lines[#lines] or "")
+    return table.concat(lines, "\n"), { l1, 0 }, { l2, math.max(last_len - 1, 0) }, true
+  end
   if a[2] > b[2] or (a[2] == b[2] and a[3] > b[3]) then
     a, b = b, a
   end
   local text = table.concat(vim.fn.getregion(a, b, { type = "v" }), "\n")
-  return text, { a[2], a[3] - 1 }, { b[2], b[3] - 1 }
+  return text, { a[2], a[3] - 1 }, { b[2], b[3] - 1 }, false
 end
 
 -- The word under (or after) the cursor: pattern, start and end.
@@ -126,7 +153,7 @@ local function word()
     return nil
   end
   local whole = vim.fn.match(w, [[^\k\+$]]) == 0
-  local pat = pattern(w, whole)
+  local pat = pattern(w, whole and "word" or nil)
   local lnum, col = vim.fn.line("."), vim.fn.col(".") - 1
   local s = vim.fn.searchpos(pat, "bcn", lnum)
   if s[1] == 0 or col > s[2] - 1 + #w - 1 then
@@ -135,7 +162,7 @@ local function word()
   if s[1] == 0 then
     return nil
   end
-  last = whole and { buf = vim.api.nvim_get_current_buf(), text = w } or {}
+  last = whole and { buf = vim.api.nvim_get_current_buf(), text = w, kind = "word" } or {}
   return pat, { s[1], s[2] - 1 }, { s[1], s[2] - 1 + #w - 1 }
 end
 
@@ -153,8 +180,15 @@ local function ready()
     return false
   end
   local mode = vim.fn.mode()
-  if mode ~= "n" and mode ~= "v" then
-    vim.notify("multicursor: use Normal mode or charwise Visual mode (v)", vim.log.levels.WARN)
+  if mode == "\22" then
+    if vim.fn.line("v") ~= vim.fn.line(".") then
+      vim.notify("multicursor: multi-line Visual block (<C-v>) is not supported", vim.log.levels.WARN)
+      return false
+    end
+    return true
+  end
+  if mode ~= "n" and mode ~= "v" and mode ~= "V" then
+    vim.notify("multicursor: use Normal mode or Visual mode (v, V)", vim.log.levels.WARN)
     return false
   end
   return true
@@ -173,8 +207,14 @@ function M.next()
     end
     return
   end
-  local text, s, e = selection()
-  local pat = pattern(text, whole_word(text))
+  local text, s, e, linewise = selection()
+  if text == "" then
+    return
+  end
+  if linewise then
+    last = { buf = vim.api.nvim_get_current_buf(), text = text, kind = "line" }
+  end
+  local pat = pattern(text, kind(text, linewise))
   vim.cmd("normal! \27")
   local ms, me = next_free(pat, e, s)
   if not ms then
@@ -199,9 +239,15 @@ function M.all()
       return
     end
   else
-    local text
-    text, s = selection()
-    pat = pattern(text, whole_word(text))
+    local text, linewise
+    text, s, _, linewise = selection()
+    if text == "" then
+      return
+    end
+    if linewise then
+      last = { buf = vim.api.nvim_get_current_buf(), text = text, kind = "line" }
+    end
+    pat = pattern(text, kind(text, linewise))
   end
   vim.cmd("normal! \27")
   local view = vim.fn.winsaveview()
