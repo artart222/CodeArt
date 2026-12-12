@@ -154,6 +154,20 @@ M.config = {
 }
 ```
 
+### چند مکان‌نما (multicursor) {#multicursor}
+
+به‌طور پیش‌فرض خاموش است. با روشن بودنش (Neovim 0.13 یا بالاتر) `<C-n>` کلمهٔ زیر مکان‌نما را انتخاب می‌کند و در حالت Visual یک مکان‌نما در تطابق بعدی می‌گذارد، و `<A-n>` روی همهٔ تطابق‌ها مکان‌نما می‌گذارد؛ مثل Ctrl+D و Ctrl+Shift+L در VS Code. از multicursor داخلی Neovim استفاده می‌کند، پس افزونه‌ای لازم نیست. کارهایی که بعد از آن می‌شود کرد در [چند مکان‌نما](keymaps.md#multicursor) آمده است.
+
+```lua
+M.config = {
+  multicursor = { enabled = true },
+  -- multicursor = { enabled = true, keys = { next = "<A-d>", all = "<A-l>" } },
+  -- multicursor = { enabled = true, keys = { all = false } },  -- یکی از کلیدها را تعریف نکن
+}
+```
+
+`<C-d>` استفاده نشده چون در Vim نیم‌صفحه اسکرول می‌کند. کلیدهای Alt لازم دارند ترمینال شما Alt را بفرستد (در macOS گزینهٔ «Use Option as Meta key» را در Terminal.app روشن کنید، یا کلید Option را در iTerm2 روی «Esc+» بگذارید). در Neovim 0.12 چیزی تعریف نمی‌شود و `:checkhealth codeart` می‌گوید Neovim 0.13 لازم است.
+
 ### جلسه‌ها (sessions)
 
 جلسه‌ها به‌طور پیش‌فرض خاموش‌اند. با روشن کردنشان، CodeArt هنگام خروج فایل‌ها، پنجره‌ها و تب‌های باز را برای پوشهٔ کاری ذخیره می‌کند (فقط وقتی فایلی باز باشد) و از [resession.nvim](https://github.com/stevearc/resession.nvim) استفاده می‌کند. جلسه هیچ‌وقت خودبه‌خود بارگذاری نمی‌شود: `nvim` همچنان داشبورد را باز می‌کند و هر وقت خواستید جلسه را بارگذاری می‌کنید.
