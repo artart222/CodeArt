@@ -67,3 +67,14 @@ LazyVim turns flash, `f`/`t` enhancements and many extras on by default. CodeArt
 ## kickstart.nvim
 
 kickstart is one `init.lua` you own and edit. In CodeArt you keep the same habits without forking: put the plugins you added to kickstart's `require("lazy").setup({ ... })` in `user/plugins/`, your `vim.opt` lines and key maps in `user/keymaps.lua`, autocommands in `user/autocmds.lua`, and the servers from `servers = { ... }` become `M.languages` in `user/settings.lua`. Telescope, which-key, gitsigns, conform, blink.cmp and Treesitter are already set up.
+
+## VS Code
+
+| VS Code | CodeArt |
+|---------|---------|
+| Ctrl+D (select next occurrence) | `config.multicursor = { enabled = true }`: `<C-n>` selects the word, press it again in Visual mode for the next match (Neovim 0.13 or later, [Multicursor](keymaps.md#multicursor)) |
+| Ctrl+Shift+L (select all occurrences) | `<A-n>` with the same setting |
+| Ctrl+P / Ctrl+Shift+F | `<leader>ff` / `<leader>fw` |
+| `.vscode/launch.json` | Read as is, see [Debugging](debugging.md#launch-json) |
+
+Neovim 0.13 has a built-in multicursor of its own (`Q` adds a cursor, `zq{motion}` adds many, `:help multicursor`), so no plugin is needed. `<C-d>` stays Vim's half-page scroll.

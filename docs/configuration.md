@@ -169,6 +169,20 @@ M.config = {
 }
 ```
 
+### Multicursor
+
+Off by default. With it on (Neovim 0.13 or later), `<C-n>` selects the word under the cursor and, in Visual mode, adds a cursor at the next match, and `<A-n>` puts a cursor on every match, like Ctrl+D and Ctrl+Shift+L in VS Code. It uses Neovim's built-in multicursor, so there is no plugin. See [Multicursor](keymaps.md#multicursor) for what you can do afterwards.
+
+```lua
+M.config = {
+  multicursor = { enabled = true },
+  -- multicursor = { enabled = true, keys = { next = "<A-d>", all = "<A-l>" } },
+  -- multicursor = { enabled = true, keys = { all = false } },  -- leave one key unmapped
+}
+```
+
+`<C-d>` is not used because it scrolls half a page in Vim. Alt keys need your terminal to send Alt (on macOS, turn on "Use Option as Meta key" in Terminal.app, or set the Option key to "Esc+" in iTerm2). On Neovim 0.12 nothing is mapped and `:checkhealth codeart` says that Neovim 0.13 is needed.
+
 ### Sessions
 
 Sessions are off by default. With them on, CodeArt saves the open files, windows and tabs for the working directory when you quit (only when a file is open), using [resession.nvim](https://github.com/stevearc/resession.nvim). A session is never loaded on its own: `nvim` still opens the dashboard, and you load the session when you want it.
@@ -445,6 +459,9 @@ These keys are CodeArt's own:
 | `debug.persistent_breakpoints` | `true` | Save breakpoints per file and bring them back when it opens |
 | `debug.auto_open_ui` | `true` | Open the debug UI when a debug session starts |
 | `debug.ui` | `"dap-ui"` | The debug UI: `"dap-ui"` (nvim-dap-ui) or `"dap-view"` (nvim-dap-view, see [Debugging](debugging.md#choosing-the-ui)) |
+| `multicursor.enabled` | `false` | VS Code style multicursor keys on Neovim 0.13's built-in multicursor (see [Multicursor](#multicursor)) |
+| `multicursor.keys.next` | `"<C-n>"` | Normal: select the word; Visual: add a cursor at the next match. `false` leaves it unmapped |
+| `multicursor.keys.all` | `"<A-n>"` | A cursor on every match of the word or selection. `false` leaves it unmapped |
 | `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
 | `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
 | `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |

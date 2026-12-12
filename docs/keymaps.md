@@ -2,7 +2,7 @@
 
 Leader is **Space** (`<leader>`). Press Space and wait for [which-key](https://github.com/folke/which-key.nvim) to list groups.
 
-The tables below come from `lua/codeart/maps.lua`, `lua/codeart/plugins/which-key.lua`, `lua/codeart/comment.lua`, `lua/codeart/resize.lua` and `lua/codeart/plugins/blink.lua`. Most maps only exist while the related plugin is enabled.
+The tables below come from `lua/codeart/maps.lua`, `lua/codeart/multicursor.lua`, `lua/codeart/plugins/which-key.lua`, `lua/codeart/comment.lua`, `lua/codeart/resize.lua` and `lua/codeart/plugins/blink.lua`. Most maps only exist while the related plugin is enabled.
 
 ## General
 
@@ -15,6 +15,20 @@ The tables below come from `lua/codeart/maps.lua`, `lua/codeart/plugins/which-ke
 | `p` | Visual | Paste over the selection without yanking the replaced text |
 | `<Esc>` | Terminal | Leave terminal mode |
 | `<C-t>` | Normal, Insert | Toggle the terminal (ToggleTerm) |
+
+## Multicursor
+
+Off by default. With `config.multicursor = { enabled = true }` (Neovim 0.13 or later) CodeArt adds two VS Code style keys on top of Neovim's built-in [multicursor](https://neovim.io/doc/user/repeat.html#multicursor) (`lua/codeart/multicursor.lua`, no plugin):
+
+| Keys | Mode | Action |
+|------|------|--------|
+| `<C-n>` | Normal | Select the word under the cursor (a whole word, case-sensitive), like the first Ctrl+D in VS Code |
+| `<C-n>` | Visual | Add a cursor at the next match of the selection and select it; press again for the next one. It wraps around and skips matches that already have a cursor |
+| `<A-n>` | Normal, Visual | Put a cursor on every match of the word or the selection, like Ctrl+Shift+L in VS Code |
+
+After that edit as usual (`c`, `d`, `I`, `A`, `.`): Neovim repeats it at every cursor, and `u` undoes all of them at once. `<Esc>` leaves Visual mode and keeps the cursors, `<C-l>` clears them, `Q` adds or removes one at the cursor (`1Q` / `2Q` to force it), `]C` / `[C` jump between them and `gQ` brings the last ones back. A selection you make yourself matches anywhere in the text (`foo` also matches `foobar`); a word selected by `<C-n>` in Normal mode matches whole words only. Visual mode must be charwise (`v`).
+
+Neovim 0.13 itself changed `Q` and `v_Q`: they now add multicursors instead of replaying the last recorded macro. The rest of the built-in multicursor is `zq{motion}` (a cursor at every motion; `zqgn` puts one at every match of the last search), `q=` (follow mode: motions move every cursor) and `<C-LeftMouse>`. See `:help multicursor`. The keys are changeable (`config.multicursor.keys`), see [Multicursor](configuration.md#multicursor); `<C-d>` is left to Vim's half-page scroll on purpose. On Neovim 0.12 the keys are not mapped, and `:checkhealth codeart` says why.
 
 ## Window resize
 

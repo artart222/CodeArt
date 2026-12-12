@@ -65,3 +65,14 @@ LazyVim flash، بهبودهای `f`/`t` و خیلی از extraها را به‌
 ## kickstart.nvim
 
 kickstart یک `init.lua` است که مال خودتان است و ویرایشش می‌کنید. در CodeArt همان عادت‌ها را بدون fork نگه می‌دارید: افزونه‌هایی که به `require("lazy").setup({ ... })` در kickstart اضافه کرده بودید را در `M.additional_plugins` بگذارید، خط‌های `vim.opt` و کلیدهایتان را در `M.config.other_configs`، و serverهای `servers = { ... }` می‌شوند `M.languages`. Telescope، which-key، gitsigns، conform، blink.cmp و Treesitter از قبل تنظیم شده‌اند.
+
+## VS Code
+
+| VS Code | CodeArt |
+|---------|---------|
+| Ctrl+D (انتخاب تطابق بعدی) | `config.multicursor = { enabled = true }`: `<C-n>` کلمه را انتخاب می‌کند و دوباره زدنش در Visual تطابق بعدی را می‌آورد (Neovim 0.13 یا بالاتر، [چند مکان‌نما](keymaps.md#چند-مکان‌نما-multicursor)) |
+| Ctrl+Shift+L (انتخاب همهٔ تطابق‌ها) | `<A-n>` با همان تنظیم |
+| Ctrl+P / Ctrl+Shift+F | `<leader>ff` / `<leader>fw` |
+| `.vscode/launch.json` | همان‌طور که هست خوانده می‌شود، [دیباگ](debugging.md#launch-json) را ببینید |
+
+Neovim 0.13 خودش multicursor داخلی دارد (`Q` یک مکان‌نما اضافه می‌کند، `zq{motion}` چندتا، `:help multicursor`)، پس افزونه‌ای لازم نیست. `<C-d>` همان اسکرول نیم‌صفحهٔ Vim می‌ماند.
