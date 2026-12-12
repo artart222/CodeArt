@@ -1021,6 +1021,240 @@ test("bigfile: an unknown option is reported", function()
 end)
 
 ------------------------------------------------------------------------------
+-- config.multicursor (VS Code style next / all matches, Neovim 0.13 multicursor)
+------------------------------------------------------------------------------
+
+local MULTICURSOR_PROBE = [=[
+local function keymap(mode, lhs)
+  local m = vim.fn.maparg(lhs, mode, false, true)
+  return (m.callback or (m.rhs and m.rhs ~= "")) and (m.desc or "") or false
+end
+R.maps = {
+  next_n = keymap("n", "<C-n>"), next_x = keymap("x", "<C-n>"),
+  all_n = keymap("n", "<A-n>"), all_x = keymap("x", "<A-n>"),
+  alt_n = keymap("n", "<A-m>"), alt_all = keymap("n", "<A-n>"),
+}
+R.supported = vim.fn.has("nvim-0.13") == 1
+R.health = run_checkhealth()
+-- The no-op on Neovim < 0.13: calling the functions directly must not fail.
+require("codeart.multicursor").next()
+require("codeart.multicursor").all()
+if R.supported and vim.env.CODEART_MC_SCENARIOS == "1" then
+  vim.o.ignorecase = true
+  local ns = vim.api.nvim_create_namespace("nvim.multicursor")
+  local function typed(keys)
+    vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+  end
+  local function fresh(lines, pos)
+    vim.cmd("silent! enew!")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    vim.api.nvim_win_set_cursor(0, pos)
+  end
+  local function snap()
+    local a, b = vim.fn.getpos("v"), vim.fn.getpos(".")
+    local sel
+    if vim.fn.mode() == "v" then
+      sel = table.concat(vim.fn.getregion(a, b, { type = "v" }), "\n")
+    end
+    return {
+      cursors = #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}),
+      mode = vim.fn.mode(),
+      selection = sel,
+      lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
+    }
+  end
+  local L = { "foo bar foo", "baz foo qux", "foo foobar" }
+  R.scenarios = {}
+  local function scenario(name, fn)
+    local ok, res = pcall(fn)
+    R.scenarios[name] = ok and res or { error = tostring(res) }
+  end
+  scenario("word", function()
+    fresh(L, { 1, 1 })
+    typed("<C-n>")
+    return snap()
+  end)
+  scenario("next", function()
+    fresh(L, { 1, 1 })
+    typed("<C-n><C-n>")
+    local two = snap()
+    typed("<C-n><C-n>")
+    local four = snap()
+    typed("cX<Esc>")
+    local edited = snap()
+    typed("u")
+    return { two = two, four = four, edited = edited, undone = snap() }
+  end)
+  scenario("wrap", function()
+    fresh({ "foo Foo foo", "x foo", "FOO" }, { 2, 3 })
+    typed("<C-n><C-n><C-n>")
+    local three = snap()
+    typed("cY<Esc>")
+    return { three = three, edited = snap() }
+  end)
+  scenario("all_word", function()
+    fresh(L, { 2, 5 })
+    typed("<A-n>")
+    local all = snap()
+    typed("cX<Esc>")
+    return { all = all, edited = snap() }
+  end)
+  scenario("all_selection", function()
+    fresh({ "foobar foo barfoo", "foo" }, { 1, 0 })
+    typed("vll<A-n>")
+    local all = snap()
+    typed("cQ<Esc>")
+    return { all = all, edited = snap() }
+  end)
+  scenario("next_selection", function()
+    fresh({ "foobar foo barfoo", "foo" }, { 1, 0 })
+    typed("vll<C-n><C-n>")
+    local three = snap()
+    typed("cQ<Esc>")
+    return { three = three, edited = snap() }
+  end)
+  scenario("multiline", function()
+    fresh({ "a b", "c d", "a b", "c d", "a b" }, { 1, 0 })
+    typed("vjl<C-n>")
+    local one = snap()
+    typed("cZ<Esc>")
+    return { one = one, edited = snap() }
+  end)
+  scenario("single_match", function()
+    fresh({ "foo bar" }, { 1, 0 })
+    typed("<C-n><C-n>")
+    return snap()
+  end)
+  scenario("clear", function()
+    fresh(L, { 1, 0 })
+    typed("<A-n>")
+    typed("<Esc><C-l>")
+    return snap()
+  end)
+end
+]=]
+
+local function multicursor_boot(settings, scenarios)
+  local box = new_box()
+  box.env = { CODEART_MC_SCENARIOS = scenarios and "1" or "0" }
+  write(box.user_file, settings or "return {}\n")
+  return boot(box, MULTICURSOR_PROBE)
+end
+
+local MULTICURSOR_ON = "return { config = { multicursor = { enabled = true } } }\n"
+
+test("multicursor: off by default, nothing is mapped", function()
+  local r = multicursor_boot(nil, false)
+  eq(r.maps.next_n, false, "<C-n> in Normal mode")
+  eq(r.maps.next_x, false, "<C-n> in Visual mode")
+  eq(r.maps.all_n, false, "<A-n> in Normal mode")
+  eq(r.maps.all_x, false, "<A-n> in Visual mode")
+  check(r.health:find("Multicursor keys are off", 1, true), r.health)
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: enabled maps the keys on Neovim 0.13 or later", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, false)
+  for _, k in ipairs({ "next_n", "next_x", "all_n", "all_x" }) do
+    check(type(r.maps[k]) == "string" and r.maps[k]:find("Multicursor", 1, true), k .. " is not mapped")
+  end
+  check(r.health:find("Multicursor keys are on", 1, true), r.health)
+  check(r.health:find("<C-n> selects the word / adds the next match", 1, true), r.health)
+  check(r.health:find("<A-n> adds every match", 1, true), r.health)
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: keys can be changed or turned off", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(
+    'return { config = { multicursor = { enabled = true, keys = { next = "<A-m>", all = false } } } }\n',
+    false
+  )
+  check(type(r.maps.alt_n) == "string", "<A-m> is not mapped")
+  eq(r.maps.next_n, false, "<C-n> still mapped")
+  eq(r.maps.all_n, false, "<A-n> still mapped")
+  check(r.health:find("<A-m> selects the word / adds the next match", 1, true), r.health)
+end)
+
+test("multicursor: enabled on Neovim 0.12 maps nothing and says why in :checkhealth", function()
+  if vim.fn.has("nvim-0.13") == 1 then
+    error("SKIP only Neovim 0.12 and older have no multicursor", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, false)
+  eq(r.maps.next_n, false, "<C-n> in Normal mode")
+  eq(r.maps.all_x, false, "<A-n> in Visual mode")
+  check(r.health:find("Neovim 0.13 or later is needed", 1, true), r.health)
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: next selects the word, then adds the next match; edits and undo cover every cursor", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, true)
+  local S = r.scenarios
+  for name, s in pairs(S) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  local L = { "foo bar foo", "baz foo qux", "foo foobar" }
+  -- Normal mode: the word under the cursor is selected, no cursor yet.
+  eq(S.word.mode, "v", "mode after the first <C-n>")
+  eq(S.word.selection, "foo", "selected word")
+  eq(S.word.cursors, 0, "cursors after the first <C-n>")
+  -- Visual mode: one more match per press (whole words only: "foobar" is skipped).
+  eq(S.next.two.cursors, 1, "cursors after two presses")
+  eq(S.next.four.cursors, 3, "cursors after four presses")
+  eq(S.next.four.selection, "foo", "selection after four presses")
+  eq(S.next.edited.lines, { "X bar X", "baz X qux", "X foobar" }, "text after cX")
+  eq(S.next.edited.cursors, 3, "cursors after cX")
+  eq(S.next.undone.lines, L, "undo restores every edit at once")
+  -- It wraps around, ignores 'ignorecase' and skips matches that have a cursor.
+  eq(S.wrap.three.cursors, 2, "cursors after wrapping")
+  eq(S.wrap.edited.lines, { "Y Foo Y", "x Y", "FOO" }, "text after wrapping")
+  -- A match that is the only one: a notice, the selection is kept.
+  eq(S.single_match.mode, "v", "mode with a single match")
+  eq(S.single_match.cursors, 0, "cursors with a single match")
+  check(has_note(r, "no more matches"), "no notice for the last match")
+end)
+
+test("multicursor: all puts a cursor on every match of the word or the selection", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local S = multicursor_boot(MULTICURSOR_ON, true).scenarios
+  for name, s in pairs(S) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  eq(S.all_word.all.cursors, 3, "extra cursors for the word (the fourth match is the primary cursor)")
+  eq(S.all_word.all.mode, "v", "mode")
+  eq(S.all_word.edited.lines, { "X bar X", "baz X qux", "X foobar" }, "text after cX on the word")
+  -- A selection you make yourself matches anywhere, "foobar" and "barfoo" included.
+  eq(S.all_selection.all.cursors, 3, "extra cursors for the selection (four matches)")
+  eq(S.all_selection.edited.lines, { "Qbar Q barQ", "Q" }, "text after cQ on the selection")
+  eq(S.next_selection.three.cursors, 2, "cursors after next on a selection")
+  eq(S.next_selection.edited.lines, { "Qbar Q barQ", "foo" }, "text after next, next and cQ")
+  -- A selection over two lines.
+  eq(S.multiline.one.cursors, 1, "cursors for a two-line selection")
+  eq(S.multiline.edited.lines, { "Zd", "Zd", "a b" }, "text after cZ")
+  -- <C-l> clears them.
+  eq(S.clear.cursors, 0, "cursors after <C-l>")
+end)
+
+test("multicursor: an unknown option is reported", function()
+  local box = new_box()
+  write(box.user_file, "return { config = { multicursor = { enabld = true, keys = { nxt = '<C-n>' } } } }\n")
+  local r = boot(box)
+  local all = table.concat(r.issues, "\n")
+  check(all:find("config%.multicursor%.enabld", 1), all)
+  check(all:find("config%.multicursor%.keys%.nxt", 1), all)
+end)
+
+------------------------------------------------------------------------------
 -- lspsaga (opt-in since 2.3)
 ------------------------------------------------------------------------------
 
