@@ -70,7 +70,7 @@ kickstart یک `init.lua` است که مال خودتان است و ویرایش
 
 | VS Code | CodeArt |
 |---------|---------|
-| Ctrl+D (انتخاب تطابق بعدی) | `config.multicursor = { enabled = true }`: `<C-n>` کلمه را انتخاب می‌کند و دوباره زدنش در Visual تطابق بعدی را می‌آورد (Neovim 0.13 یا بالاتر، [چند مکان‌نما](keymaps.md#چند-مکان‌نما-multicursor)) |
+| Ctrl+D (انتخاب تطابق بعدی) | `config.multicursor = { enabled = true }`: `<C-n>` کلمه را انتخاب می‌کند و دوباره زدنش در Visual تطابق بعدی را می‌آورد (Neovim 0.13 یا بالاتر، [چند مکان‌نما](keymaps.md#multicursor)) |
 | Ctrl+Shift+L (انتخاب همهٔ تطابق‌ها) | `<A-n>` با همان تنظیم |
 | Ctrl+P / Ctrl+Shift+F | `<leader>ff` / `<leader>fw` |
 | `.vscode/launch.json` | همان‌طور که هست خوانده می‌شود، [دیباگ](debugging.md#launch-json) را ببینید |
