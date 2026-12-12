@@ -257,6 +257,20 @@ M.config = {
     line_length = 1000, -- average characters per line
   },
 
+  -- Multicursor keys, off by default (Neovim 0.13 or later). With
+  -- enabled = true, keys.next selects the word under the cursor and, in
+  -- Visual mode, adds a cursor at the next match of the selection (like
+  -- Ctrl+D in VS Code), and keys.all puts a cursor on every match (like
+  -- Ctrl+Shift+L). It uses Neovim's built-in multicursor, no plugin; set a
+  -- key to false to leave it unmapped.
+  multicursor = {
+    enabled = false,
+    keys = {
+      next = "<C-n>",
+      all = "<A-n>",
+    },
+  },
+
   -- Sessions (resession.nvim), off by default. With enabled = true the open
   -- files, windows and tabs are saved for the working directory when you
   -- quit, and :CodeArtSession load (<leader>sl) brings them back. A session

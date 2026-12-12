@@ -93,6 +93,7 @@ M.config = {
   notebooks = "own",
   android = "own",
   bigfile = "own",
+  multicursor = "own",
   inlay_hints = "own",
   code_lens = "own",
   language_packs = "own",

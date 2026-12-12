@@ -857,6 +857,36 @@ local function check_sessions()
   health.ok("Sessions are saved per folder when you quit; load one with :CodeArtSession load (<leader>sl)")
 end
 
+local function check_multicursor()
+  health.start("Multicursor")
+  local mc = require("codeart.multicursor")
+  local opts = mc.options()
+  if not opts then
+    health.info(
+      "Multicursor keys are off (config.multicursor = { enabled = true } adds VS Code style keys on Neovim 0.13 or later)"
+    )
+    return
+  end
+  if not mc.supported() then
+    health.warn("config.multicursor.enabled is true but Neovim 0.13 or later is needed; the keys are not mapped", {
+      "Update Neovim to 0.13 or later (it adds the built-in multicursor)",
+    })
+    return
+  end
+  local keys = opts.keys or {}
+  local parts = {}
+  if keys.next then
+    parts[#parts + 1] = keys.next .. " selects the word / adds the next match"
+  end
+  if keys.all then
+    parts[#parts + 1] = keys.all .. " adds every match"
+  end
+  health.ok(
+    "Multicursor keys are on (Neovim's built-in multicursor): "
+      .. (#parts > 0 and table.concat(parts, ", ") or "no keys set")
+  )
+end
+
 local function check_run()
   health.start("Running and building (overseer)")
   local run = require("codeart.run")
@@ -1002,6 +1032,7 @@ function M.check()
   check_debug()
   check_lsp_ui()
   check_sessions()
+  check_multicursor()
   check_run()
   check_extras()
   check_tools()

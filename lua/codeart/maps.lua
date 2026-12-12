@@ -60,6 +60,9 @@ map("v", "<S-TAB>", "<gv", { noremap = true, silent = true })
 map("x", "<TAB>", ">gv", { noremap = true, silent = true })
 map("x", "<S-TAB>", "<gv", { noremap = true, silent = true })
 
+-- Multicursor keys (config.multicursor.enabled, Neovim 0.13 or later).
+require("codeart.multicursor").setup()
+
 -- Android extra (config.extras.android): <leader>A and :CodeArtAndroid.
 if require("codeart.extras").on("android") then
   require("codeart.android").setup()
