@@ -1125,6 +1125,60 @@ if R.supported and vim.env.CODEART_MC_SCENARIOS == "1" then
     typed("<C-n><C-n>")
     return snap()
   end)
+  scenario("linewise_all", function()
+    fresh({ "foo", "xfoo", "foo", "foobar", " foo" }, { 1, 1 })
+    typed("V<A-n>")
+    local all = snap()
+    typed("cX<Esc>")
+    return { all = all, edited = snap() }
+  end)
+  scenario("linewise_next", function()
+    fresh({ "foo", "xfoo", "foo", "foobar", " foo", "foo" }, { 1, 1 })
+    typed("V<C-n>")
+    local one = snap()
+    typed("<C-n>")
+    local two = snap()
+    typed("<C-n>")
+    local three = snap()
+    typed("cX<Esc>")
+    return { one = one, two = two, three = three, edited = snap() }
+  end)
+  scenario("linewise_multi", function()
+    fresh({ "a b", "c", "zz", "a b", "c", "a b", "c d" }, { 1, 0 })
+    typed("Vj<C-n>")
+    local one = snap()
+    typed("cX<Esc>")
+    local edited = snap()
+    fresh({ "a b", "c", "zz", "a b", "c", "a b", "c d" }, { 1, 0 })
+    typed("Vj<A-n>")
+    local all = snap()
+    typed("cX<Esc>")
+    return { one = one, edited = edited, all = all, all_edited = snap() }
+  end)
+  scenario("linewise_blank", function()
+    fresh({ "", "a", "" }, { 1, 0 })
+    typed("V<A-n>")
+    return snap()
+  end)
+  scenario("block_single", function()
+    fresh({ "foobar foo barfoo", "foo" }, { 1, 0 })
+    typed("<C-v>ll<C-n><C-n>")
+    local three = snap()
+    typed("cQ<Esc>")
+    local edited = snap()
+    fresh({ "foobar foo barfoo", "foo" }, { 1, 0 })
+    typed("<C-v>ll<A-n>")
+    local all = snap()
+    typed("cQ<Esc>")
+    return { three = three, edited = edited, all = all, all_edited = snap() }
+  end)
+  scenario("block_multi", function()
+    fresh({ "foobar", "foo" }, { 1, 0 })
+    typed("<C-v>j<C-n>")
+    local next_ = snap()
+    typed("<C-v>j<A-n>")
+    return { next = next_, all = snap(), lines = vim.api.nvim_buf_get_lines(0, 0, -1, false) }
+  end)
   scenario("clear", function()
     fresh(L, { 1, 0 })
     typed("<A-n>")
@@ -1243,6 +1297,54 @@ test("multicursor: all puts a cursor on every match of the word or the selection
   eq(S.multiline.edited.lines, { "Zd", "Zd", "a b" }, "text after cZ")
   -- <C-l> clears them.
   eq(S.clear.cursors, 0, "cursors after <C-l>")
+end)
+
+test("multicursor: linewise Visual (V) matches whole lines, with next and all", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, true)
+  local S = r.scenarios
+  for name, s in pairs(S) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  -- all: only the lines that are exactly "foo" (not "xfoo", "foobar", " foo").
+  eq(S.linewise_all.all.cursors, 1, "extra cursors for the linewise all")
+  eq(S.linewise_all.edited.lines, { "X", "xfoo", "X", "foobar", " foo" }, "text after linewise all and cX")
+  -- next: one more whole line per press, and the later presses stay whole-line.
+  eq(S.linewise_next.one.cursors, 1, "extra cursors after V <C-n>")
+  eq(S.linewise_next.two.cursors, 2, "extra cursors after the second <C-n>")
+  eq(S.linewise_next.three.cursors, 2, "extra cursors after the third <C-n> (no whole-line match left)")
+  eq(S.linewise_next.edited.lines, { "X", "xfoo", "X", "foobar", " foo", "X" }, "text after linewise next and cX")
+  check(has_note(r, "no more matches"), "no notice for the last linewise match")
+  -- two lines selected with Vj.
+  eq(S.linewise_multi.one.cursors, 1, "extra cursors after Vj <C-n>")
+  eq(S.linewise_multi.edited.lines, { "X", "zz", "X", "a b", "c d" }, "text after Vj next and cX")
+  eq(S.linewise_multi.all.cursors, 1, "extra cursors after Vj <A-n>")
+  eq(S.linewise_multi.all_edited.lines, { "X", "zz", "X", "a b", "c d" }, "text after Vj all and cX")
+  -- a blank line: nothing to match, no error, the selection stays.
+  eq(S.linewise_blank.cursors, 0, "cursors for a blank line")
+  eq(S.linewise_blank.mode, "V", "mode after a blank line")
+end)
+
+test("multicursor: a single-line Visual block (<C-v>) works like v, a multi-line block warns", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, true)
+  local S = r.scenarios
+  for name, s in pairs(S) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  eq(S.block_single.three.cursors, 2, "extra cursors after block next, next")
+  eq(S.block_single.edited.lines, { "Qbar Q barQ", "foo" }, "text after block next and cQ")
+  eq(S.block_single.all.cursors, 3, "extra cursors after block all")
+  eq(S.block_single.all_edited.lines, { "Qbar Q barQ", "Q" }, "text after block all and cQ")
+  eq(S.block_multi.next.cursors, 0, "cursors after a multi-line block and next")
+  eq(S.block_multi.all.cursors, 0, "cursors after a multi-line block and all")
+  eq(S.block_multi.lines, { "foobar", "foo" }, "buffer after a multi-line block")
+  check(has_note(r, "multi%-line Visual block"), "no warning for a multi-line block")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
 end)
 
 test("multicursor: an unknown option is reported", function()
