@@ -4,6 +4,8 @@
 
 ### Added
 
+- **VS Code style multicursor keys** (`config.multicursor`, off by default, Neovim 0.13 or later). With `config.multicursor = { enabled = true }`, `<C-n>` selects the word under the cursor and, in Visual mode, adds a cursor at the next match of the selection (like Ctrl+D in VS Code; it wraps around and skips matches that already have a cursor), and `<A-n>` puts a cursor on every match of the word or selection (like Ctrl+Shift+L). It is built on Neovim 0.13's own multicursor (`zq` and the `nvim.multicursor` extmarks), so there is no plugin, and edits, `u`, `<C-l>` and `Q` work as the built-in multicursor does. `config.multicursor.keys.next` and `.all` change the keys (`false` leaves one unmapped); `<C-d>` is not used because it scrolls half a page. On Neovim 0.12 nothing is mapped and `:checkhealth codeart` (new "Multicursor" section) says that Neovim 0.13 is needed. See [Multicursor](docs/keymaps.md#multicursor).
+
 - **A big-file guard** (`config.bigfile`, on by default). A file larger than 1.5 MB, or whose lines average more than 1000 characters (minified JavaScript, one-line JSON), now opens with the filetype `bigfile`, so no language server and no Tree-sitter parser start for it, and folds, indent guides, matching-pair highlighting (matchparen and vim-matchup) and completion are off in that buffer. Regular syntax highlighting stays on and a notice names the file. It uses the `bigfile` module of snacks.nvim, which now also loads when the first file is read. Other files are not affected. `config.bigfile = { enabled = false }` turns it off, `notify = false` hides the notice, and `size` (bytes) and `line_length` change the limits (see [Big files](docs/lsp-treesitter.md#big-files)). A file opened through a symlinked folder is not detected (snacks.nvim compares the path with the buffer name).
 
 ### Fixed
@@ -16,6 +18,7 @@
 
 ### CI
 
+- **Settings tests: `config.multicursor`.** `scripts/ci/settings_test.lua` checks that nothing is mapped by default, that the keys are mapped (and can be changed or left out) on Neovim 0.13 or later, and that Neovim 0.12 maps nothing and reports it in `:checkhealth`. On 0.13 it also types the keys in a headless child Neovim and checks the cursors, the selection, a `cX` edit and `u` for the word, the next match (wrapping, whole words, a selection of two lines), all matches and `<C-l>`.
 - **Settings tests: `config.bigfile`.** `scripts/ci/settings_test.lua` opens a regular file, a file over the size limit and a minified file with a stand-in language server, and checks the filetype, Tree-sitter, the language server, folds, completion, indent guides and the notice, plus `enabled = false`, `notify = false`, `size`, `line_length` and a user's indent-blankline exclude list.
 - **Settings tests: wait for the async `:checkhealth`.** Neovim 0.13 (and nightly before it) runs `:checkhealth` in the background ([neovim#41673](https://github.com/neovim/neovim/pull/41673)), so the report buffer is still empty right after the command. A shared helper in `scripts/ci/settings_test.lua` now waits until the buffer's filetype is `checkhealth` (up to 10 s) instead of reading it at once or after a fixed 500 / 1000 ms. This fixes the Android extra health test on stable and nightly.
 
