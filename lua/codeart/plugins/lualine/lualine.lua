@@ -85,6 +85,8 @@ local lualine_config = {
       { "filename", padding = { left = 0, right = 1 } },
     },
     lualine_x = {
+      -- The number of multicursors (config.multicursor, empty when off).
+      { utils.multicursor },
       {
         utils.lsp_name,
         color = { gui = "none" },

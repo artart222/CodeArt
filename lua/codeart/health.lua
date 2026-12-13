@@ -884,6 +884,7 @@ local function check_multicursor()
   health.ok(
     "Multicursor keys are on (Neovim's built-in multicursor): "
       .. (#parts > 0 and table.concat(parts, ", ") or "no keys set")
+      .. (opts.statusline ~= false and "; the status line shows the number of cursors" or "")
   )
 end
 

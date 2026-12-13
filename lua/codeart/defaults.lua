@@ -262,13 +262,18 @@ M.config = {
   -- Visual mode, adds a cursor at the next match of the selection (like
   -- Ctrl+D in VS Code), and keys.all puts a cursor on every match (like
   -- Ctrl+Shift+L). It uses Neovim's built-in multicursor, no plugin; set a
-  -- key to false to leave it unmapped.
+  -- key to false to leave it unmapped. While there are two or more cursors
+  -- the status line (lualine) shows how many, "󰗧 3"; statusline = false
+  -- turns that off and statusline_icon = "MC" swaps the icon for plain text
+  -- (no Nerd Font needed).
   multicursor = {
     enabled = false,
     keys = {
       next = "<C-n>",
       all = "<A-n>",
     },
+    statusline = true,
+    statusline_icon = "󰗧",
   },
 
   -- Sessions (resession.nvim), off by default. With enabled = true the open

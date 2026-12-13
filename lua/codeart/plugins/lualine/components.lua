@@ -35,6 +35,11 @@ local function unique_names(names)
   return out
 end
 
+---The number of multicursors, "" when there are none (config.multicursor).
+function M.multicursor()
+  return require("codeart.multicursor").statusline()
+end
+
 function M.treesitter_status(_)
   local b = vim.api.nvim_get_current_buf()
   local ok, parser = pcall(vim.treesitter.get_parser, b)

@@ -16,6 +16,10 @@
 -- regex), whole word for a word; a selection may span lines. Afterwards edit
 -- as usual (c, d, I, A, ...): the built-in multicursor repeats it at every
 -- cursor. <C-l> clears the cursors and Q toggles one.
+--
+-- With config.multicursor.statusline (on by default) the lualine status line
+-- shows how many cursors there are while there is more than one
+-- (M.statusline(), also usable in your own 'statusline').
 
 local M = {}
 
@@ -43,6 +47,74 @@ end
 
 local function ns()
   return vim.api.nvim_create_namespace("nvim.multicursor")
+end
+
+---How many cursors the buffer has: the cursors in the "nvim.multicursor"
+---namespace plus the primary cursor (the one you move; it has no extmark),
+---counting a place once when two cursors share it. 0 when there are no
+---extra cursors (a lone cursor is not a multicursor), so it is never 1.
+---@param buf? integer buffer, default the current one
+---@return integer
+function M.count(buf)
+  if not M.supported() then
+    return 0
+  end
+  buf = (buf == nil or buf == 0) and vim.api.nvim_get_current_buf() or buf
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return 0
+  end
+  local marks = vim.api.nvim_buf_get_extmarks(buf, ns(), 0, -1, {})
+  if #marks == 0 then
+    return 0
+  end
+  local at = {}
+  local n = 0
+  local function add(row, col)
+    local key = row .. ":" .. col
+    if not at[key] then
+      at[key] = true
+      n = n + 1
+    end
+  end
+  for _, m in ipairs(marks) do
+    add(m[2], m[3])
+  end
+  if buf == vim.api.nvim_get_current_buf() then
+    local c = vim.api.nvim_win_get_cursor(0)
+    add(c[1] - 1, c[2])
+  else
+    n = n + 1
+  end
+  return n >= 2 and n or 0
+end
+
+---Text for a status line: "󰗧 3" (the icon and the number of cursors) while
+---there are two or more, otherwise "". Always "" on Neovim < 0.13, when
+---config.multicursor.enabled is not true or config.multicursor.statusline is
+---false. Never raises.
+---@return string
+function M.statusline()
+  local ok, text = pcall(function()
+    local opts = M.options()
+    if not opts or opts.statusline == false or not M.supported() then
+      return ""
+    end
+    local n = M.count()
+    if n < 2 then
+      return ""
+    end
+    local icon = type(opts.statusline_icon) == "string" and opts.statusline_icon or ""
+    return (icon ~= "" and (icon .. " ") or "") .. n
+  end)
+  return ok and text or ""
+end
+
+-- Redraw the status line so a count that just changed shows at once.
+local function refresh()
+  local opts = M.options()
+  if opts and opts.statusline ~= false then
+    vim.cmd.redrawstatus()
+  end
 end
 
 -- Literal, case-sensitive pattern for text (optionally as a whole word).
@@ -225,6 +297,7 @@ function M.next()
   place(pat, s, e)
   place(pat, ms, me)
   take_primary(pat, ms)
+  refresh()
 end
 
 ---A cursor on every match of the word under the cursor, or of the selection.
@@ -255,6 +328,7 @@ function M.all()
   vim.cmd("normal! ggVGzqgn")
   vim.fn.winrestview(view)
   take_primary(pat, s)
+  refresh()
 end
 
 ---Map the keys of config.multicursor (nothing on Neovim < 0.13).
