@@ -1039,6 +1039,24 @@ R.health = run_checkhealth()
 -- The no-op on Neovim < 0.13: calling the functions directly must not fail.
 require("codeart.multicursor").next()
 require("codeart.multicursor").all()
+-- Cursors set through the API (works on every version) and what the status
+-- line says about them: the count and the text, two extra cursors.
+do
+  local mc = require("codeart.multicursor")
+  vim.cmd("silent! enew!")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo", "bar", "baz" })
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  local mcns = vim.api.nvim_create_namespace("nvim.multicursor")
+  vim.api.nvim_buf_set_extmark(0, mcns, 1, 0, {})
+  vim.api.nvim_buf_set_extmark(0, mcns, 2, 0, {})
+  R.direct = {
+    count = mc.count(),
+    status = mc.statusline(),
+    component = require("codeart.plugins.lualine.components").multicursor(),
+  }
+  vim.api.nvim_buf_clear_namespace(0, mcns, 0, -1)
+  R.direct.cleared = mc.statusline()
+end
 if R.supported and vim.env.CODEART_MC_SCENARIOS == "1" then
   vim.o.ignorecase = true
   local ns = vim.api.nvim_create_namespace("nvim.multicursor")
@@ -1058,6 +1076,9 @@ if R.supported and vim.env.CODEART_MC_SCENARIOS == "1" then
     end
     return {
       cursors = #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}),
+      count = require("codeart.multicursor").count(),
+      status = require("codeart.multicursor").statusline(),
+      component = require("codeart.plugins.lualine.components").multicursor(),
       mode = vim.fn.mode(),
       selection = sel,
       lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
@@ -1178,6 +1199,20 @@ if R.supported and vim.env.CODEART_MC_SCENARIOS == "1" then
     local next_ = snap()
     typed("<C-v>j<A-n>")
     return { next = next_, all = snap(), lines = vim.api.nvim_buf_get_lines(0, 0, -1, false) }
+  end)
+  scenario("q_toggle", function()
+    fresh(L, { 1, 0 })
+    typed("Q")
+    local on_primary = snap()
+    typed("j")
+    local two = snap()
+    typed("Q")
+    typed("j")
+    local three = snap()
+    typed("Q")
+    local toggled_off = snap()
+    typed("<C-l>")
+    return { on_primary = on_primary, two = two, three = three, toggled_off = toggled_off, cleared = snap() }
   end)
   scenario("clear", function()
     fresh(L, { 1, 0 })
@@ -1344,6 +1379,99 @@ test("multicursor: a single-line Visual block (<C-v>) works like v, a multi-line
   eq(S.block_multi.all.cursors, 0, "cursors after a multi-line block and all")
   eq(S.block_multi.lines, { "foobar", "foo" }, "buffer after a multi-line block")
   check(has_note(r, "multi%-line Visual block"), "no warning for a multi-line block")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: the status line counts the cursors and is empty without extra ones", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, true)
+  local S = r.scenarios
+  for name, s in pairs(S) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  local icon = "\u{f05e7}"
+  -- The count is the extra cursors (the extmarks) plus the primary cursor.
+  eq(S.word.status, "", "status after the first <C-n> (selection only, no cursor)")
+  eq(S.word.count, 0, "count after the first <C-n>")
+  eq(S.next.two.cursors, 1, "extmarks after two presses")
+  eq(S.next.two.count, 2, "count after two presses")
+  eq(S.next.two.status, icon .. " 2", "status after two presses")
+  eq(S.next.four.count, 4, "count after four presses (three extmarks plus the primary cursor)")
+  eq(S.next.four.status, icon .. " 4", "status after four presses")
+  eq(S.next.edited.status, icon .. " 4", "status after cX (the cursors stay)")
+  eq(S.next.four.component, icon .. " 4", "the lualine component shows the same text")
+  eq(S.all_word.all.status, icon .. " 4", "status after <A-n> on a word")
+  eq(S.all_selection.all.status, icon .. " 4", "status after <A-n> on a selection")
+  eq(S.linewise_all.all.status, icon .. " 2", "status after a linewise <A-n>")
+  -- A single match, or a selection only: no extra cursor, nothing shown.
+  eq(S.single_match.status, "", "status with a single match")
+  eq(S.linewise_blank.status, "", "status for a blank line")
+  eq(S.block_multi.all.status, "", "status after a rejected multi-line block")
+  -- Q: a cursor at the primary cursor is the same place, so it is one cursor
+  -- until the primary cursor moves away.
+  eq(S.q_toggle.on_primary.cursors, 1, "extmarks after Q")
+  eq(S.q_toggle.on_primary.status, "", "status with Q on the primary cursor")
+  eq(S.q_toggle.two.status, icon .. " 2", "status after Q and j")
+  eq(S.q_toggle.three.status, icon .. " 3", "status after Q, j, Q, j")
+  eq(S.q_toggle.toggled_off.status, icon .. " 3", "status after Q on a cursor of its own (still three places)")
+  -- <C-l> clears the cursors and the text with them.
+  eq(S.clear.cursors, 0, "extmarks after <C-l>")
+  eq(S.clear.status, "", "status after <C-l>")
+  eq(S.clear.component, "", "component after <C-l>")
+  eq(S.q_toggle.cleared.status, "", "status after <C-l> following Q")
+  eq(r.direct.count, 3, "count for two extmarks set through the API")
+  eq(r.direct.status, icon .. " 3", "status for cursors set through the API")
+  eq(r.direct.cleared, "", "status after the namespace is cleared")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: statusline = false hides the count, statusline_icon changes the icon", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local off = multicursor_boot("return { config = { multicursor = { enabled = true, statusline = false } } }\n", true)
+  for name, s in pairs(off.scenarios) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  -- The cursors themselves are not affected.
+  eq(off.scenarios.all_word.all.cursors, 3, "extmarks with statusline = false")
+  eq(off.scenarios.all_word.all.status, "", "status with statusline = false")
+  eq(off.scenarios.all_word.all.component, "", "component with statusline = false")
+  eq(off.direct.status, "", "status for API cursors with statusline = false")
+  check(off.health:find("Multicursor keys are on", 1, true), off.health)
+  check(not off.health:find("the status line shows", 1, true), off.health)
+  local plain =
+    multicursor_boot('return { config = { multicursor = { enabled = true, statusline_icon = "MC" } } }\n', true)
+  eq(plain.scenarios.all_word.all.status, "MC 4", "status with statusline_icon = MC")
+  eq(plain.direct.status, "MC 3", "status for API cursors with statusline_icon = MC")
+  check(plain.health:find("the status line shows the number of cursors", 1, true), plain.health)
+  local bare =
+    multicursor_boot('return { config = { multicursor = { enabled = true, statusline_icon = "" } } }\n', false)
+  eq(bare.direct.status, "3", "status with an empty statusline_icon")
+  check(not has_note(plain, ".", ERROR) and not has_note(off, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: the status line stays empty when config.multicursor is off", function()
+  -- Cursors placed through the API on a version that has them (0.13): the
+  -- module still says nothing unless config.multicursor.enabled is true.
+  local r = multicursor_boot(nil, false)
+  eq(r.direct.status, "", "status with multicursor off by default")
+  eq(r.direct.component, "", "component with multicursor off by default")
+  local explicit = multicursor_boot("return { config = { multicursor = { enabled = false } } }\n", false)
+  eq(explicit.direct.status, "", "status with enabled = false")
+  check(not has_note(r, ".", ERROR) and not has_note(explicit, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: the status line is a quiet no-op on Neovim 0.12", function()
+  if vim.fn.has("nvim-0.13") == 1 then
+    error("SKIP only Neovim 0.12 and older have no multicursor", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, false)
+  eq(r.direct.count, 0, "count on Neovim < 0.13")
+  eq(r.direct.status, "", "status on Neovim < 0.13")
+  eq(r.direct.component, "", "component on Neovim < 0.13")
   check(not has_note(r, ".", ERROR), "unexpected error notification")
 end)
 
