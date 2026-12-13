@@ -178,8 +178,12 @@ M.config = {
   multicursor = { enabled = true },
   -- multicursor = { enabled = true, keys = { next = "<A-d>", all = "<A-l>" } },
   -- multicursor = { enabled = true, keys = { all = false } },  -- leave one key unmapped
+  -- multicursor = { enabled = true, statusline = false },  -- no cursor count in the status line
+  -- multicursor = { enabled = true, statusline_icon = "MC" },  -- plain text instead of the Nerd Font icon
 }
 ```
+
+While there are two or more cursors, the status line (lualine) shows how many, for example "󰗧 3": the extra cursors plus the one you move. It disappears when you clear them with `<C-l>`. `statusline = false` turns it off, and `statusline_icon` changes the icon (`"MC"` needs no Nerd Font, `""` shows only the number). With your own status line, use `require("codeart.multicursor").statusline()`: it returns the text, or an empty string when there is nothing to show.
 
 `<C-d>` is not used because it scrolls half a page in Vim. Alt keys need your terminal to send Alt (on macOS, turn on "Use Option as Meta key" in Terminal.app, or set the Option key to "Esc+" in iTerm2). On Neovim 0.12 nothing is mapped and `:checkhealth codeart` says that Neovim 0.13 is needed.
 
@@ -462,6 +466,8 @@ These keys are CodeArt's own:
 | `multicursor.enabled` | `false` | VS Code style multicursor keys on Neovim 0.13's built-in multicursor (see [Multicursor](#multicursor)) |
 | `multicursor.keys.next` | `"<C-n>"` | Normal: select the word; Visual: add a cursor at the next match. `false` leaves it unmapped |
 | `multicursor.keys.all` | `"<A-n>"` | A cursor on every match of the word or selection. `false` leaves it unmapped |
+| `multicursor.statusline` | `true` | Show the number of cursors in the lualine status line while there are two or more. `false` turns it off |
+| `multicursor.statusline_icon` | `"󰗧"` | The icon before the number (`"MC"` for plain text, `""` for the number only) |
 | `sessions.enabled` | `false` | Save the open files, windows and tabs per folder when you quit (see [Sessions](#sessions)) |
 | `extras.editing` | `false` | flash.nvim on `s` / `S`, treesitter text objects and moves, grug-far on `<leader>fr` (see [Extras](extras.md)) |
 | `extras.git` | `false` | diffview-plus.nvim on `<leader>gD`, `<leader>gH`, `<leader>gX` (see [Extras](extras.md)) |

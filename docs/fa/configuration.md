@@ -163,8 +163,12 @@ M.config = {
   multicursor = { enabled = true },
   -- multicursor = { enabled = true, keys = { next = "<A-d>", all = "<A-l>" } },
   -- multicursor = { enabled = true, keys = { all = false } },  -- یکی از کلیدها را تعریف نکن
+  -- multicursor = { enabled = true, statusline = false },  -- بدون شمارندهٔ مکان‌نما در نوار وضعیت
+  -- multicursor = { enabled = true, statusline_icon = "MC" },  -- متن ساده به‌جای آیکون Nerd Font
 }
 ```
+
+تا وقتی دو مکان‌نما یا بیشتر هست، نوار وضعیت (lualine) تعدادشان را نشان می‌دهد، مثلاً «󰗧 3»: مکان‌نماهای اضافه به‌علاوهٔ مکان‌نمایی که خودتان جابه‌جا می‌کنید. با پاک‌کردنشان با `<C-l>` ناپدید می‌شود. `statusline = false` آن را خاموش می‌کند و `statusline_icon` آیکون را عوض می‌کند (`"MC"` به Nerd Font نیاز ندارد و `""` فقط عدد را نشان می‌دهد). اگر نوار وضعیت خودتان را دارید، `require("codeart.multicursor").statusline()` را صدا بزنید: متن را برمی‌گرداند، یا رشتهٔ خالی وقتی چیزی برای نمایش نیست.
 
 `<C-d>` استفاده نشده چون در Vim نیم‌صفحه اسکرول می‌کند. کلیدهای Alt لازم دارند ترمینال شما Alt را بفرستد (در macOS گزینهٔ «Use Option as Meta key» را در Terminal.app روشن کنید، یا کلید Option را در iTerm2 روی «Esc+» بگذارید). در Neovim 0.12 چیزی تعریف نمی‌شود و `:checkhealth codeart` می‌گوید Neovim 0.13 لازم است.
 
