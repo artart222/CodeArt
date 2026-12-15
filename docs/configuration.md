@@ -183,7 +183,7 @@ M.config = {
 }
 ```
 
-While there are two or more cursors, the status line (lualine) shows how many, for example "󰗧 3": the extra cursors plus the one you move. It disappears when you clear them with `<C-l>`. `statusline = false` turns it off, and `statusline_icon` changes the icon (`"MC"` needs no Nerd Font, `""` shows only the number). With your own status line, use `require("codeart.multicursor").statusline()`: it returns the text, or an empty string when there is nothing to show.
+While there are two or more cursors, the status line (lualine) shows how many, for example "󰗧 3": the extra cursors plus the one you move. It disappears when you clear them with `<C-l>` or, in Normal mode, `<Esc>`. `statusline = false` turns it off, and `statusline_icon` changes the icon (`"MC"` needs no Nerd Font, `""` shows only the number). With your own status line, use `require("codeart.multicursor").statusline()`: it returns the text, or an empty string when there is nothing to show.
 
 `<C-d>` is not used because it scrolls half a page in Vim. Alt keys need your terminal to send Alt (on macOS, turn on "Use Option as Meta key" in Terminal.app, or set the Option key to "Esc+" in iTerm2). On Neovim 0.12 nothing is mapped and `:checkhealth codeart` says that Neovim 0.13 is needed.
 
