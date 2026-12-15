@@ -772,6 +772,7 @@ local lazy_config = {
         "netrwPlugin",
         "netrwSettings",
         "netrwFileHandlers",
+        "dir", -- Neovim 0.13 built-in directory browser
         "zip",
         "zipPlugin",
         "tar",

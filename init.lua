@@ -1,3 +1,9 @@
+-- Neovim 0.13 replaced netrw with a built-in directory browser
+-- (runtime/plugin/dir.lua). Turn it off the way lazy.nvim's
+-- disabled_plugins turns netrw off, so opening a folder keeps the
+-- Neovim 0.12 behavior (neo-tree for "nvim ."). Older versions ignore it.
+vim.g.loaded_nvim_dir_plugin = true
+
 -- Sourcing config files.
 local utils = require("codeart.utils")
 if not utils.has_minimum_version() then

@@ -1021,6 +1021,134 @@ test("bigfile: an unknown option is reported", function()
 end)
 
 ------------------------------------------------------------------------------
+-- Opening a folder: "nvim ." opens neo-tree (not Neovim 0.13's built-in
+-- directory browser, runtime/plugin/dir.lua)
+------------------------------------------------------------------------------
+
+local OPEN_DIR_PROBE = [[
+vim.api.nvim_create_autocmd("VimEnter", {
+  once = true,
+  callback = function()
+    vim.defer_fn(function()
+      local R = { wins = {}, bufs = {} }
+      for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        local b = vim.api.nvim_win_get_buf(w)
+        R.wins[#R.wins + 1] = { ft = vim.bo[b].filetype, builtin_dir = vim.b[b].nvim_dir ~= nil }
+      end
+      for _, b in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(b) then
+          R.bufs[#R.bufs + 1] = { ft = vim.bo[b].filetype, builtin_dir = vim.b[b].nvim_dir ~= nil }
+        end
+      end
+      vim.fn.writefile({ vim.json.encode(R) }, vim.env.CODEART_TEST_OUT)
+      vim.cmd("qa!")
+    end, 1500)
+  end,
+})
+]]
+
+---Start CodeArt in "box" from "cwd" with "args" and return the windows and buffers after VimEnter.
+local function open_with_args(box, cwd, args)
+  local outfile = vim.fs.joinpath(box.dir, "open.json")
+  os.remove(outfile)
+  local probe = vim.fs.joinpath(box.dir, "open_probe.lua")
+  write(probe, OPEN_DIR_PROBE)
+  local env = {
+    XDG_CONFIG_HOME = box.xdg_config,
+    XDG_STATE_HOME = vim.fs.joinpath(box.dir, "state"),
+    XDG_CACHE_HOME = vim.fs.joinpath(box.dir, "cache"),
+    NVIM_APPNAME = APPNAME,
+    CODEART_TEST_OUT = outfile,
+  }
+  local cmd = { NVIM, "--headless", "--cmd", "luafile " .. probe }
+  vim.list_extend(cmd, args)
+  local res = vim.system(cmd, { text = true, env = env, cwd = cwd }):wait(120000)
+  local json = read(outfile)
+  assert(json, "child Neovim wrote no result (exit " .. tostring(res.code) .. "):\n" .. (res.stderr or ""))
+  return vim.json.decode(json)
+end
+
+local function open_dir_fixture()
+  local dir = vim.fs.joinpath(TMP, "opendir")
+  vim.fn.mkdir(vim.fs.joinpath(dir, "sub"), "p")
+  write(vim.fs.joinpath(dir, "a.txt"), "hi\n")
+  return dir
+end
+
+local function has_window(r, ft)
+  for _, w in ipairs(r.wins) do
+    if w.ft == ft then
+      return true
+    end
+  end
+  return false
+end
+
+local function has_builtin_dir(r)
+  for _, list in ipairs({ r.wins, r.bufs }) do
+    for _, b in ipairs(list) do
+      if b.builtin_dir then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+test("open folder: nvim . opens neo-tree, not Neovim 0.13's built-in directory browser", function()
+  local dir = open_dir_fixture()
+  for _, args in ipairs({ { "." }, { ".", "a.txt" } }) do
+    local r = open_with_args(new_box(), dir, args)
+    local label = "nvim " .. table.concat(args, " ")
+    check(has_window(r, "neo-tree"), label .. " did not open neo-tree: " .. vim.inspect(r))
+    check(not has_builtin_dir(r), label .. " opened the built-in directory browser: " .. vim.inspect(r))
+  end
+end)
+
+test("open folder: nvim <dir> and :edit <dir> do not open the built-in directory browser", function()
+  local dir = open_dir_fixture()
+  local r = open_with_args(new_box(), TMP, { dir })
+  check(not has_builtin_dir(r), "nvim <dir> opened the built-in directory browser: " .. vim.inspect(r))
+  -- :edit on a folder after startup.
+  local box = new_box()
+  local outfile = vim.fs.joinpath(box.dir, "edit.json")
+  local probe = vim.fs.joinpath(box.dir, "edit_probe.lua")
+  write(
+    probe,
+    ([[
+vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = function()
+  vim.defer_fn(function()
+    vim.cmd("edit %s")
+    vim.wait(500)
+    local b = vim.api.nvim_get_current_buf()
+    local R = { ft = vim.bo[b].filetype, builtin_dir = vim.b[b].nvim_dir ~= nil, lines = vim.api.nvim_buf_get_lines(b, 0, -1, false) }
+    vim.fn.writefile({ vim.json.encode(R) }, vim.env.CODEART_TEST_OUT)
+    vim.cmd("qa!")
+  end, 1000)
+end })
+]]):format(vim.fs.joinpath(dir, "sub"))
+  )
+  local res = vim
+    .system({ NVIM, "--headless", "a.txt", "--cmd", "luafile " .. probe }, {
+      text = true,
+      cwd = dir,
+      env = {
+        XDG_CONFIG_HOME = box.xdg_config,
+        XDG_STATE_HOME = vim.fs.joinpath(box.dir, "state"),
+        XDG_CACHE_HOME = vim.fs.joinpath(box.dir, "cache"),
+        NVIM_APPNAME = APPNAME,
+        CODEART_TEST_OUT = outfile,
+      },
+    })
+    :wait(120000)
+  local json = read(outfile)
+  assert(json, "child Neovim wrote no result (exit " .. tostring(res.code) .. ")")
+  local e = vim.json.decode(json)
+  check(not e.builtin_dir, ":edit <dir> opened the built-in directory browser: " .. vim.inspect(e))
+  eq(e.lines, { "" }, ":edit <dir> shows a listing")
+end)
+
+------------------------------------------------------------------------------
 -- config.multicursor (VS Code style next / all matches, Neovim 0.13 multicursor)
 ------------------------------------------------------------------------------
 
