@@ -191,9 +191,13 @@ local function boot(box, extra)
     NVIM_APPNAME = APPNAME,
     CODEART_TEST_OUT = outfile,
   }, box.env or {})
-  local res = vim
-    .system({ NVIM, "--headless", "--cmd", HOOK, "-c", "luafile " .. probe }, { text = true, env = env })
-    :wait(120000)
+  -- box.cmd: a command run before init.lua (after the notify hook).
+  local cmd = { NVIM, "--headless", "--cmd", HOOK }
+  if box.cmd then
+    vim.list_extend(cmd, { "--cmd", box.cmd })
+  end
+  vim.list_extend(cmd, { "-c", "luafile " .. probe })
+  local res = vim.system(cmd, { text = true, env = env }):wait(120000)
   local json = read(outfile)
   assert(json, "child Neovim wrote no result (exit " .. tostring(res.code) .. "):\n" .. (res.stderr or ""))
   local r = vim.json.decode(json, { luanil = { object = true, array = true } })
@@ -1161,6 +1165,7 @@ R.maps = {
   next_n = keymap("n", "<C-n>"), next_x = keymap("x", "<C-n>"),
   all_n = keymap("n", "<A-n>"), all_x = keymap("x", "<A-n>"),
   alt_n = keymap("n", "<A-m>"), alt_all = keymap("n", "<A-n>"),
+  esc_n = keymap("n", "<Esc>"), esc_x = keymap("x", "<Esc>"),
 }
 R.supported = vim.fn.has("nvim-0.13") == 1
 R.health = run_checkhealth()
@@ -1347,6 +1352,50 @@ if R.supported and vim.env.CODEART_MC_SCENARIOS == "1" then
     typed("<A-n>")
     typed("<Esc><C-l>")
     return snap()
+  end)
+  scenario("esc_clear", function()
+    fresh(L, { 1, 0 })
+    typed("<A-n>")
+    local visual = snap()
+    typed("<Esc>")
+    local left_visual = snap()
+    typed("<Esc>")
+    local cleared = snap()
+    typed("l")
+    local moved = snap()
+    -- <C-l> still clears.
+    fresh(L, { 1, 0 })
+    typed("<A-n><Esc>l<C-l>")
+    local ctrl_l = snap()
+    -- After <C-n> adds a cursor, <Esc> leaves Visual mode, the next <Esc> clears.
+    fresh(L, { 1, 0 })
+    typed("<C-n><C-n><Esc>")
+    local next_visual_esc = snap()
+    typed("<Esc>")
+    return {
+      visual = visual,
+      left_visual = left_visual,
+      cleared = cleared,
+      moved = moved,
+      ctrl_l = ctrl_l,
+      next_visual_esc = next_visual_esc,
+      next_cleared = snap(),
+    }
+  end)
+  scenario("esc_plain", function()
+    -- No extra cursors: <Esc> in Normal mode does what it did before (nothing).
+    fresh(L, { 2, 5 })
+    vim.o.hlsearch = true
+    typed("/foo<CR>")
+    typed("<Esc>")
+    local plain = snap()
+    plain.hlsearch = vim.v.hlsearch
+    plain.pos = vim.api.nvim_win_get_cursor(0)
+    -- A pending operator is cancelled by <Esc>, as before.
+    fresh(L, { 1, 0 })
+    typed("d<Esc>")
+    plain.after_d_esc = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    return plain
   end)
 end
 ]=]
@@ -1610,6 +1659,94 @@ test("multicursor: an unknown option is reported", function()
   local all = table.concat(r.issues, "\n")
   check(all:find("config%.multicursor%.enabld", 1), all)
   check(all:find("config%.multicursor%.keys%.nxt", 1), all)
+end)
+
+test("multicursor: <Esc> in Normal mode clears the cursors, and only then", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, true)
+  local S = r.scenarios
+  for name, s in pairs(S) do
+    check(not s.error, name .. ": " .. tostring(s.error))
+  end
+  check(
+    type(r.maps.esc_n) == "string" and r.maps.esc_n:find("Multicursor", 1, true),
+    "<Esc> is not mapped in Normal mode"
+  )
+  eq(r.maps.esc_x, false, "<Esc> mapped in Visual mode")
+  local E = S.esc_clear
+  eq(E.visual.mode, "v", "mode after <A-n>")
+  eq(E.visual.cursors, 3, "extra cursors after <A-n>")
+  -- <Esc> in Visual mode leaves Visual mode and keeps the cursors.
+  eq(E.left_visual.mode, "n", "mode after <Esc> in Visual mode")
+  eq(E.left_visual.cursors, 3, "extra cursors after <Esc> in Visual mode")
+  -- <Esc> in Normal mode clears them, and the status line count with them.
+  eq(E.cleared.cursors, 0, "extra cursors after <Esc> in Normal mode")
+  eq(E.cleared.status, "", "status after <Esc> in Normal mode")
+  eq(E.cleared.component, "", "component after <Esc> in Normal mode")
+  eq(E.moved.cursors, 0, "extra cursors stay cleared after moving")
+  eq(E.ctrl_l.cursors, 0, "extra cursors after <C-l>")
+  eq(E.next_visual_esc.cursors, 1, "extra cursors after <C-n><C-n><Esc>")
+  eq(E.next_visual_esc.mode, "n", "mode after <C-n><C-n><Esc>")
+  eq(E.next_cleared.cursors, 0, "extra cursors after the next <Esc>")
+  -- Without extra cursors, <Esc> is unchanged.
+  local P = S.esc_plain
+  eq(P.mode, "n", "mode after a plain <Esc>")
+  eq(P.hlsearch, 1, "a plain <Esc> does not touch the search highlight")
+  eq(P.after_d_esc, { "foo bar foo", "baz foo qux", "foo foobar" }, "d<Esc> still cancels the operator")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
+test("multicursor: <Esc> in Normal mode is not mapped when config.multicursor is off", function()
+  local r = multicursor_boot(nil, false)
+  eq(r.maps.esc_n, false, "<Esc> mapped with multicursor off")
+  local explicit = multicursor_boot("return { config = { multicursor = { enabled = false } } }\n", false)
+  eq(explicit.maps.esc_n, false, "<Esc> mapped with enabled = false")
+end)
+
+test("multicursor: an earlier <Esc> mapping still runs when there is nothing to clear", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local box = new_box()
+  box.env = { CODEART_MC_SCENARIOS = "0" }
+  write(box.user_file, MULTICURSOR_ON)
+  -- An <Esc> mapping defined before init.lua runs (--cmd), like a mapping
+  -- from a plugin loaded before CodeArt's key maps.
+  box.cmd = 'lua vim.keymap.set("n", "<Esc>", function() vim.g.esc_before = (vim.g.esc_before or 0) + 1 end)'
+  local r = boot(
+    box,
+    [=[
+R.esc_desc = vim.fn.maparg("<Esc>", "n", false, true).desc
+local ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local function typed(keys) vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false) end
+vim.cmd("silent! enew!")
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo bar foo", "baz foo qux", "foo foobar" })
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+typed("<Esc>")
+R.plain = vim.g.esc_before or 0
+typed("<A-n><Esc>")
+typed("<Esc>")
+R.after_clear = { before = vim.g.esc_before or 0, cursors = #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}) }
+typed("<Esc>")
+R.after_clear_again = vim.g.esc_before or 0
+]=]
+  )
+  eq(r.esc_desc, "Multicursor: clear cursors (otherwise <Esc>)", "<Esc> mapping")
+  eq(r.plain, 1, "the earlier mapping runs on a plain <Esc>")
+  eq(r.after_clear.cursors, 0, "extra cursors after <Esc> in Normal mode")
+  eq(r.after_clear.before, 1, "the earlier mapping does not run on the <Esc> that clears")
+  eq(r.after_clear_again, 2, "the earlier mapping runs again once the cursors are cleared")
+end)
+
+test("multicursor: <Esc> in Normal mode is not mapped on Neovim 0.12", function()
+  if vim.fn.has("nvim-0.13") == 1 then
+    error("SKIP only Neovim 0.12 and older have no multicursor", 0)
+  end
+  local r = multicursor_boot(MULTICURSOR_ON, false)
+  eq(r.maps.esc_n, false, "<Esc> mapped on Neovim < 0.13")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
 end)
 
 ------------------------------------------------------------------------------

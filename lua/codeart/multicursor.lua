@@ -15,7 +15,9 @@
 -- Matching is exact: case-sensitive (ignores 'ignorecase'), literal (no
 -- regex), whole word for a word; a selection may span lines. Afterwards edit
 -- as usual (c, d, I, A, ...): the built-in multicursor repeats it at every
--- cursor. <C-l> clears the cursors and Q toggles one.
+-- cursor. <C-l> clears the cursors and Q toggles one. In Normal mode <Esc>
+-- clears them too while there are two or more; otherwise <Esc> keeps
+-- whatever it did before (M.setup()).
 --
 -- With config.multicursor.statusline (on by default) the lualine status line
 -- shows how many cursors there are while there is more than one
@@ -331,6 +333,53 @@ function M.all()
   refresh()
 end
 
+-- <Esc> in Normal mode: clear the cursors while there are two or more, and
+-- otherwise do what <Esc> did before. An <Esc> mapping that was there before
+-- (a plugin loaded before CodeArt's key maps) is kept and run instead; one
+-- defined later (user/keymaps.lua) replaces this mapping as usual.
+local function map_escape()
+  local prev = vim.fn.maparg("<Esc>", "n", false, true)
+  if not prev or not prev.lhs or prev.lhs == "" then
+    prev = nil
+  end
+  local function feed(keys, remap)
+    if keys and keys ~= "" then
+      vim.api.nvim_feedkeys(keys, remap and "m" or "n", false)
+    end
+  end
+  local function fallback()
+    if not prev then
+      return
+    end
+    if prev.callback then
+      if prev.expr == 1 then
+        -- replace_keycodes (on by default for Lua mappings): <...> in the
+        -- returned keys stand for the keys themselves.
+        local keys = prev.callback()
+        if type(keys) == "string" and prev.replace_keycodes == 1 then
+          keys = vim.keycode(keys)
+        end
+        feed(type(keys) == "string" and keys or "", prev.noremap == 0)
+      else
+        prev.callback()
+      end
+    elseif prev.rhs and prev.rhs ~= "" then
+      local rhs = prev.expr == 1 and vim.api.nvim_eval(prev.rhs) or prev.rhs
+      -- maparg() returns the rhs as typed, also with replace_keycodes.
+      rhs = vim.keycode(rhs)
+      feed(rhs, prev.noremap == 0)
+    end
+  end
+  vim.keymap.set("n", "<Esc>", function()
+    if M.count() >= 2 then
+      -- The built-in <C-l>, as if typed: it clears the cursors.
+      vim.api.nvim_feedkeys(vim.keycode("<C-l>"), "m", false)
+      return
+    end
+    fallback()
+  end, { desc = "Multicursor: clear cursors (otherwise <Esc>)" })
+end
+
 ---Map the keys of config.multicursor (nothing on Neovim < 0.13).
 function M.setup()
   local opts = M.options()
@@ -344,6 +393,7 @@ function M.setup()
   if keys.all then
     vim.keymap.set({ "n", "x" }, keys.all, M.all, { desc = "Multicursor: cursor on all matches" })
   end
+  map_escape()
 end
 
 return M
