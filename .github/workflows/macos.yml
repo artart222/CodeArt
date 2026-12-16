@@ -1,0 +1,175 @@
+name: macOS
+
+# The macOS half of CI: the startup smoke test and the settings tests, the
+# same steps as the startup smoke and settings tests jobs in ci.yml (keep
+# them in sync). They run in their own workflow because GitHub sometimes
+# cancels a macos-latest job that no hosted runner picked up ("The job was
+# not acquired by Runner of type hosted even after multiple attempts"),
+# which turned the whole CI run on main red although no step ran. Here that
+# only turns this workflow red; CI, which runs on Ubuntu and Windows, still
+# decides whether main is green. A real macOS failure turns this workflow
+# red, and "Re-run unstarted jobs" re-runs jobs that never started.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    # Headless startup on macOS with every built-in language pack on:
+    # installs the plugins from lazy-lock.json, then scripts/ci/smoke.lua
+    # opens a few files, runs :CodeArtLanguages and :checkhealth codeart,
+    # and fails on any Lua error, E-message or error notification.
+    name: startup smoke (macos)
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ensure unzip (Windows Neovim install)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
+          # Git for Windows ships unzip.exe.
+          foreach ($dir in @('C:\Program Files\Git\usr\bin', "$env:ProgramFiles\Git\usr\bin", "$env:ProgramFiles\Git\mingw64\bin")) {
+            if (Test-Path (Join-Path $dir 'unzip.exe')) {
+              Add-Content -Path $env:GITHUB_PATH -Value $dir
+              Write-Host "Added $dir to PATH"
+              exit 0
+            }
+          }
+          choco install unzip -y --no-progress
+          $bin = Join-Path $env:ChocolateyInstall 'bin'
+          if (-not (Test-Path (Join-Path $bin 'unzip.exe'))) { throw 'unzip not found after choco install' }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Sandbox config with every language pack
+        run: |
+          base="$PWD/.ci-xdg"
+          if command -v cygpath >/dev/null; then base="$(cygpath -m "$base")"; fi
+          mkdir -p "$base/config/nvim" "$base/data" "$base/state" "$base/cache"
+          cp -R init.lua lua colors user_settings.example.lua lazy-lock.json scripts README.md "$base/config/nvim/"
+          packs=$(nvim --clean -l scripts/ci/list_packs.lua)
+          # telescope-fzf-native builds with make, which Windows runners lack.
+          fzf_off=false
+          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
+          mkdir -p "$base/config/nvim/user"
+          printf 'return { languages = { %s }, disable_plugins = { telescope_fzf_native = %s } }\n' \
+            "$packs" "$fzf_off" > "$base/config/nvim/user/settings.lua"
+          cat "$base/config/nvim/user/settings.lua"
+          {
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+            echo "SMOKE_DIR=$base/config/nvim"
+          } >> "$GITHUB_ENV"
+
+      - name: Install plugins
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: Headless startup, no errors
+        run: |
+          cd "$SMOKE_DIR"
+          nvim --headless --cmd "luafile scripts/ci/smoke.lua"
+        timeout-minutes: 5
+
+  settings:
+    # scripts/ci/settings_test.lua on macOS (Ubuntu runs it in
+    # neovim-checks.yml, Windows in ci.yml). The run fixtures that need make or npm skip when
+    # the program is missing; see docs/contributing.md#tests-on-macos-and-windows.
+    name: settings tests (macos)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history and tags: the update test starts from the v2.1 tag.
+          fetch-depth: 0
+
+      - name: Ensure unzip (Windows Neovim install)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
+          # Git for Windows ships unzip.exe.
+          foreach ($dir in @('C:\Program Files\Git\usr\bin', "$env:ProgramFiles\Git\usr\bin", "$env:ProgramFiles\Git\mingw64\bin")) {
+            if (Test-Path (Join-Path $dir 'unzip.exe')) {
+              Add-Content -Path $env:GITHUB_PATH -Value $dir
+              Write-Host "Added $dir to PATH"
+              exit 0
+            }
+          }
+          choco install unzip -y --no-progress
+          $bin = Join-Path $env:ChocolateyInstall 'bin'
+          if (-not (Test-Path (Join-Path $bin 'unzip.exe'))) { throw 'unzip not found after choco install' }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: tree-sitter CLI, ripgrep and fd
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            brew install tree-sitter-cli ripgrep fd
+          else
+            npm install -g tree-sitter-cli
+            choco install -y ripgrep fd
+          fi
+          tree-sitter --version
+
+      - name: Point XDG config at this checkout
+        run: |
+          root="$PWD"
+          if command -v cygpath >/dev/null; then root="$(cygpath -m "$root")"; fi
+          base="$root/.ci-xdg"
+          mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cmd //c mklink //J "$(cygpath -w "$base/config/nvim")" "$(cygpath -w "$root")"
+          else
+            ln -sfn "$root" "$base/config/nvim"
+          fi
+          {
+            echo "CODEART_ROOT=$root"
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+          } >> "$GITHUB_ENV"
+
+      - name: Sync plugins
+        run: |
+          mkdir -p user
+          # telescope-fzf-native builds with make, which Windows runners lack.
+          fzf_off=false
+          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
+          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } }, disable_plugins = { telescope_fzf_native = %s } }\n' \
+            "$fzf_off" > user/settings.lua
+          nvim --headless -c "Lazy! restore" -c qa
+          # nvim-dap-view (config.debug.ui = "dap-view") is only installed
+          # with that setting; the lock file keeps nvim-dap-ui's pin.
+          printf 'return { config = { debug = { ui = "dap-view" } } }\n' > user/settings.lua
+          nvim --headless -c "Lazy! restore" -c qa
+          git checkout -- lazy-lock.json
+          rm -rf user
+        timeout-minutes: 15
+
+      - name: Settings tests
+        run: nvim -l scripts/ci/settings_test.lua
+        timeout-minutes: 20
