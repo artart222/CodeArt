@@ -1740,6 +1740,52 @@ R.after_clear_again = vim.g.esc_before or 0
   eq(r.after_clear_again, 2, "the earlier mapping runs again once the cursors are cleared")
 end)
 
+test("multicursor: <Esc> in Normal mode clears the cursors when <C-l> is mapped to something else", function()
+  if vim.fn.has("nvim-0.13") == 0 then
+    error("SKIP needs Neovim 0.13", 0)
+  end
+  local box = new_box()
+  write(box.user_file, MULTICURSOR_ON)
+  -- A user mapping for window navigation, as in user/keymaps.lua (loaded
+  -- after CodeArt's key maps). It replaces Neovim 0.13's built-in <C-l>.
+  vim.fn.mkdir(box.user_dir, "p")
+  write(vim.fs.joinpath(box.user_dir, "keymaps.lua"), 'vim.keymap.set("n", "<C-l>", "<C-w>l")\n')
+  local r = boot(
+    box,
+    [=[
+local ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local function typed(keys) vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false) end
+local function cursors() return #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, {}) end
+R.ctrl_l = vim.fn.maparg("<C-l>", "n")
+-- A split, starting in the left window, so <C-w>l would move to the right one.
+vim.cmd("silent! enew!")
+vim.cmd("vsplit")
+vim.cmd("wincmd h")
+local left = vim.api.nvim_get_current_win()
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo bar foo", "baz foo qux", "foo foobar" })
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+typed("<A-n>")
+typed("<Esc>")
+R.before = cursors()
+typed("<Esc>")
+R.after = { cursors = cursors(), moved = vim.api.nvim_get_current_win() ~= left, mode = vim.fn.mode() }
+-- The status line count goes away with the cursors.
+R.status = require("codeart.multicursor").statusline()
+-- Without extra cursors, <Esc> still does what it did before.
+typed("<Esc>")
+R.plain_moved = vim.api.nvim_get_current_win() ~= left
+]=]
+  )
+  check(r.ctrl_l:lower() == "<c-w>l", "the user <C-l> mapping: " .. tostring(r.ctrl_l))
+  eq(r.before, 3, "extra cursors before <Esc> in Normal mode")
+  eq(r.after.cursors, 0, "extra cursors after <Esc> in Normal mode with <C-l> mapped to <C-w>l")
+  eq(r.after.moved, false, "<Esc> moved to the other window")
+  eq(r.after.mode, "n", "mode after <Esc>")
+  eq(r.status, "", "status after <Esc>")
+  eq(r.plain_moved, false, "a plain <Esc> moved to the other window")
+  check(not has_note(r, ".", ERROR), "unexpected error notification")
+end)
+
 test("multicursor: <Esc> in Normal mode is not mapped on Neovim 0.12", function()
   if vim.fn.has("nvim-0.13") == 1 then
     error("SKIP only Neovim 0.12 and older have no multicursor", 0)

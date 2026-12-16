@@ -333,6 +333,18 @@ function M.all()
   refresh()
 end
 
+-- What Neovim 0.13's built-in <C-l> does (:help CTRL-L-default, defined in
+-- runtime/lua/vim/_core/defaults.lua): stop the search highlight, update
+-- diffs, clear the multicursors and redraw. Done directly, not by feeding
+-- <C-l>, so it works the same when <C-l> is mapped to something else (window
+-- navigation, for example).
+local function clear_cursors()
+  vim.cmd("nohlsearch")
+  vim.cmd("diffupdate")
+  vim.api.nvim_buf_clear_namespace(0, ns(), 0, -1)
+  vim.cmd("normal! \12")
+end
+
 -- <Esc> in Normal mode: clear the cursors while there are two or more, and
 -- otherwise do what <Esc> did before. An <Esc> mapping that was there before
 -- (a plugin loaded before CodeArt's key maps) is kept and run instead; one
@@ -372,8 +384,7 @@ local function map_escape()
   end
   vim.keymap.set("n", "<Esc>", function()
     if M.count() >= 2 then
-      -- The built-in <C-l>, as if typed: it clears the cursors.
-      vim.api.nvim_feedkeys(vim.keycode("<C-l>"), "m", false)
+      clear_cursors()
       return
     end
     fallback()

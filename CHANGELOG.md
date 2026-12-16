@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- **`<Esc>` clears the multicursors even when `<C-l>` is mapped to something else** (with `config.multicursor.enabled`, Neovim 0.13 or later). `<Esc>` in Normal mode cleared the cursors by pressing `<C-l>` for you, so a mapping of your own for `<C-l>` (window navigation with `<C-w>l`, for example) ran instead: the cursors stayed, and the mapping did its own thing, such as moving to another window. `<Esc>` now does directly what Neovim 0.13's built-in `<C-l>` does, so it clears the cursors whatever `<C-l>` is mapped to. Without extra cursors `<Esc>` is unchanged. See [Multicursor](docs/keymaps.md#multicursor).
+
 - **Windows sessions with Neovim 0.13.** On Windows, sessions (`config.sessions.enabled`, `:CodeArtSession`, `<leader>s`) are named after the working directory. Neovim 0.13 turns on `'shellslash'` when `'shell'` is PowerShell or a Unix shell ([neovim#40031](https://github.com/neovim/neovim/pull/40031)), and CodeArt sets `'shell'` to `pwsh` / `powershell` on Windows, so `getcwd()` now returns `C:/Users/...` instead of `C:\Users\...`. resession.nvim only replaces `\` and `:` in the session name, so the session was saved in subfolders of `dirsession/` under a different name: sessions saved with Neovim 0.12 were no longer found (`:CodeArtSession load` said "No session"), and the picker (`<leader>sp`) and the `[session]` markers in `:CodeArtProjects` did not list the new ones. CodeArt now uses `\` in the session name on Windows, so each folder keeps the same flat session file as before.
 
 ### Changed
