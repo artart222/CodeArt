@@ -96,7 +96,7 @@ If you prefer not to run the installer, install the [requirements](#requirements
 
 ## Tested systems
 
-The [Install workflow](https://github.com/artart222/CodeArt/actions/workflows/install.yml) runs a fresh install like the one above, on every change to `main` and once a week, on Ubuntu 24.04, Debian stable, Fedora, Arch Linux and Alpine (containers), macOS and Windows: it clones CodeArt into the config folder, runs the installer, installs the plugins, installs the `lua` and `python` packs with `:CodeArtLanguages install`, checks that their language servers start, and fails when `:checkhealth codeart` reports an error or the install changed a tracked file. You can run the same steps in a container with `scripts/ci/fresh_install.sh` (see the comment at the top of `.github/workflows/install.yml`).
+The [Install workflow](https://github.com/artart222/CodeArt/actions/workflows/install.yml) runs a fresh install like the one above, on every change to `main` and once a week, on Ubuntu 24.04, Debian stable, Fedora, Arch Linux and Alpine (containers) and Windows; the [Install (macOS) workflow](https://github.com/artart222/CodeArt/actions/workflows/install-macos.yml) does the same on macOS: it clones CodeArt into the config folder, runs the installer, installs the plugins, installs the `lua` and `python` packs with `:CodeArtLanguages install`, checks that their language servers start, and fails when `:checkhealth codeart` reports an error or the install changed a tracked file. You can run the same steps in a container with `scripts/ci/fresh_install.sh` (see the comment at the top of `.github/workflows/install.yml`).
 
 ## After install
 

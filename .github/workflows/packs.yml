@@ -10,7 +10,9 @@ name: Language packs
 #
 # Pull requests run the packs they change (all of them when the shared pack
 # code or these scripts change); the weekly run and a run by hand check
-# every pack. macOS and Windows run a few packs that matter most there.
+# every pack. Windows runs a few packs that matter most there, and macOS runs
+# them in packs-macos.yml, so a macos-latest job that never gets a runner does
+# not turn this workflow red.
 
 on:
   pull_request:
@@ -25,6 +27,7 @@ on:
       - "scripts/ci/fixtures/**"
       - "lazy-lock.json"
       - ".github/workflows/packs.yml"
+      - ".github/workflows/packs-macos.yml"
   schedule:
     - cron: "17 5 * * 2" # weekly, Tuesday 05:17 UTC: catches Mason and server releases
   workflow_dispatch:
@@ -67,7 +70,7 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             changed=$(git diff --name-only "$BASE"...HEAD)
             echo "$changed"
-            if echo "$changed" | grep -Eq '^(lua/codeart/languages/(init|install|util)\.lua|lua/codeart/(run_templates|install_hints)\.lua|scripts/ci/(install_check|pack_check|neotest_fixtures)\.lua|lazy-lock\.json|\.github/workflows/packs\.yml)$'; then
+            if echo "$changed" | grep -Eq '^(lua/codeart/languages/(init|install|util)\.lua|lua/codeart/(run_templates|install_hints)\.lua|scripts/ci/(install_check|pack_check|neotest_fixtures)\.lua|lazy-lock\.json|\.github/workflows/packs(-macos)?\.yml)$'; then
               packs="$all"
             else
               packs=$(echo "$changed" | sed -nE 's#^lua/codeart/languages/([a-z]+)\.lua$#\1#p; s#^scripts/ci/fixtures/packs/([a-z]+)/.*#\1#p; s#^scripts/ci/fixtures/([a-z]+)/.*#\1#p' | sort -u)
@@ -251,8 +254,8 @@ jobs:
         timeout-minutes: 15
 
   other-os:
-    # A copy of the config, as the startup smoke job in ci.yml does (no
-    # symlinks on Windows).
+    # Windows (macOS runs the same steps in packs-macos.yml). A copy of the
+    # config, as the startup smoke job in ci.yml does (no symlinks on Windows).
     name: ${{ matrix.pack }} (${{ matrix.os }})
     needs: select
     if: needs.select.outputs.packs != '[]'
@@ -261,11 +264,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [windows-latest]
         pack: [lua, python, web, go, rust, powershell]
-        include:
-          - os: macos-latest
-            pack: swift
     env:
       CODEART_INSTALL_TIMEOUT: "1200"
       PACK: ${{ matrix.pack }}

@@ -14,7 +14,7 @@ name: Re-run unstarted jobs
 
 on:
   workflow_run:
-    workflows: [CI, macOS, Install, Language packs]
+    workflows: [CI, macOS, Install, Install (macOS), Language packs, Language packs (macOS)]
     types: [completed]
 
 permissions:

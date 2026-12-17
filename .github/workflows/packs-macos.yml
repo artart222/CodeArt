@@ -1,0 +1,188 @@
+name: Language packs (macOS)
+
+# The macOS half of the Language packs workflow: the packs that run on macOS
+# (lua, python, web, go, rust, powershell and swift), the same steps as the
+# macOS half of the other-os job that was in packs.yml (keep them in sync),
+# with the same pack selection. It runs in its own workflow because GitHub
+# sometimes cancels a macos-latest job that no hosted runner picked up ("The
+# job was not acquired by Runner of type hosted even after multiple
+# attempts"), which turned the whole Language packs run red although no step
+# ran. Here that only turns this workflow red; Language packs, which runs on
+# Ubuntu and Windows, still decides whether the packs pass. A real macOS
+# failure turns this workflow red, and "Re-run unstarted jobs" re-runs jobs
+# that never started.
+#
+# Pull requests run the packs they change (all of them when the shared pack
+# code or these scripts change); the weekly run and a run by hand check
+# every pack.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "lua/codeart/languages/**"
+      - "lua/codeart/run_templates.lua"
+      - "lua/codeart/install_hints.lua"
+      - "scripts/ci/install_check.lua"
+      - "scripts/ci/pack_check.lua"
+      - "scripts/ci/neotest_fixtures.lua"
+      - "scripts/ci/fixtures/**"
+      - "lazy-lock.json"
+      - ".github/workflows/packs.yml"
+      - ".github/workflows/packs-macos.yml"
+  schedule:
+    - cron: "17 5 * * 2" # weekly, Tuesday 05:17 UTC: catches Mason and server releases
+  workflow_dispatch:
+    inputs:
+      packs:
+        description: Packs to check, separated by spaces (empty = all)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packs-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    name: select packs
+    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
+    runs-on: ubuntu-latest
+    outputs:
+      packs: ${{ steps.select.outputs.packs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - name: Select packs
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          WANTED: ${{ inputs.packs }}
+        run: |
+          all=$(nvim --clean -l scripts/ci/list_packs.lua | tr -d '",')
+          if [ "$EVENT" = "pull_request" ]; then
+            changed=$(git diff --name-only "$BASE"...HEAD)
+            echo "$changed"
+            if echo "$changed" | grep -Eq '^(lua/codeart/languages/(init|install|util)\.lua|lua/codeart/(run_templates|install_hints)\.lua|scripts/ci/(install_check|pack_check|neotest_fixtures)\.lua|lazy-lock\.json|\.github/workflows/packs(-macos)?\.yml)$'; then
+              packs="$all"
+            else
+              packs=$(echo "$changed" | sed -nE 's#^lua/codeart/languages/([a-z]+)\.lua$#\1#p; s#^scripts/ci/fixtures/packs/([a-z]+)/.*#\1#p; s#^scripts/ci/fixtures/([a-z]+)/.*#\1#p' | sort -u)
+              packs=$(for p in $packs; do echo "$all" | tr ' ' '\n' | grep -qx "$p" && echo "$p"; done)
+            fi
+          elif [ -n "$WANTED" ]; then
+            packs="$WANTED"
+          else
+            packs="$all"
+          fi
+          json=$(echo "$packs" | tr ' ' '\n' | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          echo "packs: $json"
+          echo "packs=$json" >> "$GITHUB_OUTPUT"
+
+  macos:
+    # macOS. A copy of the config, as the startup smoke job in macos.yml does.
+    name: ${{ matrix.pack }} (${{ matrix.os }})
+    needs: select
+    if: needs.select.outputs.packs != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+        pack: [lua, python, web, go, rust, powershell]
+        include:
+          - os: macos-latest
+            pack: swift
+    env:
+      CODEART_INSTALL_TIMEOUT: "1200"
+      PACK: ${{ matrix.pack }}
+      SELECTED: ${{ contains(fromJSON(needs.select.outputs.packs), matrix.pack) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        if: env.SELECTED == 'true'
+
+      - name: Ensure unzip (Windows Neovim install)
+        if: runner.os == 'Windows' && env.SELECTED == 'true'
+        shell: pwsh
+        run: |
+          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
+          # Git for Windows ships unzip.exe.
+          foreach ($dir in @('C:\Program Files\Git\usr\bin', "$env:ProgramFiles\Git\usr\bin", "$env:ProgramFiles\Git\mingw64\bin")) {
+            if (Test-Path (Join-Path $dir 'unzip.exe')) {
+              Add-Content -Path $env:GITHUB_PATH -Value $dir
+              Write-Host "Added $dir to PATH"
+              exit 0
+            }
+          }
+          choco install unzip -y --no-progress
+          $bin = Join-Path $env:ChocolateyInstall 'bin'
+          if (-not (Test-Path (Join-Path $bin 'unzip.exe'))) { throw 'unzip not found after choco install' }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
+      - uses: rhysd/action-setup-vim@v1
+        if: env.SELECTED == 'true'
+        with:
+          neovim: true
+          version: stable
+
+      - if: env.SELECTED == 'true' && matrix.pack == 'go'
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      - name: tree-sitter CLI
+        if: env.SELECTED == 'true'
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then brew install tree-sitter-cli; else npm install -g tree-sitter-cli; fi
+          tree-sitter --version
+
+      - name: Sandbox config with only this pack
+        if: env.SELECTED == 'true'
+        run: |
+          base="$PWD/.ci-xdg"
+          if command -v cygpath >/dev/null; then base="$(cygpath -m "$base")"; fi
+          mkdir -p "$base/config/nvim/user" "$base/data" "$base/state" "$base/cache"
+          cp -R init.lua lua colors user_settings.example.lua lazy-lock.json scripts "$base/config/nvim/"
+          # telescope-fzf-native builds with make, which Windows runners lack.
+          fzf_off=false
+          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
+          printf 'return { languages = { "%s" }, disable_plugins = { telescope_fzf_native = %s } }\n' \
+            "$PACK" "$fzf_off" > "$base/config/nvim/user/settings.lua"
+          {
+            echo "XDG_CONFIG_HOME=$base/config"
+            echo "XDG_DATA_HOME=$base/data"
+            echo "XDG_STATE_HOME=$base/state"
+            echo "XDG_CACHE_HOME=$base/cache"
+            echo "CODEART_ROOT=$base/config/nvim"
+          } >> "$GITHUB_ENV"
+
+      - name: Install plugins
+        if: env.SELECTED == 'true'
+        run: nvim --headless -c "Lazy! restore" -c qa
+        timeout-minutes: 15
+
+      - name: Install the pack's tools, health, servers attach
+        if: env.SELECTED == 'true'
+        working-directory: .ci-xdg/config/nvim
+        run: nvim --headless --cmd "luafile scripts/ci/install_check.lua"
+        timeout-minutes: 25
+
+      - name: Conformance on the pack's fixture
+        if: env.SELECTED == 'true' && hashFiles(format('scripts/ci/fixtures/packs/{0}/**', matrix.pack)) != ''
+        working-directory: .ci-xdg/config/nvim
+        env:
+          CODEART_PACK_STRICT: "1"
+        run: nvim --headless --cmd "luafile scripts/ci/pack_check.lua"
+        timeout-minutes: 15

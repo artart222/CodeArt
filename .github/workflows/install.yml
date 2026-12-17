@@ -1,7 +1,9 @@
 name: Install
 
 # Fresh install the way a new user does it (docs/installation.md), on five
-# Linux distributions, macOS and Windows: clone CodeArt into the Neovim config
+# Linux distributions and Windows (macOS runs the same steps in
+# install-macos.yml, so a macos-latest job that never gets a runner does not
+# turn this workflow red): clone CodeArt into the Neovim config
 # folder, run the installer, install the plugins headless, install the lua and
 # python packs' tools with :CodeArtLanguages install, check that their
 # language servers attach and that :checkhealth codeart has no ERROR, run the
@@ -71,23 +73,6 @@ jobs:
           path: src
 
       - name: Fresh install
-        run: bash src/scripts/ci/fresh_install.sh "$GITHUB_WORKSPACE/src"
-
-  macos:
-    name: macos
-    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
-    runs-on: macos-latest
-    timeout-minutes: 45
-    env:
-      CI: "true"
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          path: src
-
-      - name: Fresh install (installer/linux-mac.sh uses Homebrew)
         run: bash src/scripts/ci/fresh_install.sh "$GITHUB_WORKSPACE/src"
 
   windows:

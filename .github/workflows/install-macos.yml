@@ -1,0 +1,45 @@
+name: Install (macOS)
+
+# The macOS half of the Install workflow: a fresh install on macOS, the same
+# steps as the macos job that was in install.yml (keep them in sync). It runs
+# in its own workflow because GitHub sometimes cancels a macos-latest job that
+# no hosted runner picked up ("The job was not acquired by Runner of type
+# hosted even after multiple attempts"), which turned the whole Install run
+# red although no step ran. Here that only turns this workflow red; Install,
+# which runs on Linux and Windows, still decides whether the fresh install
+# passes. A real macOS failure turns this workflow red, and "Re-run unstarted
+# jobs" re-runs jobs that never started.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1" # weekly, Monday 04:41 UTC: catches distro and package changes
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macos
+    if: github.event_name != 'schedule' || github.repository == 'artart222/CodeArt'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: src
+
+      - name: Fresh install (installer/linux-mac.sh uses Homebrew)
+        run: bash src/scripts/ci/fresh_install.sh "$GITHUB_WORKSPACE/src"

@@ -26,7 +26,7 @@ Zensical checks links and anchors with `--strict`. It does not warn about a page
 
 ### Install tests
 
-`.github/workflows/install.yml` installs CodeArt from scratch the way the [Installation](installation.md) page says, on Ubuntu, Debian, Fedora, Arch Linux and Alpine (containers), macOS and Windows, on every push and pull request to `main`, by hand and once a week. The steps are in `scripts/ci/fresh_install.sh` (clone, installer, `:Lazy restore`, `scripts/ci/install_check.lua`, the smoke test, a clean `git status`). Run one distribution locally with Docker or Podman from your checkout:
+`.github/workflows/install.yml` installs CodeArt from scratch the way the [Installation](installation.md) page says, on Ubuntu, Debian, Fedora, Arch Linux and Alpine (containers) and Windows, on every push and pull request to `main`, by hand and once a week. macOS does the same in `.github/workflows/install-macos.yml` (`Install (macOS)`), so when GitHub cancels a `macos-latest` job that no runner picked up, the Install workflow on Linux and Windows still decides whether the fresh install passes. The steps are in `scripts/ci/fresh_install.sh` (clone, installer, `:Lazy restore`, `scripts/ci/install_check.lua`, the smoke test, a clean `git status`). Run one distribution locally with Docker or Podman from your checkout:
 
 ```bash
 podman run --rm -e CI=1 -v "$PWD:/src" archlinux:latest \
@@ -41,7 +41,7 @@ The `settings tests` jobs run `scripts/ci/settings_test.lua` on Windows (`.githu
 
 ### Language pack tests
 
-`.github/workflows/packs.yml` checks one language pack per job on Ubuntu: it installs the pack's runtime, sets `languages = { "<pack>" }`, runs `scripts/ci/install_check.lua` (Mason installs, `:checkhealth codeart`, servers attach) and then `scripts/ci/pack_check.lua` on the pack's fixture in `scripts/ci/fixtures/packs/<pack>/`: its parsers load, its servers attach, formatting gives the expected text, its run templates are offered (and the ones listed run), and its debug adapter is registered. Packs with a neotest fixture also run it. Pull requests run the packs they change, or all of them when shared code changes; the weekly run and a run by hand (with a `packs` input) check every pack. A few packs also run on macOS and Windows.
+`.github/workflows/packs.yml` checks one language pack per job on Ubuntu: it installs the pack's runtime, sets `languages = { "<pack>" }`, runs `scripts/ci/install_check.lua` (Mason installs, `:checkhealth codeart`, servers attach) and then `scripts/ci/pack_check.lua` on the pack's fixture in `scripts/ci/fixtures/packs/<pack>/`: its parsers load, its servers attach, formatting gives the expected text, its run templates are offered (and the ones listed run), and its debug adapter is registered. Packs with a neotest fixture also run it. Pull requests run the packs they change, or all of them when shared code changes; the weekly run and a run by hand (with a `packs` input) check every pack. A few packs also run on Windows, and on macOS in `.github/workflows/packs-macos.yml` (`Language packs (macOS)`, with the same triggers and the same pack selection), so a `macos-latest` job that never gets a runner does not turn the Language packs workflow red. `Re-run unstarted jobs` watches both macOS workflows too.
 
 Run it locally in a sandbox with the pack's tools installed:
 

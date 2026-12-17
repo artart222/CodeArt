@@ -16,7 +16,11 @@
   </a>
 
   <a href="https://github.com/artart222/CodeArt/actions/workflows/install.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/artart222/CodeArt/install.yml?branch=main&label=fresh%20install%20(Linux%2C%20macOS%2C%20Windows)&style=flat-square" alt="Fresh install tests on Linux, macOS and Windows">
+    <img src="https://img.shields.io/github/actions/workflow/status/artart222/CodeArt/install.yml?branch=main&label=fresh%20install%20(Linux%2C%20Windows)&style=flat-square" alt="Fresh install tests on Linux and Windows">
+  </a>
+
+  <a href="https://github.com/artart222/CodeArt/actions/workflows/install-macos.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/artart222/CodeArt/install-macos.yml?branch=main&label=fresh%20install%20(macOS)&style=flat-square" alt="Fresh install tests on macOS">
   </a>
 
   <a href="https://github.com/artart222/CodeArt/releases">
