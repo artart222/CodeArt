@@ -35,6 +35,10 @@
 - **Settings tests: `config.bigfile`.** `scripts/ci/settings_test.lua` opens a regular file, a file over the size limit and a minified file with a stand-in language server, and checks the filetype, Tree-sitter, the language server, folds, completion, indent guides and the notice, plus `enabled = false`, `notify = false`, `size`, `line_length` and a user's indent-blankline exclude list.
 - **Settings tests: wait for the async `:checkhealth`.** Neovim 0.13 (and nightly before it) runs `:checkhealth` in the background ([neovim#41673](https://github.com/neovim/neovim/pull/41673)), so the report buffer is still empty right after the command. A shared helper in `scripts/ci/settings_test.lua` now waits until the buffer's filetype is `checkhealth` (up to 10 s) instead of reading it at once or after a fixed 500 / 1000 ms. This fixes the Android extra health test on stable and nightly.
 
+### Documentation
+
+- **Multicursor: yank and paste across buffers on Neovim 0.13.** The [Multicursor](docs/keymaps.md#multicursor) section (English and Persian) notes that yanking with several cursors in one buffer and pasting into several cursors in another buffer does not work yet: after the cursors are cleared, every cursor in the other buffer pastes all of the yanked lines. It gives a workaround: collect the lines in a named register without multicursors (`V` and `"ay` for lines next to each other, `"ayy` and then `"Ayy` for lines that are not, or `:g/pattern/y A`) and paste once in the other buffer with `"ap`.
+
 ## [2.14.0] - 2026-12-09
 
 ### Added

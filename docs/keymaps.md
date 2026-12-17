@@ -31,6 +31,17 @@ After that edit as usual (`c`, `d`, `I`, `A`, `.`): Neovim repeats it at every c
 
 Neovim 0.13 itself changed `Q` and `v_Q`: they now add multicursors instead of replaying the last recorded macro. The rest of the built-in multicursor is `zq{motion}` (a cursor at every motion; `zqgn` puts one at every match of the last search), `q=` (follow mode: motions move every cursor) and `<C-LeftMouse>`. See `:help multicursor`. The keys are changeable (`config.multicursor.keys`), see [Multicursor](configuration.md#multicursor); `<C-d>` is left to Vim's half-page scroll on purpose. On Neovim 0.12 the keys are not mapped, and `:checkhealth codeart` says why.
 
+!!! note "Yank and paste across buffers (Neovim 0.13)"
+    Yanking with several cursors in one buffer and pasting into several cursors in another buffer does not work yet in Neovim 0.13. When the cursors are cleared (`<Esc>` or `<C-l>`), Neovim joins what each cursor yanked into the register, one line per cursor, so in the other buffer every cursor pastes all of those lines. (Switching to the other buffer while the cursors are still there does not join them: the register then holds only what the cursor you moved yanked.)
+
+    Workaround: collect the lines in a named register without multicursors, then paste once in the other buffer, without multicursors:
+
+    - Lines next to each other: select them with `V` and yank them with `"ay`.
+    - Lines that are not next to each other: `"ayy` on the first line, then `"Ayy` on each other line (the capital `A` appends to register `a`).
+    - Or every line that matches a pattern, when register `a` is empty: `:g/pattern/y A`.
+
+    Then, in the other buffer, `"ap` pastes them below the cursor line and `"aP` above it. Clearing register `a` with `qaq` before appending leaves an empty line at the start of the register, which is pasted too.
+
 ## Window resize
 
 Built in (`lua/codeart/resize.lua`, replaced vim-resize in 2.3). The maps are edge-aware: the key moves the split border in the direction of the arrow.
