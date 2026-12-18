@@ -65,6 +65,19 @@ local blink_config = {
   },
 }
 
+-- sidekick.nvim (config.extras.sidekick): <Tab> jumps to or applies a next edit
+-- suggestion first, then does what it did before.
+if require("codeart.extras").enabled("sidekick") then
+  blink_config.keymap["<Tab>"] = {
+    "snippet_forward",
+    function()
+      return require("sidekick").nes_jump_or_apply()
+    end,
+    "select_next",
+    "fallback",
+  }
+end
+
 local config = require("codeart.settings").config
 if config.blink then
   blink_config = vim.tbl_deep_extend("force", blink_config, config.blink)

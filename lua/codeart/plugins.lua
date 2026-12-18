@@ -646,6 +646,17 @@ local plugins = {
     enabled = require("codeart.extras").enabled("codecompanion"),
   },
 
+  -- sidekick.nvim (config.extras.sidekick, off by default): Copilot next edit
+  -- suggestions and a terminal for AI command-line tools (docs/ai.md#sidekick).
+  {
+    "folke/sidekick.nvim",
+    keys = require("codeart.extras").sidekick_keys(),
+    opts = function()
+      return require("codeart.extras").opts("sidekick", {})
+    end,
+    enabled = require("codeart.extras").enabled("sidekick"),
+  },
+
   -- Minimap extra (config.extras.minimap, off by default): <leader>M.
   {
     "ivantokar/xmap.nvim",

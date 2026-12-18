@@ -52,6 +52,12 @@ M.config = {
 
 [CodeCompanion](https://github.com/olimorris/codecompanion.nvim): بافر گفت‌وگو روی `<leader>aa` (در حالت visual متن انتخاب‌شده را اضافه می‌کند) و ویرایش مستقیم روی `<leader>ai`، با مدلی که در `config.codecompanion` تعیین می‌کنید؛ مدل محلی با Ollama هم ممکن است. برای انتخاب مدل صفحهٔ [هوش مصنوعی](ai.md) را ببینید.
 
+## Extra مربوط به sidekick
+
+`config.extras.sidekick = true`
+
+[sidekick.nvim](https://github.com/folke/sidekick.nvim): پیشنهادهای ویرایش بعدی GitHub Copilot و یک ترمینال برای ابزارهای هوش مصنوعی خط فرمان، کنار CodeCompanion. به‌طور پیش‌فرض خاموش و جدا از extra هوش مصنوعی است. کلیدها و راه‌اندازی: [هوش مصنوعی](ai.md#sidekick).
+
 ## Extra نوت‌بوک‌ها
 
 `config.extras.notebooks = true`
@@ -138,6 +144,7 @@ M.disable_plugins = {
 | editing | `flash`، `treesitter_textobjects`، `grug_far` |
 | git | `diffview` |
 | ai | `codecompanion` |
+| sidekick | `sidekick` |
 | notebooks | `jupytext`، `molten`، `quarto` |
 | minimap | `xmap` |
 | android | ندارد (بدون افزونه) |

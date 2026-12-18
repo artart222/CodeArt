@@ -59,6 +59,40 @@ M.config = {
 
 برای این‌که extra روشن بماند ولی افزونه مدتی کنار برود: `M.disable_plugins = { codecompanion = true }`.
 
+## ‏sidekick.nvim {#sidekick}
+
+‏[sidekick.nvim](https://github.com/folke/sidekick.nvim) دو چیز اضافه می‌کند: **پیشنهادهای ویرایش بعدی** GitHub Copilot (NES: refactoring کامل یا تغییرهای چندخطی در هر جای فایل، که به‌صورت diff نشان داده می‌شوند و می‌توانید بین آن‌ها جابه‌جا شوید و اعمالشان کنید)، و یک **ترمینال برای ابزارهای هوش مصنوعی خط فرمان** (Claude، Gemini، Codex، Copilot CLI و ...) که می‌تواند فایل جاری، متن انتخاب‌شده یا یک prompt از کتابخانه را بگیرد. به Neovim 0.11.2 یا تازه‌تر نیاز دارد که Neovim 0.12 مورد نیاز CodeArt آن را پوشش می‌دهد.
+
+این یک extra اختیاری جداگانه است، به‌طور **پیش‌فرض خاموش**، و با یا بدون extra هوش مصنوعی (CodeCompanion) کار می‌کند:
+
+```lua
+-- user/settings.lua
+M.config = {
+  extras = { sidekick = true },
+}
+```
+
+Neovim را دوباره اجرا کنید و `:Lazy install` را بزنید. `disable_plugins.sidekick = true` آن را دوباره حذف می‌کند و گزینه‌های sidekick.nvim در `config.sidekick` قرار می‌گیرند.
+
+| کلیدها | حالت | کار |
+|------|------|--------------|
+| `<Tab>` | insert | ‏blink.cmp: توقف بعدی snippet یا مورد بعدی، سپس پیشنهاد ویرایش بعدی، سپس `<Tab>` معمولی |
+
+در حالت normal، `<Tab>` همان رفتن به بافر بعدی CodeArt (bufferline) می‌ماند، پس sidekick آن را تغییر نمی‌دهد.
+| `<leader>aA` | normal | نشان دادن یا پنهان کردن ترمینال AI CLI (‏CodeCompanion کلیدهای `<leader>aa` و `<leader>ai` را نگه می‌دارد) |
+| `<leader>as` | normal | انتخاب یک ابزار AI CLI |
+| `<leader>ad` | normal | بستن نشست CLI |
+| `<leader>at` | normal، visual | فرستادن «این» (context زیر مکان‌نما یا متن انتخاب‌شده) |
+| `<leader>af` | normal | فرستادن فایل |
+| `<leader>av` | visual | فرستادن متن انتخاب‌شده |
+| `<leader>ap` | normal، visual | انتخاب یک prompt از کتابخانه |
+| `<C-.>` | normal، terminal، insert، visual | رفتن به ترمینال AI CLI |
+
+‏`:Sidekick` همین کارها را به‌صورت دستور دارد.
+
+- **پیشنهادهای ویرایش بعدی** به `copilot-language-server` رسمی نیاز دارند که با `vim.lsp.enable("copilot")` فعال شود (پیکربندی آن همراه nvim-lspconfig است)، و به ورود به Copilot (`:LspCopilotSignIn`). CodeArt خودش Copilot را نصب یا فعال نمی‌کند. بدون آن، ترمینال AI CLI همچنان کار می‌کند. `:checkhealth sidekick` و `:checkhealth codeart` می‌گویند آیا سرور Copilot فعال است.
+- ابزارهای AI CLI برنامه‌هایی هستند که خودتان نصب می‌کنید؛ sidekick آن‌هایی را که روی `PATH` پیدا کند اجرا می‌کند.
+
 ## افزونه‌های دیگر هوش مصنوعی
 
 CodeArt فقط یک افزونهٔ هوش مصنوعی دارد تا کلیدها، health و مستنداتش ساده بمانند. بقیه به‌عنوان افزونهٔ خودتان در `additional_plugins` کار می‌کنند (بخش «افزونه‌های اضافه» در صفحهٔ [پیکربندی](configuration.md)):

@@ -5,6 +5,8 @@
 --   editing: flash.nvim (s / S), nvim-treesitter-textobjects, grug-far.nvim
 --   git:     diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
 --   ai:      codecompanion.nvim (<leader>aa chat, <leader>ai inline edit)
+--   sidekick: sidekick.nvim (Copilot next edit suggestions, AI CLI terminal);
+--            keys <leader>aA, <leader>as, ... and <Tab> in normal mode
 --   notebooks: jupytext.nvim (.ipynb as text), molten-nvim (run cells in a
 --            Jupyter kernel), quarto-nvim + otter.nvim (LSP in code cells);
 --            keys under <leader>j (lua/codeart/notebooks.lua)
@@ -22,11 +24,12 @@ M.groups = {
   editing = { "flash", "treesitter_textobjects", "grug_far" },
   git = { "diffview" },
   ai = { "codecompanion" },
+  sidekick = { "sidekick" },
   notebooks = { "jupytext", "molten", "quarto" },
   minimap = { "xmap" },
   android = {},
 }
-M.order = { "editing", "git", "ai", "notebooks", "minimap", "android" }
+M.order = { "editing", "git", "ai", "sidekick", "notebooks", "minimap", "android" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
@@ -35,6 +38,7 @@ M.plugin_names = {
   grug_far = "grug-far.nvim",
   diffview = "diffview-plus.nvim",
   codecompanion = "codecompanion.nvim",
+  sidekick = "sidekick.nvim",
   jupytext = "jupytext.nvim",
   molten = "molten-nvim",
   quarto = "quarto-nvim", -- brings otter.nvim
@@ -193,6 +197,76 @@ function M.ai_adapter()
     adapter = adapter.name
   end
   return type(adapter) == "string" and adapter or nil
+end
+
+-- sidekick.nvim. CodeCompanion keeps <leader>aa and <leader>ai, so the CLI
+-- terminal toggles on <leader>aA; the other keys are sidekick's own. Normal
+-- mode <Tab> stays CodeArt's next buffer (bufferline), so next edit
+-- suggestions are reached with <Tab> in insert mode:
+-- blink.cmp's <Tab> does the same (lua/codeart/plugins/blink.lua).
+function M.sidekick_keys()
+  return {
+    {
+      "<C-.>",
+      function()
+        require("sidekick.cli").focus()
+      end,
+      mode = { "n", "t", "i", "x" },
+      desc = "AI CLI: focus the terminal",
+    },
+    {
+      "<leader>aA",
+      function()
+        require("sidekick.cli").toggle()
+      end,
+      desc = "AI CLI: show or hide the terminal",
+    },
+    {
+      "<leader>as",
+      function()
+        require("sidekick.cli").select()
+      end,
+      desc = "AI CLI: choose a tool",
+    },
+    {
+      "<leader>ad",
+      function()
+        require("sidekick.cli").close()
+      end,
+      desc = "AI CLI: close the session",
+    },
+    {
+      "<leader>at",
+      function()
+        require("sidekick.cli").send({ msg = "{this}" })
+      end,
+      mode = { "n", "x" },
+      desc = "AI CLI: send this",
+    },
+    {
+      "<leader>af",
+      function()
+        require("sidekick.cli").send({ msg = "{file}" })
+      end,
+      desc = "AI CLI: send the file",
+    },
+    {
+      "<leader>av",
+      function()
+        require("sidekick.cli").send({ msg = "{selection}" })
+      end,
+      mode = "x",
+      desc = "AI CLI: send the selection",
+    },
+    {
+      "<leader>ap",
+      function()
+        require("sidekick.cli").prompt()
+      end,
+      mode = { "n", "x" },
+      desc = "AI CLI: choose a prompt",
+    },
+  }
 end
 
 -- Notebooks extra (see lua/codeart/notebooks.lua for the keys and the cells).

@@ -98,6 +98,7 @@ M.disable_plugins = {
   grug_far = false, -- editing extra: <leader>fr search and replace
   diffview = false, -- git extra: diffview-plus.nvim (<leader>gD, <leader>gH, <leader>gX)
   codecompanion = false, -- ai extra: codecompanion.nvim (<leader>aa, <leader>ai)
+  sidekick = false, -- sidekick extra: sidekick.nvim (Copilot next-edit suggestions, AI CLI terminal)
   jupytext = false, -- notebooks extra: jupytext.nvim (.ipynb files as text)
   molten = false, -- notebooks extra: molten-nvim (run cells, output below them, <leader>j)
   quarto = false, -- notebooks extra: quarto-nvim and otter.nvim (LSP in code cells)
@@ -309,6 +310,10 @@ M.config = {
   --   ai:      codecompanion.nvim: chat (<leader>aa) and inline edits
   --            (<leader>ai) with the LLM you set in config.codecompanion
   --            (docs/ai.md). Nothing is sent anywhere until you use it.
+  --   sidekick: sidekick.nvim (docs/ai.md#sidekick): Copilot "next edit
+  --            suggestions" (<Tab> in insert mode jumps to or applies one) and
+  --            a terminal for AI command-line tools (<leader>aA, <leader>as,
+  --            ...). Works next to the ai extra; options in config.sidekick.
   --   notebooks: Jupyter notebooks (docs/notebooks.md): jupytext.nvim opens
   --            .ipynb files as text, molten-nvim runs cells in a Jupyter
   --            kernel (keys under <leader>j), quarto-nvim and otter.nvim give
@@ -326,6 +331,7 @@ M.config = {
     editing = false,
     git = false,
     ai = false,
+    sidekick = false,
     notebooks = false,
     minimap = false,
     android = false,

@@ -5180,7 +5180,7 @@ test("2.8 defaults: extras off, overseer on", function()
   local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
   eq(
     d.config.extras,
-    { editing = false, git = false, ai = false, notebooks = false, minimap = false, android = false },
+    { editing = false, git = false, ai = false, sidekick = false, notebooks = false, minimap = false, android = false },
     "config.extras"
   )
   eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
@@ -5856,7 +5856,7 @@ local plugins = require("lazy.core.config").plugins
 R.specs = {}
 for _, name in ipairs({
   "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim",
-  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim",
+  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim", "sidekick.nvim",
 }) do
   R.specs[name] = plugins[name] ~= nil
 end
@@ -5871,6 +5871,8 @@ R.maps = {
   ji = has("<leader>ji", "n"), jr = has("<leader>jr", "n"), jr_x = has("<leader>jr", "x"), jl = has("<leader>jl", "n"),
   ja = has("<leader>ja", "n"), jR = has("<leader>jR", "n"), jo = has("<leader>jo", "n"), jh = has("<leader>jh", "n"),
   jn = has("<leader>jn", "n"), jp = has("<leader>jp", "n"),
+  aA = has("<leader>aA", "n"), as = has("<leader>as", "n"), ad = has("<leader>ad", "n"),
+  at = has("<leader>at", "n"), sk_af = has("<leader>af", "n"), ap = has("<leader>ap", "n"),
   Mm = has("<leader>Mm", "n"), Mf = has("<leader>Mf", "n"), Ms = has("<leader>Ms", "n"), Mr = has("<leader>Mr", "n"),
 }
 R.flash_loaded = package.loaded["flash"] ~= nil
@@ -5885,6 +5887,7 @@ R.molten_loaded = require("lazy.core.config").plugins["molten-nvim"] ~= nil
   and require("lazy.core.config").plugins["molten-nvim"]._.loaded ~= nil
 R.ipynb_read = #vim.api.nvim_get_autocmds({ event = "BufReadCmd", pattern = "*.ipynb" }) > 0
 R.xmap_loaded = package.loaded["xmap"] ~= nil
+R.sidekick_loaded = package.loaded["sidekick"] ~= nil
 R.xmap_cmd = vim.fn.exists(":XmapToggle") == 2
 ]]
 
@@ -5978,6 +5981,74 @@ test("extras: ai adds codecompanion on <leader>aa and <leader>ai, loaded only wh
   local r3 = boot(box3, EXTRAS_PROBE)
   eq(r3.specs["codecompanion.nvim"], false, "disable_plugins.codecompanion")
   eq(r3.maps.aa, false, "no <leader>aa")
+end)
+
+test("extras: sidekick is off by default and separate from the ai extra", function()
+  local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
+  eq(d.config.extras.sidekick, false, "config.extras.sidekick")
+  eq(d.disable_plugins.sidekick, false, "disable_plugins.sidekick")
+  local r = boot(new_box(), EXTRAS_PROBE)
+  eq(r.specs["sidekick.nvim"], false, "sidekick.nvim on the plugin list")
+  eq(r.maps.aA, false, "<leader>aA")
+  local box2 = new_box()
+  write(box2.user_file, "return { config = { extras = { ai = true } } }\n")
+  local r2 = boot(box2, EXTRAS_PROBE)
+  eq(r2.specs["codecompanion.nvim"], true, "ai extra: codecompanion")
+  eq(r2.specs["sidekick.nvim"], false, "ai extra does not add sidekick")
+  eq(r2.maps.aA, false, "ai extra: no <leader>aA")
+end)
+
+test(
+  "extras: sidekick adds sidekick.nvim on its keys, keeps CodeCompanion's <leader>aa, loaded only when used",
+  function()
+    local box = new_box()
+    write(box.user_file, "return { config = { extras = { sidekick = true } } }\n")
+    local r = boot(box, EXTRAS_PROBE)
+    eq(r.issues, {}, "issues")
+    eq(r.specs["sidekick.nvim"], true, "sidekick.nvim")
+    eq(r.specs["codecompanion.nvim"], false, "codecompanion stays off")
+    for _, k in ipairs({ "aA", "as", "ad", "at", "sk_af", "ap" }) do
+      eq(r.maps[k], true, "map " .. k)
+    end
+    eq(r.maps.aa, false, "no <leader>aa without the ai extra")
+    eq(r.sidekick_loaded, false, "sidekick loaded at startup")
+
+    local box2 = new_box()
+    write(box2.user_file, "return { config = { extras = { sidekick = true, ai = true } } }\n")
+    local r2 = boot(box2, EXTRAS_PROBE)
+    eq(r2.maps.aa and r2.maps.ai and r2.maps.aA, true, "both extras: <leader>aa, <leader>ai and <leader>aA")
+
+    local box3 = new_box()
+    write(
+      box3.user_file,
+      "return { config = { extras = { sidekick = true } }, disable_plugins = { sidekick = true } }\n"
+    )
+    local r3 = boot(box3, EXTRAS_PROBE)
+    eq(r3.specs["sidekick.nvim"], false, "disable_plugins.sidekick")
+    eq(r3.maps.aA, false, "no <leader>aA")
+  end
+)
+
+test("extras: sidekick leaves normal <Tab> to bufferline, and blink's insert <Tab> asks sidekick", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "sidekick.nvim")) then
+    error("SKIP sidekick.nvim is not installed (sync once with config.extras.sidekick = true)", 0)
+  end
+  local box = new_box()
+  write(box.user_file, "return { config = { extras = { sidekick = true } } }\n")
+  local r = boot(
+    box,
+    [[
+R.tab = vim.fn.maparg("<Tab>", "n")
+R.blink_tab = vim.tbl_map(function(x) return type(x) end, require("blink.cmp.config").keymap["<Tab>"])
+require("lazy").load({ plugins = { "sidekick.nvim" } })
+R.loaded = package.loaded["sidekick"] ~= nil
+R.cmd = vim.fn.exists(":Sidekick") == 2
+]]
+  )
+  check(r.tab:find("BufferLineCycleNext", 1, true) ~= nil, "normal <Tab> stays bufferline: " .. tostring(r.tab))
+  eq(r.blink_tab, { "string", "function", "string", "string" }, "blink <Tab> actions")
+  eq(r.loaded, true, "sidekick loads")
+  eq(r.cmd, true, ":Sidekick")
 end)
 
 test("extras: minimap adds xmap.nvim on <leader>M, loaded only when used; cpp's <leader>m stays", function()

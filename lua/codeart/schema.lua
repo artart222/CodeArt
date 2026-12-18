@@ -64,6 +64,7 @@ M.config = {
   r_nvim = "free",
   rustaceanvim = "free",
   scrollview = "free",
+  sidekick = "free",
   snacks = "free",
   spring_boot = "free",
   intellij_lsp = "free",

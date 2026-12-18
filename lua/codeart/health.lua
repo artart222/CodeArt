@@ -1016,6 +1016,30 @@ local function check_extras()
           })
         end
       end
+      if group == "sidekick" and not disable.sidekick then
+        -- Next edit suggestions come from Copilot's language server, enabled
+        -- with vim.lsp.enable (nvim-lspconfig has its config). The CLI
+        -- terminal works without it.
+        local copilot = false
+        for name in pairs(vim.lsp._enabled_configs or {}) do
+          if name:find("copilot", 1, true) then
+            copilot = true
+          end
+        end
+        for _, client in ipairs(vim.lsp.get_clients()) do
+          if client.name:find("copilot", 1, true) then
+            copilot = true
+          end
+        end
+        if copilot then
+          health.ok("sidekick: a Copilot language server is enabled (next edit suggestions)")
+        else
+          health.info(
+            "sidekick: no Copilot language server is enabled, so there are no next edit suggestions;"
+              .. " the AI CLI terminal works without it (:checkhealth sidekick)"
+          )
+        end
+      end
     end
   end
   -- Python, pynvim, jupyter_client, the jupytext command and images.
