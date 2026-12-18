@@ -15,6 +15,7 @@
   "friendly-snippets": { "branch": "main", "commit": "7a1c9f7897a4eb078b157a04c7af81e5869215b1" },
   "gitsigns.nvim": { "branch": "main", "commit": "8ea60d7e3a4379bc1700231d4e5c8869175a6967" },
   "grug-far.nvim": { "branch": "main", "commit": "91b7e58b6ffc6ddad5acb7a7c1df21257724449e" },
+  "intellij-lsp.nvim": { "branch": "main", "commit": "187e954049d53275ffa10036111684380f8d6b03" },
   "indent-blankline.nvim": { "branch": "master", "commit": "fbc6d88222b5f75613cb95a22e89aa2f4e318a81" },
   "jupytext.nvim": { "branch": "main", "commit": "c8baf3ad344c59b3abd461ecc17fc16ec44d0f7b" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **JetBrains' intellij-lsp.nvim as an opt-in language server for the `java` and `kotlin` packs** (`config.language_packs.java.lsp` / `kotlin.lsp`). `lsp = "intellij"` uses [intellij-lsp.nvim](https://github.com/JetBrains/intellij-lsp.nvim) (pre-alpha) instead of the default `"jdtls"` or `"kotlin_lsp"`. The pack then does not install or start jdtls (or kotlin_lsp and kotlin-debug-adapter), mason-lspconfig does not start an installed jdtls / kotlin_lsp either, and nvim-jdtls is not loaded for Java. The plugin serves only the filetypes of the packs that picked it, loads at startup (it starts the server from the build file) and registers its own nvim-dap adapter (`intellij_jvm`) for run and debug. CodeArt never accepts JetBrains' EULA for you: the plugin asks on first start, and `intellij_accept_eula = true` in a pack that uses it passes `accept_eula = true` on after you read the bundle's EULA. CodeArt also sets `keymaps = false` (the plugin's buffer-local `<leader>` maps would hide CodeArt's `<leader>b`, `<leader>d` and `<leader>t` groups) and `colorscheme = false`; other plugin options go in `config.intellij_lsp`. `java.spring` stays off while Java uses the plugin. `:checkhealth codeart` reports the packs that use it, whether it is installed and whether the EULA opt-in is set, and an unknown `lsp` value is reported. See [IntelliJ LSP](docs/language-packs.md#intellij-lsp).
+
 ## [2.15.0] - 2026-12-17
 
 ### Added

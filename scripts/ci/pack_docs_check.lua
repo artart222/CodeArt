@@ -65,7 +65,7 @@ end
 local files = {}
 for name, kind in vim.fs.dir(vim.fs.joinpath(ROOT, "lua", "codeart", "languages")) do
   local pack = name:match("^(.+)%.lua$")
-  if kind == "file" and pack and not vim.tbl_contains({ "init", "install", "util" }, pack) then
+  if kind == "file" and pack and not vim.tbl_contains({ "init", "install", "util", "intellij" }, pack) then
     files[#files + 1] = pack
     if not vim.tbl_contains(languages.builtin, pack) then
       problem("lua/codeart/languages/%s.lua is not in M.builtin", pack)

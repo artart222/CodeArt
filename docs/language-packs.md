@@ -141,6 +141,10 @@ M.config = {
 | `csharp.netcoredbg_arm64` | `true` | Apple silicon: Samsung's arm64 netcoredbg instead of Mason's Intel build (see [.NET debugging](debugging.md#net)) |
 | `python.extra_roots` | `{}` | More project folders for basedpyright: imports, go to definition and symbol search across several projects (see [Python](#python)) |
 | `java.spring` | `false` | Spring Boot: the Spring Boot language server (`application.yml` / `.properties` completion and validation, beans, endpoints) through spring-boot.nvim (see [Java](#java)) |
+| `java.lsp` | `"jdtls"` | `"intellij"`: JetBrains' [intellij-lsp.nvim](#intellij-lsp) instead of jdtls |
+| `java.intellij_accept_eula` | `false` | `true` accepts the intellij-server bundle's EULA for intellij-lsp.nvim, after you read it (see [IntelliJ LSP](#intellij-lsp)) |
+| `kotlin.lsp` | `"kotlin_lsp"` | `"intellij"`: JetBrains' [intellij-lsp.nvim](#intellij-lsp) instead of kotlin_lsp |
+| `kotlin.intellij_accept_eula` | `false` | As `java.intellij_accept_eula` |
 | `r.r_nvim` | `true` | R.nvim, the R console (see [R](#r)) |
 | `erlang.server` | `"elp"` | The Erlang language server: `"elp"` or `"erlangls"` (see [Erlang](#erlang)) |
 | `clojure.conjure` | `true` | Conjure, the REPL client for the Lisps (see [Clojure and Lisps](#clojure)) |
@@ -278,6 +282,34 @@ CodeArt then installs Mason's `vscode-spring-boot-tools` (the Spring Boot langua
 - **`<leader>R`** offers `mvn spring-boot:run` / `gradle bootRun` and `mvn spring-boot:test-run` / `gradle bootTestRun` (the app with the test class path, for Testcontainers) in Spring Boot projects, next to the usual Maven and Gradle tasks. `mvn test` / `gradle test` and neotest run the tests.
 
 spring-boot.nvim's options go in `config.spring_boot` (for example `ls_path` for a server outside Mason, `log_file`, or `project_filter` to start it in other projects too). `:checkhealth codeart` says whether the server is installed. The server needs Java 21 or newer, which jdtls' Java 25 covers.
+
+### IntelliJ LSP for Java and Kotlin {#intellij-lsp}
+
+JetBrains' [intellij-lsp.nvim](https://github.com/JetBrains/intellij-lsp.nvim) is a Neovim client for JetBrains' `intellij-server` bundle: one language server for Java and Kotlin with indexing, navigation, diagnostics, completion, quick fixes and refactorings, type and call hierarchy, formatting, run/debug and git. JetBrains marks it **pre-alpha**: options, commands and keys can change between releases. It needs Neovim 0.11 or newer and about 2 GB of free memory for the server. The plugin downloads the bundle for your platform on first start (`curl`, and `tar` or `unzip`). The bundle is a separate JetBrains product: every build starts with a free 30-day trial, and after that it needs an IntelliJ IDEA Ultimate subscription.
+
+It is **off by default**. Pick it per pack:
+
+```lua
+M.config = {
+  language_packs = {
+    java = { lsp = "intellij" },   -- instead of jdtls
+    kotlin = { lsp = "intellij" }, -- instead of kotlin_lsp
+    -- After reading the bundle's EULA.txt, if you accept it:
+    -- java = { lsp = "intellij", intellij_accept_eula = true },
+  },
+}
+```
+
+Then restart Neovim and run `:Lazy install`.
+
+- **Only the server you picked runs.** With `java.lsp = "intellij"`, jdtls is not installed, not started (also not by mason-lspconfig when it is installed already) and nvim-jdtls is not loaded, so the `<leader>lj` maps are not there. With `kotlin.lsp = "intellij"`, kotlin_lsp and kotlin-debug-adapter are not installed. A pack that keeps its default keeps its own server: the plugin only serves the filetypes of the packs that picked it.
+- **The EULA.** Before its first server starts, the plugin asks for your region, shows the bundle's EULA (`a` accepts) and asks whether to send usage statistics. CodeArt never accepts the EULA for you. If you read `EULA.txt` in the downloaded bundle and accept it, `intellij_accept_eula = true` in the pack that uses the plugin passes `accept_eula = true` to the plugin, so it does not ask. Without a UI (`--headless`) the plugin starts no server until the EULA is accepted. `:IntellijLspLicense setup` asks again.
+- **Run and debug** go through the plugin, which registers its own nvim-dap adapter (`intellij_jvm`): the Run / Debug lenses on main classes and on JUnit or TestNG tests, `:IntellijLspRun`, `:IntellijLspTest` and `:IntellijLspTestDebug`. CodeArt's debug keys (`<leader>d...`, `<F5>` to continue) work on its sessions. For Java, jdtls' debug adapter is not set up while the plugin is the server.
+- **Keys.** The plugin's own `<leader>` maps are buffer-local and would hide CodeArt's `<leader>b` (Buffer), `<leader>d` (Debugging) and `<leader>t` (Terminal) groups in Java and Kotlin files, so CodeArt turns them off (`keymaps = false`). Its commands work instead: `:IntellijLspTypeHierarchy`, `:IntellijLspCallHierarchy`, `:IntellijLspSymbols`, `:IntellijLspReferences`, `:IntellijLspFormat` and the others. `keymaps = true` or `{ prefix = "<localleader>" }` in `config.intellij_lsp` turns them back on.
+- **Colorscheme.** CodeArt sets `colorscheme = false`, so the plugin does not apply its islands-dark scheme.
+- **Options** for the plugin (`server_path` for your own bundle, `default_sdk`, `region`, `data_sharing`, ...) go in `config.intellij_lsp`; they are merged over CodeArt's. `filetypes` and `accept_eula` there are ignored: the packs that picked the plugin decide the filetypes, and only `intellij_accept_eula` accepts the EULA.
+- **Spring Boot** (`java.spring`) works through jdtls and spring-boot.nvim, so it stays off while `java.lsp = "intellij"`.
+- `:checkhealth codeart` says which packs use the plugin, whether it is installed and whether the EULA opt-in is set. `:checkhealth intellij-lsp` shows the server, its license and the consent it started with.
 
 ### Python: several projects at once {#python}
 

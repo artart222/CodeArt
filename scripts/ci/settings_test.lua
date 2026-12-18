@@ -4167,6 +4167,119 @@ R.health = run_checkhealth()
   check(#issues == 1 and issues[1].path == "config.language_packs.java.spring", vim.inspect(issues))
 end)
 
+test(
+  "java/kotlin: intellij-lsp.nvim is opt-in; it replaces jdtls / kotlin_lsp and never accepts the EULA itself",
+  function()
+    local d = dofile(vim.fs.joinpath(ROOT, "lua", "codeart", "defaults.lua"))
+    eq(d.config.language_packs.java.lsp, "jdtls", "default java.lsp")
+    eq(d.config.language_packs.kotlin.lsp, "kotlin_lsp", "default kotlin.lsp")
+    eq(d.config.language_packs.java.intellij_accept_eula, false, "default java.intellij_accept_eula")
+    eq(d.config.language_packs.kotlin.intellij_accept_eula, false, "default kotlin.intellij_accept_eula")
+
+    local probe = [[
+local plugins = require("lazy.core.config").plugins
+local spec = require("lazy.core.config").spec.plugins["intellij-lsp.nvim"]
+R.spec = spec ~= nil
+R.spec_enabled = spec ~= nil and spec.enabled ~= false
+local jdtls_spec = require("lazy.core.config").spec.plugins["nvim-jdtls"]
+R.jdtls_plugin = jdtls_spec ~= nil and jdtls_spec.enabled ~= false
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.exclude = tools.lsp_exclude
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.dap_packs = vim.tbl_map(function(x) return x.name end, tools.dap)
+local ij = require("codeart.languages.intellij")
+R.packs = ij.packs()
+R.filetypes = ij.filetypes()
+R.opts = #R.packs > 0 and ij.opts() or nil
+R.enabled_jdtls = vim.lsp.is_enabled("jdtls")
+R.enabled_kotlin = vim.lsp.is_enabled("kotlin_lsp")
+R.loaded = package.loaded["intellij-lsp"] ~= nil
+R.health = run_checkhealth()
+]]
+    -- Defaults: nothing about the plugin.
+    local box0 = new_box()
+    write(box0.user_file, 'return { languages = { "java", "kotlin" } }\n')
+    local r = boot(box0, probe)
+    eq(r.spec_enabled, false, "intellij-lsp.nvim off by default")
+    check(vim.tbl_contains(r.lsp, "jdtls") and vim.tbl_contains(r.lsp, "kotlin_lsp"), "jdtls and kotlin_lsp by default")
+    eq(r.jdtls_plugin, true, "nvim-jdtls by default")
+    check(not r.health:find("intellij", 1, true), "no intellij health line by default\n" .. r.health)
+
+    -- Java only.
+    local box = new_box()
+    write(
+      box.user_file,
+      'return { languages = { "java", "kotlin" }, config = { language_packs = { java = { lsp = "intellij" } },'
+        .. ' intellij_lsp = { default_sdk = "/opt/jdk", accept_eula = true, server_download = false } } }\n'
+    )
+    local r2 = boot(box, probe)
+    eq(r2.issues, {}, "no settings issues")
+    eq(r2.spec_enabled, true, "intellij-lsp.nvim on")
+    eq(r2.packs, { "java" }, "packs using it")
+    eq(r2.filetypes, { "java" }, "only java is served")
+    eq(r2.opts.filetypes, { "java" }, "opts.filetypes")
+    check(not vim.tbl_contains(r2.lsp, "jdtls"), "jdtls not started: " .. vim.inspect(r2.lsp))
+    check(vim.tbl_contains(r2.lsp, "kotlin_lsp"), "kotlin_lsp stays for kotlin")
+    check(vim.tbl_contains(r2.exclude, "jdtls"), "jdtls excluded from mason-lspconfig: " .. vim.inspect(r2.exclude))
+    eq(r2.enabled_jdtls, false, "jdtls enabled")
+    eq(r2.jdtls_plugin, false, "nvim-jdtls off")
+    check(not vim.tbl_contains(r2.mason, "jdtls"), "jdtls not installed: " .. vim.inspect(r2.mason))
+    check(not vim.tbl_contains(r2.mason, "java-debug-adapter"), "java-debug-adapter not installed")
+    check(vim.tbl_contains(r2.mason, "kotlin-lsp"), "kotlin-lsp still installed")
+    check(not vim.tbl_contains(r2.dap_packs, "java"), "java pack's jdtls debug setup skipped")
+    eq(r2.opts.accept_eula, nil, "accept_eula in config.intellij_lsp is ignored")
+    eq(r2.opts.default_sdk, "/opt/jdk", "config.intellij_lsp is merged")
+    eq(r2.opts.keymaps, false, "plugin keymaps off")
+    eq(r2.opts.colorscheme, false, "plugin colorscheme off")
+    check(r2.health:find("intellij_accept_eula is not true", 1, true), "health warns about the EULA\n" .. r2.health)
+
+    -- Both packs, EULA accepted by the user for kotlin.
+    local box3 = new_box()
+    write(
+      box3.user_file,
+      'return { languages = { "java", "kotlin" }, config = { intellij_lsp = { server_download = false }, language_packs = { java = { lsp = "intellij" },'
+        .. ' kotlin = { lsp = "intellij", intellij_accept_eula = true } } } }\n'
+    )
+    local r3 = boot(box3, probe)
+    eq(r3.filetypes, { "java", "kotlin" }, "java and kotlin are served")
+    check(not vim.tbl_contains(r3.lsp, "kotlin_lsp"), "kotlin_lsp not started")
+    check(vim.tbl_contains(r3.exclude, "kotlin_lsp"), "kotlin_lsp excluded: " .. vim.inspect(r3.exclude))
+    check(not vim.tbl_contains(r3.mason, "kotlin-lsp"), "kotlin-lsp not installed")
+    eq(r3.opts.accept_eula, true, "kotlin.intellij_accept_eula = true")
+    check(r3.health:find("intellij_accept_eula = true", 1, true), "health: EULA opt-in\n" .. r3.health)
+
+    -- Kotlin only, with the EULA accepted only in java (which does not use it).
+    local box4 = new_box()
+    write(
+      box4.user_file,
+      'return { languages = { "java", "kotlin" }, config = { intellij_lsp = { server_download = false }, language_packs = { kotlin = { lsp = "intellij" },'
+        .. " java = { intellij_accept_eula = true } } } }\n"
+    )
+    local r4 = boot(box4, probe)
+    eq(r4.filetypes, { "kotlin" }, "only kotlin is served")
+    check(vim.tbl_contains(r4.lsp, "jdtls"), "jdtls stays for java")
+    eq(r4.opts.accept_eula, nil, "java's EULA flag does not count when java does not use the plugin")
+
+    for _, case in ipairs({
+      { pack = "java", value = "jdt" },
+      { pack = "kotlin", value = "intellij_lsp" },
+    }) do
+      local issues = require("codeart.schema").types({
+        config = { language_packs = { [case.pack] = { lsp = case.value } } },
+      })
+      check(
+        #issues == 1 and issues[1].path == "config.language_packs." .. case.pack .. ".lsp",
+        "bad lsp value reported: " .. vim.inspect(issues)
+      )
+    end
+    local issues = require("codeart.schema").types({
+      config = { language_packs = { java = { intellij_accept_eula = "yes" } } },
+    })
+    check(#issues == 1, "intellij_accept_eula must be a boolean: " .. vim.inspect(issues))
+  end
+)
+
 test("swift: sourcekit-lsp only for Swift, through xcrun when it is not on PATH", function()
   local box = new_box()
   write(box.user_file, 'return { languages = { "swift" } }\n')

@@ -10,8 +10,16 @@
 --           server (Mason's vscode-spring-boot-tools) for application.yml /
 --           .properties and Java files, and its jdtls extension jars go into
 --           jdtls' bundles (beans, endpoints, :SpringBoot). Off by default.
+--   lsp     "jdtls" (default) or "intellij": JetBrains' intellij-lsp.nvim
+--           instead of jdtls (lua/codeart/languages/intellij.lua).
+--   intellij_accept_eula
+--           true passes accept_eula = true to intellij-lsp.nvim, after you
+--           read the server bundle's EULA. CodeArt never accepts it for you;
+--           without it the plugin asks on first start.
 
 local spring = require("codeart.languages.util").option("java", "spring") == true
+-- JetBrains' intellij-lsp.nvim instead of jdtls.
+local intellij = require("codeart.languages.util").option("java", "lsp") == "intellij"
 
 local function debug_bundles()
   local root = require("codeart.languages.install").package_path("java-debug-adapter")
@@ -198,8 +206,10 @@ return {
   name = "java",
   description = "Java",
   filetypes = { "java" },
-  lsp = { "jdtls" },
-  lsp_config = {
+  lsp = intellij and {} or { "jdtls" },
+  -- An installed jdtls must not be started by mason-lspconfig either.
+  lsp_exclude = intellij and { "jdtls" } or nil,
+  lsp_config = intellij and {} or {
     jdtls = {
       cmd = jdtls_cmd,
       init_options = { bundles = vim.list_extend(debug_bundles(), spring and spring_bundles() or {}) },
@@ -210,13 +220,15 @@ return {
   -- The client side of jdtls' code generation and refactors; loaded when
   -- jdtls starts.
   plugins = {
-    { "mfussenegger/nvim-jdtls", lazy = true },
+    { "mfussenegger/nvim-jdtls", lazy = true, enabled = not intellij },
+    require("codeart.languages.intellij").spec("java"),
     -- Spring Boot (java.spring): the Spring Boot language server for
     -- application.yml / .properties and Java files, and :SpringBoot (beans,
     -- endpoints, annotations). Options go in config.spring_boot.
     {
       "JavaHello/spring-boot.nvim",
-      enabled = spring,
+      -- spring-boot.nvim works through jdtls, so not with intellij-lsp.nvim.
+      enabled = spring and not intellij,
       ft = { "java", "yaml", "jproperties" },
       cmd = "SpringBoot",
       dependencies = { "mfussenegger/nvim-jdtls" },
@@ -236,7 +248,9 @@ return {
   formatters_by_ft = {}, -- jdtls formats
   linters_by_ft = {},
   treesitter = { "java" },
-  dap = function(dap)
+  -- With intellij-lsp.nvim, debugging goes through its own nvim-dap adapter
+  -- ("intellij_jvm"): its run and debug lenses, or :IntellijLspRun.
+  dap = not intellij and function(dap)
     if not dap.adapters.java then
       dap.adapters.java = function(callback)
         local client = jdtls_client()
@@ -295,11 +309,14 @@ return {
     }, { __index = adapter })
   end,
   mason = (function()
-    local list = {
-      { "jdtls", needs = "java" },
-      { "java-debug-adapter", needs = "java" },
-    }
-    if spring then
+    local list = {}
+    if not intellij then
+      list = {
+        { "jdtls", needs = "java" },
+        { "java-debug-adapter", needs = "java" },
+      }
+    end
+    if spring and not intellij then
       list[#list + 1] = { "vscode-spring-boot-tools", needs = "java" }
     end
     return list

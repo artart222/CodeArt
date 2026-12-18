@@ -135,6 +135,10 @@ M.config = {
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
 | `python.extra_roots` | `{}` | پوشه‌های پروژهٔ بیشتر برای basedpyright: import، رفتن به تعریف و جست‌وجوی نماد در چند پروژه ([Python](#python) را ببینید) |
 | `java.spring` | `false` | Spring Boot: language server اسپرینگ بوت (تکمیل و اعتبارسنجی `application.yml` / `.properties`، beanها، endpointها) از طریق spring-boot.nvim ([Java](#java) را ببینید) |
+| `java.lsp` | `"jdtls"` | `"intellij"`: ‏[intellij-lsp.nvim](#intellij-lsp) جت‌برینز به جای jdtls |
+| `java.intellij_accept_eula` | `false` | `true` توافق‌نامهٔ مجوز (EULA) بستهٔ intellij-server را پس از خواندن آن برای intellij-lsp.nvim می‌پذیرد ([IntelliJ LSP](#intellij-lsp) را ببینید) |
+| `kotlin.lsp` | `"kotlin_lsp"` | `"intellij"`: ‏[intellij-lsp.nvim](#intellij-lsp) جت‌برینز به جای kotlin_lsp |
+| `kotlin.intellij_accept_eula` | `false` | مانند `java.intellij_accept_eula` |
 | `csharp.xaml` | `false` | فایل‌های `.xaml` / `.axaml` به شکل XML، با parser ‏xml و lemminx ([C# و .NET](#csharp) را ببینید) |
 | `cpp.cmake` | `true` | cmake-tools.nvim در پروژه‌های CMake: presetها، targetها، `<leader>m` ([C، C++ و CMake](#cpp) را ببینید) |
 | `csharp.debugger` | `"netcoredbg"` | مقدار `"sharpdbg"` به جای netcoredbg با [SharpDbg](https://github.com/MattParkerDev/sharpdbg) دیباگ می‌کند ([دیباگ .NET](debugging.md#net) را ببینید) |
@@ -276,6 +280,34 @@ CodeArt بعد از آن بستهٔ `vscode-spring-boot-tools` را از Mason �
 - **`<leader>R`** در پروژه‌های Spring Boot کنار کارهای معمول Maven و Gradle، `mvn spring-boot:run` / `gradle bootRun` و `mvn spring-boot:test-run` / `gradle bootTestRun` را هم دارد (اجرای برنامه با کلاس‌پث تست، برای Testcontainers). `mvn test` / `gradle test` و neotest تست‌ها را اجرا می‌کنند.
 
 تنظیمات spring-boot.nvim در `config.spring_boot` قرار می‌گیرد (مثلاً `ls_path` برای سروری بیرون از Mason، `log_file`، یا `project_filter` برای اجرا در پروژه‌های دیگر). `:checkhealth codeart` می‌گوید سرور نصب شده است یا نه. سرور Java 21 یا تازه‌تر می‌خواهد که Java 25 مورد نیاز jdtls آن را پوشش می‌دهد.
+
+### ‏IntelliJ LSP برای Java و Kotlin {#intellij-lsp}
+
+‏[intellij-lsp.nvim](https://github.com/JetBrains/intellij-lsp.nvim) از جت‌برینز یک کلاینت Neovim برای بستهٔ `intellij-server` جت‌برینز است: یک سرور زبان برای Java و Kotlin با ایندکس‌گذاری، پیمایش، diagnostics، تکمیل خودکار، quick fix و refactoring، type hierarchy و call hierarchy، قالب‌بندی، اجرا/اشکال‌زدایی و git. جت‌برینز آن را **pre-alpha** می‌داند: گزینه‌ها، دستورها و کلیدها ممکن است بین نسخه‌ها تغییر کنند. به Neovim 0.11 یا تازه‌تر و حدود ۲ گیگابایت حافظهٔ آزاد برای سرور نیاز دارد. افزونه در اولین اجرا بستهٔ مناسب پلتفرم شما را دانلود می‌کند (`curl` و `tar` یا `unzip`). این بسته محصول جداگانه‌ای از جت‌برینز است: هر نسخه با یک دورهٔ آزمایشی رایگان ۳۰ روزه شروع می‌شود و پس از آن به اشتراک IntelliJ IDEA Ultimate نیاز دارد.
+
+به‌طور **پیش‌فرض خاموش** است. آن را برای هر بسته جداگانه انتخاب کنید:
+
+```lua
+M.config = {
+  language_packs = {
+    java = { lsp = "intellij" },   -- به جای jdtls
+    kotlin = { lsp = "intellij" }, -- به جای kotlin_lsp
+    -- پس از خواندن EULA.txt بسته، اگر آن را می‌پذیرید:
+    -- java = { lsp = "intellij", intellij_accept_eula = true },
+  },
+}
+```
+
+سپس Neovim را دوباره اجرا کنید و `:Lazy install` را بزنید.
+
+- **فقط سروری که انتخاب کرده‌اید اجرا می‌شود.** با `java.lsp = "intellij"`، ‏jdtls نصب و اجرا نمی‌شود (حتی توسط mason-lspconfig اگر از قبل نصب باشد) و nvim-jdtls بارگذاری نمی‌شود، پس کلیدهای `<leader>lj` وجود ندارند. با `kotlin.lsp = "intellij"`، ‏kotlin_lsp و kotlin-debug-adapter نصب نمی‌شوند. بسته‌ای که پیش‌فرض خود را نگه می‌دارد سرور خودش را نگه می‌دارد: افزونه فقط filetype بسته‌هایی را پوشش می‌دهد که آن را انتخاب کرده‌اند.
+- **توافق‌نامهٔ مجوز (EULA).** پیش از اجرای اولین سرور، افزونه منطقهٔ شما را می‌پرسد، EULA بسته را نشان می‌دهد (`a` آن را می‌پذیرد) و می‌پرسد آیا آمار استفاده فرستاده شود. CodeArt هرگز EULA را به جای شما نمی‌پذیرد. اگر `EULA.txt` داخل بستهٔ دانلودشده را خواندید و آن را می‌پذیرید، `intellij_accept_eula = true` در بسته‌ای که از افزونه استفاده می‌کند `accept_eula = true` را به افزونه می‌دهد تا دیگر نپرسد. بدون رابط کاربری (`--headless`) افزونه تا پذیرفته نشدن EULA هیچ سروری را اجرا نمی‌کند. `:IntellijLspLicense setup` دوباره می‌پرسد.
+- **اجرا و اشکال‌زدایی** از راه خود افزونه انجام می‌شود که آداپتور nvim-dap خودش (`intellij_jvm`) را ثبت می‌کند: لنزهای Run / Debug روی کلاس‌های main و تست‌های JUnit یا TestNG، ‏`:IntellijLspRun`، ‏`:IntellijLspTest` و `:IntellijLspTestDebug`. کلیدهای اشکال‌زدایی CodeArt (`<leader>d...`، ‏`<F5>` برای ادامه) روی نشست‌های آن کار می‌کنند. برای Java، تا وقتی این افزونه سرور است آداپتور اشکال‌زدایی jdtls تنظیم نمی‌شود.
+- **کلیدها.** کلیدهای `<leader>` خود افزونه مختص بافرند و در فایل‌های Java و Kotlin گروه‌های `<leader>b` (بافر)، `<leader>d` (اشکال‌زدایی) و `<leader>t` (ترمینال) CodeArt را پنهان می‌کردند، پس CodeArt آن‌ها را خاموش می‌کند (`keymaps = false`). به جای آن‌ها دستورهایش کار می‌کنند: `:IntellijLspTypeHierarchy`، ‏`:IntellijLspCallHierarchy`، ‏`:IntellijLspSymbols`، ‏`:IntellijLspReferences`، ‏`:IntellijLspFormat` و بقیه. `keymaps = true` یا `{ prefix = "<localleader>" }` در `config.intellij_lsp` آن‌ها را دوباره روشن می‌کند.
+- **رنگ‌بندی.** CodeArt مقدار `colorscheme = false` را می‌گذارد تا افزونه طرح islands-dark خودش را اعمال نکند.
+- **گزینه‌های** افزونه (`server_path` برای بستهٔ خودتان، `default_sdk`، `region`، `data_sharing` و ...) در `config.intellij_lsp` قرار می‌گیرند و روی گزینه‌های CodeArt ادغام می‌شوند. `filetypes` و `accept_eula` در آنجا نادیده گرفته می‌شوند: بسته‌هایی که افزونه را انتخاب کرده‌اند filetypeها را تعیین می‌کنند و فقط `intellij_accept_eula` توافق‌نامه را می‌پذیرد.
+- **Spring Boot** (`java.spring`) از راه jdtls و spring-boot.nvim کار می‌کند، پس تا وقتی `java.lsp = "intellij"` است خاموش می‌ماند.
+- `:checkhealth codeart` می‌گوید کدام بسته‌ها از افزونه استفاده می‌کنند، آیا نصب شده و آیا گزینهٔ پذیرش EULA تنظیم شده است. `:checkhealth intellij-lsp` سرور، مجوز آن و رضایتی را که با آن شروع شده نشان می‌دهد.
 
 ### Python: چند پروژه با هم {#python}
 

@@ -3,12 +3,24 @@
 -- kotlin-debug-adapter for debugging. Gradle and Maven projects use the
 -- java pack's run templates; this pack adds single files and scripts.
 -- Needs a JDK (17 or newer).
+--
+-- Options (config.language_packs.kotlin, docs/language-packs.md#intellij-lsp):
+--   lsp     "kotlin_lsp" (default) or "intellij": JetBrains' intellij-lsp.nvim
+--           instead of kotlin_lsp (lua/codeart/languages/intellij.lua).
+--   intellij_accept_eula
+--           true passes accept_eula = true to intellij-lsp.nvim, after you
+--           read the server bundle's EULA. CodeArt never accepts it for you.
+
+local intellij = require("codeart.languages.util").option("kotlin", "lsp") == "intellij"
 
 return {
   name = "kotlin",
   description = "Kotlin",
   filetypes = { "kotlin" },
-  lsp = { "kotlin_lsp" },
+  lsp = intellij and {} or { "kotlin_lsp" },
+  -- An installed kotlin_lsp must not be started by mason-lspconfig either.
+  lsp_exclude = intellij and { "kotlin_lsp" } or nil,
+  plugins = { require("codeart.languages.intellij").spec("kotlin") },
   formatters_by_ft = {}, -- the language server formats
   linters_by_ft = {}, -- and reports the diagnostics
   treesitter = { "kotlin" },
@@ -73,7 +85,7 @@ return {
       end,
     }, { __index = gradle })
   end,
-  mason = {
+  mason = intellij and {} or {
     { "kotlin-lsp", needs = "java" },
     { "kotlin-debug-adapter", needs = "java" },
   },

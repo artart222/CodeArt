@@ -388,7 +388,12 @@ local function check_runtimes()
       health.ok(string.format("%s found (used by: %s)", found, packs))
       if found == "java" then
         local major = java_major()
-        if major and major < 25 then
+        if
+          major
+          and major < 25
+          and vim.tbl_contains(require("codeart.languages").names, "java")
+          and not require("codeart.languages.intellij").uses("java")
+        then
           health.warn(
             string.format(
               "Java %d is installed, but jdtls (java pack) needs Java 25 or newer (the current jdtls release)",
@@ -674,6 +679,49 @@ local function check_languages()
         { "Run :CodeArtLanguages install (or :MasonInstall vscode-spring-boot-tools)" }
       )
     end
+  end
+  local intellij = require("codeart.languages.intellij")
+  local ij_packs = intellij.packs()
+  if #ij_packs > 0 then
+    local who = table.concat(ij_packs, " and ")
+    local installed = require("codeart.utils").is_plugin_installed(intellij.plugin)
+    if installed then
+      health.ok(
+        who
+          .. ": JetBrains' intellij-lsp.nvim is the language server (filetypes "
+          .. table.concat(intellij.filetypes(), ", ")
+          .. "); jdtls / kotlin_lsp are not started for them"
+      )
+    else
+      health.warn(who .. ": intellij-lsp.nvim is not installed", { "Run :Lazy install" })
+    end
+    if intellij.accept_eula() then
+      health.ok(who .. ": intellij_accept_eula = true, so the intellij-server bundle's EULA is accepted in setup()")
+    else
+      health.warn(
+        who
+          .. ": intellij_accept_eula is not true, so intellij-lsp.nvim asks you to accept the intellij-server"
+          .. " bundle's EULA on first start (without a UI it starts no server)",
+        {
+          "Read EULA.txt in the downloaded bundle. To accept it in your settings, set intellij_accept_eula = true"
+            .. " in config.language_packs."
+            .. ij_packs[1],
+        }
+      )
+    end
+    if vim.tbl_contains(ij_packs, "java") and require("codeart.languages.util").option("java", "spring") == true then
+      health.warn('java: java.spring works through jdtls (spring-boot.nvim), so it is off while java.lsp = "intellij"')
+    end
+    if require("codeart.settings").disable_plugins.nvim_dap then
+      health.info(who .. ": nvim-dap is disabled, so intellij-lsp.nvim's run and debug are off")
+    else
+      health.info(
+        who
+          .. ": run and debug go through intellij-lsp.nvim's nvim-dap adapter (its Run / Debug lenses,"
+          .. " :IntellijLspRun, :IntellijLspTest)"
+      )
+    end
+    health.info(who .. ": :checkhealth intellij-lsp shows the server, its license and the consent it started with")
   end
   if vim.tbl_contains(languages.names, "cpp") then
     local tool = require("codeart.compile_commands").tool()

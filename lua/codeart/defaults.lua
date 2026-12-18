@@ -165,6 +165,22 @@ M.config = {
       -- endpoints, :SpringBoot) and its jdtls extension. Options go in
       -- config.spring_boot.
       spring = false,
+      -- The language server: "jdtls" (Eclipse JDT LS, with nvim-jdtls) or
+      -- "intellij" (JetBrains' intellij-lsp.nvim, pre-alpha; it downloads
+      -- JetBrains' intellij-server bundle, which needs a license after a
+      -- 30-day trial). Only the one picked is installed and started.
+      lsp = "jdtls",
+      -- intellij only: true passes accept_eula = true to intellij-lsp.nvim.
+      -- Set it only after reading the bundle's EULA.txt. CodeArt never
+      -- accepts the EULA for you; with false the plugin asks on first start.
+      intellij_accept_eula = false,
+    },
+    kotlin = {
+      -- The language server: "kotlin_lsp" (JetBrains' Kotlin LSP) or
+      -- "intellij" (JetBrains' intellij-lsp.nvim, as for java.lsp).
+      lsp = "kotlin_lsp",
+      -- As java.intellij_accept_eula.
+      intellij_accept_eula = false,
     },
     erlang = {
       -- The language server: "elp" (WhatsApp's Erlang Language Platform) or

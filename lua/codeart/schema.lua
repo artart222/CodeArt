@@ -66,6 +66,7 @@ M.config = {
   scrollview = "free",
   snacks = "free",
   spring_boot = "free",
+  intellij_lsp = "free",
   surround = "free",
   telescope = "free",
   todo_comments = "free",
@@ -292,6 +293,8 @@ M.config_types = {
 M.language_pack_values = {
   csharp = { debugger = { "netcoredbg", "sharpdbg" } },
   erlang = { server = { "elp", "erlangls" } },
+  java = { lsp = { "jdtls", "intellij" } },
+  kotlin = { lsp = { "kotlin_lsp", "intellij" } },
 }
 
 -- Values a config.<table>.<option> must be one of (checked by M.types() after
