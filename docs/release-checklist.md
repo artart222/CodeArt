@@ -70,7 +70,7 @@ Pushing the tag runs `.github/workflows/release.yml`, which checks that the tag 
 
 - [ ] CI (including the startup budget), Install, Docs and Sync wiki runs on `main` are green.
 - [ ] The docs site (<https://artart222.github.io/CodeArt/>) and the [wiki](https://github.com/artart222/CodeArt/wiki) show the new version's pages.
-- [ ] The Install workflow covers a fresh install on Linux, macOS and Windows; check by hand that `:CodeArtUpdate` from the previous release works.
+- [ ] The Install workflow covers a fresh install on Linux and Windows, and the Install (macOS) workflow (`install-macos.yml`) on macOS; check by hand that `:CodeArtUpdate` from the previous release works.
 
 ## 7. Announce
 
