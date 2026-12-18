@@ -128,3 +128,12 @@ M.config = {
 To work on one big file with everything on, set `enabled = false`, or turn a feature back on in the buffer: `:set filetype=json` gives the file its language server and Tree-sitter again (it can be slow; folds and completion stay off in that buffer).
 
 snacks.nvim only sees a file whose path is the same as the buffer name, so a file opened through a symlinked folder is not detected. snacks.nvim loads when the first file is read (with `enabled = false` it stays lazy). Options for the module itself go in `config.snacks.bigfile` (for example a different `setup` function); they are merged over the ones above.
+
+## Large repos and monorepos {#large-repos}
+
+The [big-file guard](#big-files) keeps one huge file responsive. In a large repository or a monorepo the slow parts are usually elsewhere: listing files, the file tree and the language servers. What CodeArt already does, and what you can change:
+
+- **File watchers.** neo-tree does not use its libuv file watcher (`use_libuv_file_watcher = false`), so the tree does not watch every folder of a large repo; it refreshes when you use it. neo-tree also hides git-ignored files, dotfiles, `node_modules`, `.cache` and `__pycache__` (`<C-h>` in the tree shows hidden files).
+- **Pickers.** Telescope's file search uses `fd` with `--follow --exclude=.git`, and live grep uses `rg` with `--hidden --glob=!.git/`, so both respect your ignore rules for everything except hidden files in live grep. `<leader>fd` (find directories) also needs `fd`. Search from a subfolder when the repo is very large, or narrow a picker with `config.telescope` / `config.snacks.picker`.
+- **Language servers.** CodeArt starts servers by filetype and leaves the project root and indexing to each server and nvim-lspconfig's defaults. In a monorepo, a server roots itself at the nearest project file (`go.work` / `go.mod`, `package.json`, ...) or the folder Neovim started in. Start Neovim in the sub-project you work on, so the server indexes less. For basedpyright, `config.language_packs.python.extra_roots` adds other project folders to one workspace ([Python](language-packs.md#python)). `:LspInfo` shows the root a server picked.
+- **Big generated files.** Minified bundles and large JSON files open with the heavy features off; see [Big files](#big-files) for the limits.
