@@ -4129,6 +4129,9 @@ R.health = run_checkhealth()
   local file = vim.fs.joinpath(proj, "src", "main", "java", "App.java")
   write(file, "class App {}\n")
   probe = string.format(probe, vim.fs.dirname(file), file)
+  -- The Spring run templates are only offered when mvn (or the project's
+  -- mvnw) is there, so give the project a stand-in mvnw.
+  write(vim.fs.joinpath(proj, vim.fn.has("win32") == 1 and "mvnw.cmd" or "mvnw"), "")
   local base = string.format("install_root_dir = %q", mason)
 
   write(box.user_file, 'return { languages = { "java" }, config = { mason = { ' .. base .. " } } }\n")
