@@ -7771,6 +7771,159 @@ test("remote: CODEART_REMOTE quits when the last UI leaves", function()
   package.loaded["codeart.remote"] = nil
 end)
 
+test("folding: native foldtext and Tree-sitter fallback defaults", function()
+  local box = new_box()
+  write(box.user_file, "return {}\n")
+  local r = boot(
+    box,
+    [[
+    R.foldtext = vim.o.foldtext
+    R.foldmethod = vim.o.foldmethod
+    R.foldexpr = vim.o.foldexpr
+    R.foldlevel = vim.o.foldlevel
+  ]]
+  )
+  eq(r.foldtext, "", "foldtext")
+  eq(r.foldmethod, "expr", "foldmethod")
+  eq(r.foldexpr, "v:lua.vim.treesitter.foldexpr()", "foldexpr")
+  eq(r.foldlevel, 99, "foldlevel")
+end)
+
+test("folding: LspAttach upgrades to vim.lsp.foldexpr() when supported and LspDetach falls back", function()
+  local dir = bigfile_fixtures()
+  local box = new_box()
+  box.env = { CODEART_BF_DIR = dir }
+  write(box.user_file, "return {}\n")
+  local r = boot(
+    box,
+    [[
+    local dir = vim.env.CODEART_BF_DIR
+    vim.lsp.config("codeart_fold_lsp", {
+      cmd = function()
+        return {
+          request = function(method, _, callback)
+            if method == "initialize" then
+              callback(nil, { capabilities = { foldingRangeProvider = true } })
+            elseif method == "shutdown" then
+              callback(nil, nil)
+            end
+            return true, 1
+          end,
+          notify = function() return true end,
+          is_closing = function() return false end,
+          terminate = function() end,
+        }
+      end,
+      filetypes = { "lua" },
+      root_dir = function(_, on_dir) on_dir(vim.fn.getcwd()) end,
+    })
+    vim.lsp.enable("codeart_fold_lsp")
+    vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/small.lua"))
+    local buf = vim.api.nvim_get_current_buf()
+    vim.wait(3000, function()
+      return #vim.lsp.get_clients({ bufnr = buf }) > 0 and vim.wo.foldexpr == "v:lua.vim.lsp.foldexpr()"
+    end, 20)
+    R.attached_clients = #vim.lsp.get_clients({ bufnr = buf })
+    R.attached_method = vim.wo.foldmethod
+    R.attached_expr = vim.wo.foldexpr
+    R.global_expr = vim.go.foldexpr
+    for _, c in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
+      vim.lsp.buf_detach_client(buf, c.id)
+    end
+    vim.wait(2000, function()
+      return vim.wo.foldexpr == "v:lua.vim.treesitter.foldexpr()"
+    end, 20)
+    R.detached_method = vim.wo.foldmethod
+    R.detached_expr = vim.wo.foldexpr
+  ]]
+  )
+  eq(r.attached_clients, 1, "client attached")
+  eq(r.attached_method, "expr", "foldmethod on LspAttach")
+  eq(r.attached_expr, "v:lua.vim.lsp.foldexpr()", "foldexpr on LspAttach")
+  eq(r.global_expr, "v:lua.vim.treesitter.foldexpr()", "global foldexpr stays Tree-sitter")
+  eq(r.detached_method, "expr", "foldmethod on LspDetach")
+  eq(r.detached_expr, "v:lua.vim.treesitter.foldexpr()", "foldexpr falls back on LspDetach")
+end)
+
+test("folding: LspAttach without foldingRangeProvider keeps Tree-sitter folding", function()
+  local dir = bigfile_fixtures()
+  local box = new_box()
+  box.env = { CODEART_BF_DIR = dir }
+  write(box.user_file, "return {}\n")
+  local r = boot(
+    box,
+    [[
+    local dir = vim.env.CODEART_BF_DIR
+    vim.lsp.config("codeart_nofold_lsp", {
+      cmd = function()
+        return {
+          request = function(method, _, callback)
+            if method == "initialize" then
+              callback(nil, { capabilities = {} })
+            elseif method == "shutdown" then
+              callback(nil, nil)
+            end
+            return true, 1
+          end,
+          notify = function() return true end,
+          is_closing = function() return false end,
+          terminate = function() end,
+        }
+      end,
+      filetypes = { "lua" },
+      root_dir = function(_, on_dir) on_dir(vim.fn.getcwd()) end,
+    })
+    vim.lsp.enable("codeart_nofold_lsp")
+    vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/small.lua"))
+    local buf = vim.api.nvim_get_current_buf()
+    vim.wait(3000, function()
+      return #vim.lsp.get_clients({ bufnr = buf }) > 0
+    end, 20)
+    vim.wait(100)
+    R.clients = #vim.lsp.get_clients({ bufnr = buf })
+    R.foldmethod = vim.wo.foldmethod
+    R.foldexpr = vim.wo.foldexpr
+  ]]
+  )
+  eq(r.clients, 1, "client attached")
+  eq(r.foldmethod, "expr", "foldmethod")
+  eq(r.foldexpr, "v:lua.vim.treesitter.foldexpr()", "foldexpr stays Tree-sitter")
+end)
+
+test("folding: bigfile keeps folds off even if a folding-capable LSP attaches", function()
+  if vim.fn.has("win32") == 1 then
+    error("SKIP file paths on Windows are not covered yet", 0)
+  end
+  local dir = bigfile_fixtures()
+  local box = new_box()
+  box.env = { CODEART_BF_DIR = dir }
+  write(box.user_file, "return {}\n")
+  local r = boot(
+    box,
+    [[
+    local dir = vim.env.CODEART_BF_DIR
+    vim.cmd("edit " .. vim.fn.fnameescape(dir .. "/big.lua"))
+    local buf = vim.api.nvim_get_current_buf()
+    vim.wait(300)
+    R.ft = vim.bo[buf].filetype
+    R.flag = vim.b[buf].codeart_bigfile
+    -- Simulate a folding-capable client attaching (even after filetype override).
+    local fake_client = {
+      supports_method = function(_, method) return method == "textDocument/foldingRange" end,
+    }
+    vim.bo[buf].filetype = "lua"
+    require("codeart.plugins.lsp.folding").attach(fake_client, buf)
+    R.foldmethod = vim.wo.foldmethod
+    R.foldenable = vim.wo.foldenable
+    R.foldexpr = vim.wo.foldexpr
+  ]]
+  )
+  eq(r.ft, "bigfile", "bigfile filetype")
+  eq(r.flag, true, "bigfile buffer flag")
+  eq(r.foldmethod, "manual", "foldmethod stays manual")
+  check(not r.foldenable, "foldenable stays false")
+  check(r.foldexpr ~= "v:lua.vim.lsp.foldexpr()", "foldexpr not switched to LSP")
+end)
 ------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")

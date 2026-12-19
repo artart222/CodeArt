@@ -31,6 +31,7 @@ end
 ---@param ctx { buf: integer, ft: string }
 function M.setup(ctx)
   local buf = ctx.buf
+  vim.b[buf].codeart_bigfile = true
   -- Folds: Tree-sitter folds are global ('foldmethod' is "expr" in
   -- options.lua); snacks.util.wo also keeps this for other windows that show
   -- the buffer.

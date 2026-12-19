@@ -90,9 +90,11 @@ opt.timeoutlen = 200
 -- Setting up autocomplete menu.
 opt.completeopt = { "menuone", "noselect" }
 
--- Seting fold settings.
+-- Fold settings: syntax-highlighted closed folds, Tree-sitter fallback
+-- (LspAttach switches to vim.lsp.foldexpr() when a server supports it).
 opt.foldmethod = "expr"
 opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+opt.foldtext = ""
 opt.foldlevel = 99
 
 -- Enables the experimental Lua module loader.

@@ -103,6 +103,16 @@ Fresh installs have **no** parsers until you install some. Neovim may still high
 :checkhealth nvim-treesitter
 ```
 
+## Folding
+
+CodeArt uses Neovim's built-in folding with no extra plugin:
+
+- **`foldtext = ""`** renders closed folds with native syntax highlighting instead of plain text, and `foldlevel = 99` opens files unfolded.
+- **LSP-first, Tree-sitter fallback:** when an attached language server supports `textDocument/foldingRange`, CodeArt switches that buffer's window to `vim.lsp.foldexpr()`. Buffers without an LSP folding provider keep `vim.treesitter.foldexpr()`, and detaching the last folding-capable server falls back to Tree-sitter.
+- **Big files:** buffers flagged by [Big files](#big-files) keep folds off (`foldmethod = "manual"`, `foldenable = false`), even if you later attach a language server.
+
+Standard Neovim fold keys (`za`, `zc`, `zo`, `zM`, `zR`) work out of the box.
+
 ## Big files
 
 A file larger than 1.5 MB, or whose lines are on average longer than 1000 characters (minified JavaScript, one-line JSON), opens with the heavy features off, so Neovim stays responsive. CodeArt uses the `bigfile` module of snacks.nvim for this. The buffer gets the filetype `bigfile`, and then in that buffer only:

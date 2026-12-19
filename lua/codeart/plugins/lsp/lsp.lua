@@ -35,8 +35,10 @@ vim.lsp.config("*", {
   capabilities = get_capabilities(),
 })
 
+local lsp_attach_group = vim.api.nvim_create_augroup("CodeArtLspAttach", { clear = true })
+
 vim.api.nvim_create_autocmd("LspAttach", {
-  group = vim.api.nvim_create_augroup("CodeArtLspAttach", { clear = true }),
+  group = lsp_attach_group,
   callback = function(args)
     local client = vim.lsp.get_client_by_id(args.data.client_id)
     if not client then
@@ -52,6 +54,16 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
     -- Inlay hints (config.inlay_hints) and code lens (config.code_lens).
     require("codeart.plugins.lsp.hints").attach(client, bufnr)
+
+    -- LSP-first folding with Tree-sitter fallback (respects bigfile).
+    require("codeart.plugins.lsp.folding").attach(client, bufnr)
+  end,
+})
+
+vim.api.nvim_create_autocmd("LspDetach", {
+  group = lsp_attach_group,
+  callback = function(args)
+    require("codeart.plugins.lsp.folding").detach(args.data.client_id, args.buf)
   end,
 })
 
