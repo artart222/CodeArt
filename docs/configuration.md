@@ -283,6 +283,42 @@ vim.api.nvim_create_autocmd("FileType", {
 
 Both are optional. `config.other_configs` in `user/settings.lua` still works; it runs before the colorscheme is applied, these two after it.
 
+### Yazi floating file picker
+
+CodeArt already ships [snacks.nvim](https://github.com/folke/snacks.nvim), so you can launch [Yazi](https://yazi-rs.github.io/) as a floating file picker with no extra plugin (requires `yazi` on `PATH` and `disable_plugins.snacks` not set to `true`):
+
+```lua
+-- user/keymaps.lua
+vim.keymap.set("n", "<leader>fy", function()
+  local chooser = vim.fn.tempname()
+  local file = vim.api.nvim_buf_get_name(0)
+  local target = file ~= "" and file or vim.fn.getcwd()
+  require("snacks").terminal.open({ "yazi", "--chooser-file", chooser, target }, {
+    win = {
+      position = "float",
+      width = 0.9,
+      height = 0.9,
+      border = "rounded",
+      on_close = function()
+        vim.schedule(function()
+          if vim.fn.filereadable(chooser) == 1 then
+            local chosen = vim.fn.readfile(chooser)
+            vim.fn.delete(chooser)
+            for _, path in ipairs(chosen) do
+              if path ~= "" then
+                vim.cmd.edit(vim.fn.fnameescape(path))
+              end
+            end
+          end
+        end)
+      end,
+    },
+  })
+end, { desc = "Yazi file picker" })
+```
+
+Pressing Enter in Yazi writes the selected file path(s) to `--chooser-file` and opens them in Neovim once the float closes.
+
 ## Extra plugins
 
 `M.additional_plugins` in `user/settings.lua` accepts lazy.nvim specs too (string or table). It works as before; `user/plugins/` is easier to keep tidy:

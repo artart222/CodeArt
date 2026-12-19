@@ -10,6 +10,10 @@
 
 - **folke/sidekick.nvim as an optional extra** (`config.extras.sidekick`, off by default and separate from the AI extra). It adds GitHub Copilot next edit suggestions and a terminal for AI command-line tools next to CodeCompanion. The terminal toggles on `<leader>aA`, so CodeCompanion keeps `<leader>aa` and `<leader>ai`; `<leader>as`, `<leader>ad`, `<leader>at`, `<leader>af`, `<leader>av`, `<leader>ap` and `<C-.>` are sidekick's keys. In insert mode `<Tab>` (blink.cmp) jumps to or applies a next edit suggestion after the snippet and menu actions; in normal mode `<Tab>` stays bufferline's next buffer. Next edit suggestions need `copilot-language-server` enabled with `vim.lsp.enable`, which CodeArt does not do for you. `disable_plugins.sidekick = true` drops it, options go in `config.sidekick`, and `:checkhealth codeart` lists it with the extras. See [sidekick.nvim](docs/ai.md#sidekick).
 
+### Documentation
+
+- **Yazi floating file picker recipe** using CodeArt's built-in `snacks.nvim` (`Snacks.terminal.open` with `yazi --chooser-file`), added to both the English and Persian configuration guides. See [Yazi floating file picker](docs/configuration.md#yazi-floating-picker).
+
 ## [2.15.0] - 2026-12-17
 
 ### Added

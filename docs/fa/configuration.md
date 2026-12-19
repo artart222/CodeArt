@@ -284,6 +284,42 @@ vim.api.nvim_create_autocmd("FileType", {
 
 خطای این فایل‌ها شروع را متوقف نمی‌کند؛ پیامی نشان داده می‌شود و `:checkhealth codeart` هم آن را گزارش می‌دهد.
 
+### انتخاب‌گر فایل شناور با Yazi {#yazi-floating-picker}
+
+CodeArt از قبل افزونهٔ [snacks.nvim](https://github.com/folke/snacks.nvim) را همراه دارد، پس می‌توانید [Yazi](https://yazi-rs.github.io/) را بدون افزونهٔ اضافه به‌صورت یک پنجرهٔ شناور انتخاب فایل اجرا کنید (نیاز به وجود `yazi` در `PATH` دارد و `disable_plugins.snacks` نباید `true` باشد):
+
+```lua
+-- user/keymaps.lua
+vim.keymap.set("n", "<leader>fy", function()
+  local chooser = vim.fn.tempname()
+  local file = vim.api.nvim_buf_get_name(0)
+  local target = file ~= "" and file or vim.fn.getcwd()
+  require("snacks").terminal.open({ "yazi", "--chooser-file", chooser, target }, {
+    win = {
+      position = "float",
+      width = 0.9,
+      height = 0.9,
+      border = "rounded",
+      on_close = function()
+        vim.schedule(function()
+          if vim.fn.filereadable(chooser) == 1 then
+            local chosen = vim.fn.readfile(chooser)
+            vim.fn.delete(chooser)
+            for _, path in ipairs(chosen) do
+              if path ~= "" then
+                vim.cmd.edit(vim.fn.fnameescape(path))
+              end
+            end
+          end
+        end)
+      end,
+    },
+  })
+end, { desc = "Yazi file picker" })
+```
+
+با زدن Enter در Yazi، مسیر فایل یا فایل‌های انتخاب‌شده در `--chooser-file` نوشته می‌شود و پس از بسته شدن پنجرهٔ شناور در Neovim باز می‌شوند.
+
 ## کلیدهای اضافه در which-key
 
 ```lua
