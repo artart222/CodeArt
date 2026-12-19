@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-19
+
+### Highlights
+
+- **Built-in folding upgrade:** native syntax-highlighted closed folds (`foldtext = ""`) and LSP-first `vim.lsp.foldexpr()` with automatic Tree-sitter fallback, while keeping folds off on big files.
+- **Opt-in JetBrains `intellij-lsp.nvim`** backend for the `java` and `kotlin` language packs (`lsp = "intellij"`), with explicit user EULA opt-in.
+- **Optional `sidekick.nvim` extra** (`config.extras.sidekick`) for Copilot next edit suggestions and an AI CLI terminal alongside CodeCompanion.
+- **New docs & recipes:** large repos / monorepos guidance and a zero-plugin Yazi floating file picker recipe using `snacks.nvim`.
+
 ### Added
 
 - **Built-in folding upgrade** (no new plugin): `foldtext = ""` renders closed folds with native syntax highlighting, and `LspAttach` switches buffers whose language server supports `textDocument/foldingRange` to `vim.lsp.foldexpr()`, falling back to `vim.treesitter.foldexpr()` when no folding-capable server is attached or when it detaches. Buffers flagged by `config.bigfile` keep folds off (`foldmethod = "manual"`, `foldenable = false`). See [Folding](docs/lsp-treesitter.md#folding).
@@ -13,6 +22,14 @@
 ### Documentation
 
 - **Yazi floating file picker recipe** using CodeArt's built-in `snacks.nvim` (`Snacks.terminal.open` with `yazi --chooser-file`), added to both the English and Persian configuration guides. See [Yazi floating file picker](docs/configuration.md#yazi-floating-picker).
+
+- **Large repos and monorepos guide** in English and Persian covering file watchers, pickers, language servers and generated big files. See [Large repos and monorepos](docs/lsp-treesitter.md#large-repos).
+
+- **Release checklist** updated to reflect the separate `Install (macOS)` workflow.
+
+### CI
+
+- **Java pack tests:** added a stand-in `mvnw` wrapper to the Spring test fixture so CI tests do not depend on a system Maven install.
 
 ## [2.15.0] - 2026-12-17
 
