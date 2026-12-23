@@ -7948,7 +7948,7 @@ test("folding: bigfile keeps folds off even if a folding-capable LSP attaches", 
   check(not r.foldenable, "foldenable stays false")
   check(r.foldexpr ~= "v:lua.vim.lsp.foldexpr()", "foldexpr not switched to LSP")
 end)
-test("packs-macos.yml: bounded max-parallel, no Windows-only steps", function()
+test("packs-macos.yml: bounded max-parallel, dynamic matrix, no Windows-only steps", function()
   local wf = read(ROOT .. "/.github/workflows/packs-macos.yml")
   check(wf ~= nil, "packs-macos.yml readable")
   if not wf then
@@ -7960,6 +7960,17 @@ test("packs-macos.yml: bounded max-parallel, no Windows-only steps", function()
   for _, bad in ipairs({ "Windows", "cygpath", "pwsh", "choco", "Ensure unzip", "RUNNER_OS" }) do
     check(not jobs:find(bad, 1, true), "no Windows-only '" .. bad .. "' in packs-macos.yml jobs")
   end
+  check(
+    jobs:find("pack: ${{ fromJSON(needs.select.outputs.matrix) }}", 1, true) ~= nil,
+    "pack matrix comes from fromJSON(needs.select.outputs.matrix)"
+  )
+  check(jobs:find("has_packs: ${{ steps.select.outputs.has_packs }}", 1, true) ~= nil, "select outputs has_packs")
+  check(
+    jobs:find("needs: select\n    if: needs.select.outputs.has_packs == 'true'", 1, true) ~= nil,
+    "pack job skipped on an empty selection (has_packs guard)"
+  )
+  check(not jobs:find("env.SELECTED", 1, true), "no dead env.SELECTED checks")
+  check(not jobs:find("SELECTED:", 1, true), "no SELECTED env")
 end)
 ------------------------------------------------------------------------------
 

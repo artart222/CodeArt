@@ -53,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       packs: ${{ steps.select.outputs.packs }}
+      matrix: ${{ steps.select.outputs.matrix }}
+      has_packs: ${{ steps.select.outputs.has_packs }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -86,12 +88,22 @@ jobs:
           json=$(echo "$packs" | tr ' ' '\n' | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
           echo "packs: $json"
           echo "packs=$json" >> "$GITHUB_OUTPUT"
+          # Only the selected packs that run on macOS become matrix jobs, so
+          # "packs: swift" spawns one macOS job instead of seven that skip.
+          macos="lua python web go rust powershell swift"
+          matrix=$(for p in $packs; do echo "$macos" | tr ' ' '\n' | grep -qx "$p" && echo "$p"; done | jq -c -R -s 'split("\n") | map(select(length > 0)) | unique')
+          if [ "$matrix" = "[]" ]; then has_packs=false; else has_packs=true; fi
+          echo "matrix: $matrix (has_packs=$has_packs)"
+          {
+            echo "matrix=$matrix"
+            echo "has_packs=$has_packs"
+          } >> "$GITHUB_OUTPUT"
 
   macos:
     # macOS. A copy of the config, as the startup smoke job in macos.yml does.
     name: ${{ matrix.pack }} (${{ matrix.os }})
     needs: select
-    if: needs.select.outputs.packs != '[]'
+    if: needs.select.outputs.has_packs == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -101,40 +113,32 @@ jobs:
       max-parallel: 2
       matrix:
         os: [macos-latest]
-        pack: [lua, python, web, go, rust, powershell]
-        include:
-          - os: macos-latest
-            pack: swift
+        pack: ${{ fromJSON(needs.select.outputs.matrix) }}
     env:
       CODEART_INSTALL_TIMEOUT: "1200"
       PACK: ${{ matrix.pack }}
-      SELECTED: ${{ contains(fromJSON(needs.select.outputs.packs), matrix.pack) }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-        if: env.SELECTED == 'true'
 
       - uses: rhysd/action-setup-vim@v1
-        if: env.SELECTED == 'true'
         with:
           neovim: true
           version: stable
 
-      - if: env.SELECTED == 'true' && matrix.pack == 'go'
+      - if: matrix.pack == 'go'
         uses: actions/setup-go@v7
         with:
           go-version: stable
 
       - name: tree-sitter CLI
-        if: env.SELECTED == 'true'
         run: |
           brew install tree-sitter-cli
           tree-sitter --version
 
       - name: Sandbox config with only this pack
-        if: env.SELECTED == 'true'
         run: |
           base="$PWD/.ci-xdg"
           mkdir -p "$base/config/nvim/user" "$base/data" "$base/state" "$base/cache"
@@ -149,18 +153,16 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Install plugins
-        if: env.SELECTED == 'true'
         run: nvim --headless -c "Lazy! restore" -c qa
         timeout-minutes: 15
 
       - name: Install the pack's tools, health, servers attach
-        if: env.SELECTED == 'true'
         working-directory: .ci-xdg/config/nvim
         run: nvim --headless --cmd "luafile scripts/ci/install_check.lua"
         timeout-minutes: 25
 
       - name: Conformance on the pack's fixture
-        if: env.SELECTED == 'true' && hashFiles(format('scripts/ci/fixtures/packs/{0}/**', matrix.pack)) != ''
+        if: hashFiles(format('scripts/ci/fixtures/packs/{0}/**', matrix.pack)) != ''
         working-directory: .ci-xdg/config/nvim
         env:
           CODEART_PACK_STRICT: "1"
