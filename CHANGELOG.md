@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Kotlin tests now run through [neotest-kotlin](https://github.com/ajmal-amirzad/neotest-kotlin)** instead of neotest-gradle. The `kotlin` pack's `<leader>T` now covers Kotest 5 / 6 specs (every spec style, single nested tests and `context` blocks), kotlin.test and JUnit 4 / 5 / 6 tests, in Gradle and Maven projects (wrappers and multi-module builds included), shows compile errors as diagnostics and debugs through nvim-dap. The Gradle 9 report-folder workaround is gone, `:checkhealth codeart` accepts `gradle` or `mvn` for Kotlin tests, and adapter options go in `config.neotest.adapter_options["neotest-kotlin"]`. See [Testing](docs/testing.md#kotlin).
+
 ## [2.16.0] - 2026-12-19
 
 ### Highlights
