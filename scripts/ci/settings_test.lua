@@ -7966,7 +7966,7 @@ test("packs-macos.yml: bounded max-parallel, dynamic matrix, no Windows-only ste
   )
   check(jobs:find("has_packs: ${{ steps.select.outputs.has_packs }}", 1, true) ~= nil, "select outputs has_packs")
   check(
-    jobs:find("needs: select\n    if: needs.select.outputs.has_packs == 'true'", 1, true) ~= nil,
+    jobs:find("needs: select%s+if: needs%.select%.outputs%.has_packs == 'true'") ~= nil,
     "pack job skipped on an empty selection (has_packs guard)"
   )
   check(not jobs:find("env.SELECTED", 1, true), "no dead env.SELECTED checks")
