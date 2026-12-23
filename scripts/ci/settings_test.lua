@@ -3972,39 +3972,63 @@ R.roots = require("codeart.languages.util").python_roots(true)
   check(#issues == 1 and issues[1].path == "config.language_packs.python.extra_roots", vim.inspect(issues))
 end)
 
-test("kotlin: neotest-gradle runs Kotlin tests, neotest-java keeps Java ones", function()
+test("kotlin: neotest-kotlin runs Kotlin tests (Gradle or Maven), neotest-java keeps Java ones", function()
   local box = new_box()
-  local proj = vim.fs.joinpath(box.dir, "kt")
-  write(vim.fs.joinpath(proj, "build.gradle.kts"), "")
   local probe = [[
--- Stand-ins for the adapters: both claim every *Test file, as the real ones do.
-local claims = function(f) return vim.fs.basename(f):match("Test%%.%%w+$") ~= nil end
-package.loaded["neotest-gradle"] = {
-  name = "gradle-test",
-  root = function() return %q end,
-  is_test_file = claims,
-  build_spec = function() return { command = "gradle test", context = { test_resuls_directory = "null/test" } } end,
+-- Stand-ins for the adapters. neotest-kotlin is callable like the real one
+-- and claims *Test/*Tests/*Spec/*IT .kt files; neotest-java claims *Test files.
+local got
+local kotlin = { name = "neotest-kotlin" }
+kotlin.is_test_file = function(f)
+  local n = vim.fs.basename(f)
+  return f:match("%.kt$") ~= nil and (n:match("Tests?%.kt$") or n:match("Spec%.kt$") or n:match("IT%.kt$")) ~= nil
+end
+setmetatable(kotlin, { __call = function(self, opts) got = opts; return self end })
+package.loaded["neotest-kotlin"] = kotlin
+package.loaded["neotest-java"] = {
+  name = "neotest-java",
+  is_test_file = function(f) return vim.fs.basename(f):match("Test%.%w+$") ~= nil and f:match("%.java$") ~= nil end,
 }
-package.loaded["neotest-java"] = { name = "neotest-java", is_test_file = claims }
-local spec = require("lazy.core.config").spec.plugins["neotest-gradle"]
+local plugins = require("lazy.core.config").spec.plugins
+local spec = plugins["neotest-kotlin"]
 R.spec = spec ~= nil and spec.enabled ~= false
+R.url = spec and spec[1]
+R.gradle = plugins["neotest-gradle"] ~= nil
+-- What lua/codeart/plugins/neotest.lua hands the packs when neotest loads.
+require("codeart.settings").config.neotest = { adapter_options = { ["neotest-kotlin"] = { gradle = { args = { "--offline" } } } } }
 local L = require("codeart.languages")
 local kt = L.get("kotlin").test()
 local java = L.get("java").test()
-R.kt = { kt.is_test_file("/p/src/test/kotlin/MathTest.kt"), kt.is_test_file("/p/src/test/java/MathTest.java") }
+R.name = kt.name
+R.opts = got
+R.kt = {
+  kt.is_test_file("/p/src/test/kotlin/MathTest.kt"),
+  kt.is_test_file("/p/src/test/kotlin/MathSpec.kt"),
+  kt.is_test_file("/p/src/test/java/MathTest.java"),
+}
 R.java = { java.is_test_file("/p/src/test/kotlin/MathTest.kt"), java.is_test_file("/p/src/test/java/MathTest.java") }
-local tree = { data = function() return { path = %q } end }
-R.dir = kt.build_spec({ tree = tree }).context.test_resuls_directory
 R.runners = require("codeart.health").test_runners.kotlin
 ]]
-  probe = string.format(probe, proj, vim.fs.joinpath(proj, "src", "test", "kotlin", "MathTest.kt"))
-  write(box.user_file, 'return { languages = { "java", "kotlin" } }\n')
+  write(
+    box.user_file,
+    'return { languages = { "java", "kotlin" }, neotest = { adapter_options = { ["neotest-kotlin"] = { gradle = { args = { "--offline" } } } } } }\n'
+  )
   local r = boot(box, probe)
-  eq(r.spec, true, "neotest-gradle is a test plugin of the kotlin pack")
-  eq(r.kt, { true, false }, "the Kotlin adapter takes only .kt files")
+  eq(r.spec, true, "neotest-kotlin is a test plugin of the kotlin pack")
+  eq(r.url, "ajmal-amirzad/neotest-kotlin", "the adapter's repository")
+  eq(r.gradle, false, "neotest-gradle is no longer installed")
+  eq(r.name, "neotest-kotlin", "the adapter is used as is, without a wrapper")
+  eq(r.opts, { gradle = { args = { "--offline" } } }, "config.neotest.adapter_options reach the adapter")
+  eq(r.kt, { true, true, false }, "the Kotlin adapter takes .kt tests and Kotest specs, not .java files")
   eq(r.java, { false, true }, "neotest-java leaves .kt files alone")
-  eq(r.dir, vim.fs.joinpath(proj, "build", "test-results", "test"), "Gradle 9 report folder fallback")
-  eq(r.runners, { "gradle" }, "health checks for gradle")
+  eq(r.runners, { "gradle", "mvn" }, "health accepts gradle or mvn")
+end)
+
+test("kotlin: neotest-kotlin is not installed without the kotlin pack", function()
+  local box = new_box()
+  write(box.user_file, 'return { languages = { "java" } }\n')
+  local r = boot(box, [[R.spec = require("lazy.core.config").spec.plugins["neotest-kotlin"] ~= nil]])
+  eq(r.spec, false, "no Kotlin adapter without the kotlin pack")
 end)
 
 test("erlang: elp by default, erlangls by setting; only the picked server is installed and started", function()

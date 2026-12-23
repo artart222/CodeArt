@@ -59,31 +59,13 @@ return {
       },
     })
   end,
-  -- neotest-gradle runs `gradle test --tests ...` and reads the JUnit XML
-  -- reports (JUnit 4/5, kotlin.test; not Kotest specs). It also matches
-  -- *Test.java, so CodeArt hands it only Kotlin files and leaves Java
-  -- tests to neotest-java (java pack).
-  test_plugins = { { "weilbith/neotest-gradle" } },
+  -- neotest-kotlin runs Kotest (5 and 6) specs, kotlin.test and JUnit 4/5/6
+  -- tests through Gradle (gradlew when there is one) or Maven (mvnw), in
+  -- multi-module builds too, and reads the JUnit XML reports. It only takes
+  -- .kt files; Java tests stay with neotest-java (java pack).
+  test_plugins = { { "ajmal-amirzad/neotest-kotlin" } },
   test = function()
-    local gradle = require("codeart.languages.util").neotest_adapter("neotest-gradle", {})
-    return setmetatable({
-      name = "codeart-kotlin-gradle",
-      is_test_file = function(file)
-        return file:match("%.kt$") ~= nil and gradle.is_test_file(file)
-      end,
-      -- neotest-gradle asks Gradle for `testResultsDir`, a property Gradle 9
-      -- removed (it answers "null"); fall back to the default report folder.
-      build_spec = function(args)
-        local spec = gradle.build_spec(args)
-        local ctx = spec and spec.context
-        local dir = ctx and ctx.test_resuls_directory or ""
-        if ctx and (dir == "" or vim.fn.isdirectory(vim.fs.dirname(dir)) == 0) then
-          local project = gradle.root(args.tree:data().path)
-          ctx.test_resuls_directory = vim.fs.joinpath(project, "build", "test-results", "test")
-        end
-        return spec
-      end,
-    }, { __index = gradle })
+    return require("codeart.languages.util").neotest_adapter("neotest-kotlin", {})
   end,
   mason = intellij and {} or {
     { "kotlin-lsp", needs = "java" },
