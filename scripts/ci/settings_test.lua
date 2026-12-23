@@ -7948,6 +7948,19 @@ test("folding: bigfile keeps folds off even if a folding-capable LSP attaches", 
   check(not r.foldenable, "foldenable stays false")
   check(r.foldexpr ~= "v:lua.vim.lsp.foldexpr()", "foldexpr not switched to LSP")
 end)
+test("packs-macos.yml: bounded max-parallel, no Windows-only steps", function()
+  local wf = read(ROOT .. "/.github/workflows/packs-macos.yml")
+  check(wf ~= nil, "packs-macos.yml readable")
+  if not wf then
+    return
+  end
+  local mp = tonumber(wf:match("\n%s+max%-parallel:%s*(%d+)"))
+  check(mp ~= nil and mp >= 1 and mp <= 3, "max-parallel set to 1..3 (got " .. tostring(mp) .. ")")
+  local jobs = wf:match("\njobs:(.*)$") or ""
+  for _, bad in ipairs({ "Windows", "cygpath", "pwsh", "choco", "Ensure unzip", "RUNNER_OS" }) do
+    check(not jobs:find(bad, 1, true), "no Windows-only '" .. bad .. "' in packs-macos.yml jobs")
+  end
+end)
 ------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")
