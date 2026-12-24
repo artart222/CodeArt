@@ -131,6 +131,11 @@ M.config = {
   -- (docs/language-packs.md#pack-options).
   language_packs = {
     auto_install = true,
+    lua = {
+      -- The language server: "lua_ls" (lua-language-server) or "emmylua_ls"
+      -- (EmmyLuaLs). Only the one picked is installed and started.
+      lsp = "lua_ls",
+    },
     web = {
       -- The page "Launch Chrome against localhost" opens (Vite's dev server;
       -- Create React App and Next.js use http://localhost:3000).
