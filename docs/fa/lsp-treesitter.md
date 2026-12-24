@@ -139,6 +139,55 @@ M.config = {
 
 snacks.nvim فقط فایلی را تشخیص می‌دهد که مسیرش با نام بافر یکی باشد؛ پس فایلی که از راه یک پوشهٔ symlink باز شود تشخیص داده نمی‌شود. snacks.nvim هنگام خواندن اولین فایل بارگذاری می‌شود (با `enabled = false` همچنان تنبل می‌ماند). گزینه‌های خود ماژول (مثلاً تابع `setup` دیگر) در `config.snacks.bigfile` می‌روند و روی گزینه‌های بالا ادغام می‌شوند.
 
+## فایل‌های CSV و TSV {#csv-tsv}
+
+Neovim فایل‌های ‏`.csv` و ‏`.tsv` را با filetypeهای `csv` و `tsv` باز می‌کند و رنگ‌آمیزی می‌کند، اما آن‌ها را به‌صورت متن ساده نشان می‌دهد و ردیف‌های بلند شکسته می‌شوند. چند دستور داخلی خواندن فایل‌های عریض را آسان‌تر می‌کند:
+
+- ‏`:setlocal nowrap` شکستن خط‌ها را در این پنجره خاموش می‌کند تا هر ردیف در یک خط صفحه بماند.
+- ‏`zl` / ‏`zh` پنجره را یک ستون به راست یا چپ می‌برند، و ‏`zL` / ‏`zH` آن را به اندازهٔ نیم صفحه جابه‌جا می‌کنند. حرکت مکان‌نما از لبهٔ پنجره هم صفحه را جابه‌جا می‌کند.
+- وقتی مکان‌نما روی یک مقدار است، ‏`*` همان متن را در جاهای دیگر پیدا می‌کند و دنبال کردن مقدارهای یک ستون در طول فایل را آسان می‌کند.
+
+فایل CSV یا TSV بزرگ‌تر از ۱٫۵ مگابایت، یا با خط‌هایی که میانگینشان از ۱۰۰۰ نویسه بیشتر است، یک [فایل بزرگ](#big-files) است: filetype آن `bigfile` می‌شود و امکانات سنگین خاموش می‌مانند. رنگ‌آمیزی `csv` یا `tsv` روشن می‌ماند.
+
+### ستون‌های هم‌تراز با csvview.nvim
+
+برای ستون‌هایی که زیر هم ردیف می‌شوند و ردیف سرصفحه (header) که بالای پنجره ثابت می‌ماند، [csvview.nvim](https://github.com/hat0uma/csvview.nvim) را به‌عنوان یکی از [افزونه‌های خودتان](configuration.md#user-plugins) اضافه کنید. این افزونه هم‌ترازی را با virtual text نمایش می‌دهد، پس خود فایل تغییر نمی‌کند، و شکستن خط‌ها را در بافرهایی که نمایش می‌دهد خاموش می‌کند. این مشخصه نمایش را برای فایل‌های `csv` و `tsv` روشن می‌کند:
+
+```lua
+-- user/plugins/csvview.lua
+return {
+  "hat0uma/csvview.nvim",
+  ft = { "csv", "tsv" },
+  cmd = { "CsvViewEnable", "CsvViewDisable", "CsvViewToggle" },
+  opts = {},
+  config = function(_, opts)
+    require("csvview").setup(opts)
+    local function enable(buf)
+      -- Leave files that the big-file guard flagged as plain text.
+      if vim.api.nvim_buf_is_valid(buf) and not vim.b[buf].codeart_bigfile then
+        vim.api.nvim_buf_call(buf, function()
+          vim.cmd.CsvViewEnable()
+        end)
+      end
+    end
+    vim.api.nvim_create_autocmd("FileType", {
+      pattern = { "csv", "tsv" },
+      callback = function(ev)
+        enable(ev.buf)
+      end,
+    })
+    -- The file that loaded the plugin has already fired FileType.
+    if vim.tbl_contains({ "csv", "tsv" }, vim.bo.filetype) then
+      enable(vim.api.nvim_get_current_buf())
+    end
+  end,
+}
+```
+
+lazy.nvim افزونه را در اجرای بعدی Neovim نصب می‌کند. ‏`:CsvViewToggle` نمایش را در بافر جاری خاموش یا روشن می‌کند، و ‏`:CsvViewInfo` جداکننده و اندازه‌ای را که تشخیص داده نشان می‌دهد.
+
+یک فایل CSV یا TSV بزرگ هم افزونه را بارگذاری می‌کند، چون Neovim پیش از آنکه [محافظ فایل‌های بزرگ](#big-files) filetype را به `bigfile` تغییر دهد، filetype را `csv` یا `tsv` قرار می‌دهد. این مشخصه نمایش را برای آن فایل‌ها روشن نمی‌کند تا سبک بمانند. اگر نمایش هم‌تراز را آنجا بخواهید، ‏`:CsvViewToggle` همچنان کار می‌کند، اما تجزیهٔ یک فایل خیلی بزرگ ممکن است کند باشد.
+
 ## مخزن‌های بزرگ و monorepoها {#large-repos}
 
 [محافظ فایل‌های بزرگ](#big-files) یک فایل خیلی بزرگ را روان نگه می‌دارد. در یک مخزن بزرگ یا monorepo، بخش‌های کند معمولاً جای دیگری هستند: فهرست کردن فایل‌ها، درخت فایل و سرورهای زبان. آنچه CodeArt از قبل انجام می‌دهد و آنچه می‌توانید تغییر دهید:
