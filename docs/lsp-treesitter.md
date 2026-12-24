@@ -139,6 +139,55 @@ To work on one big file with everything on, set `enabled = false`, or turn a fea
 
 snacks.nvim only sees a file whose path is the same as the buffer name, so a file opened through a symlinked folder is not detected. snacks.nvim loads when the first file is read (with `enabled = false` it stays lazy). Options for the module itself go in `config.snacks.bigfile` (for example a different `setup` function); they are merged over the ones above.
 
+## CSV and TSV files {#csv-tsv}
+
+Neovim opens `.csv` and `.tsv` files with the `csv` and `tsv` filetypes and highlights them, but it shows them as plain text, and long rows wrap. A few built-in commands make wide files easier to read:
+
+- `:setlocal nowrap` turns line wrapping off in this window, so each row stays on one screen line.
+- `zl` / `zh` scroll the window one column to the right or left, and `zL` / `zH` scroll it by half a screen. Moving the cursor past the edge scrolls too.
+- With the cursor on a value, `*` finds the same text elsewhere, which helps follow one column's values down the file.
+
+A CSV or TSV larger than 1.5 MB, or whose lines average more than 1000 characters, is a [big file](#big-files): its filetype becomes `bigfile`, and the heavy features stay off. The `csv` or `tsv` highlighting stays on.
+
+### Aligned columns with csvview.nvim
+
+For columns that line up and a header row that stays at the top of the window, add [csvview.nvim](https://github.com/hat0uma/csvview.nvim) as one of [your plugins](configuration.md#your-plugins-userplugins). It draws the alignment with virtual text, so the file itself is not changed, and it turns wrapping off in the buffers it shows. This spec turns the view on for `csv` and `tsv` files:
+
+```lua
+-- user/plugins/csvview.lua
+return {
+  "hat0uma/csvview.nvim",
+  ft = { "csv", "tsv" },
+  cmd = { "CsvViewEnable", "CsvViewDisable", "CsvViewToggle" },
+  opts = {},
+  config = function(_, opts)
+    require("csvview").setup(opts)
+    local function enable(buf)
+      -- Leave files that the big-file guard flagged as plain text.
+      if vim.api.nvim_buf_is_valid(buf) and not vim.b[buf].codeart_bigfile then
+        vim.api.nvim_buf_call(buf, function()
+          vim.cmd.CsvViewEnable()
+        end)
+      end
+    end
+    vim.api.nvim_create_autocmd("FileType", {
+      pattern = { "csv", "tsv" },
+      callback = function(ev)
+        enable(ev.buf)
+      end,
+    })
+    -- The file that loaded the plugin has already fired FileType.
+    if vim.tbl_contains({ "csv", "tsv" }, vim.bo.filetype) then
+      enable(vim.api.nvim_get_current_buf())
+    end
+  end,
+}
+```
+
+lazy.nvim installs the plugin the next time Neovim starts. `:CsvViewToggle` turns the view off or on in the current buffer, and `:CsvViewInfo` shows the delimiter and the size it detected.
+
+A big CSV or TSV still loads the plugin, because Neovim sets the `csv` or `tsv` filetype before the [big-file guard](#big-files) changes it to `bigfile`. The spec does not turn the view on for those files, so they stay light. `:CsvViewToggle` still works there if you want the aligned view, but parsing a very large file can be slow.
+
 ## Large repos and monorepos {#large-repos}
 
 The [big-file guard](#big-files) keeps one huge file responsive. In a large repository or a monorepo the slow parts are usually elsewhere: listing files, the file tree and the language servers. What CodeArt already does, and what you can change:
