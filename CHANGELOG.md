@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-24
+
+### Highlights
+
+- **Kotlin tests with neotest-kotlin:** the `kotlin` pack's `<leader>T` now runs Kotest 5 / 6, kotlin.test and JUnit 4 / 5 / 6 in Gradle and Maven projects.
+- **Opt-in EmmyLuaLs for the `lua` pack** (`config.language_packs.lua.lsp = "emmylua_ls"`), with `lua_ls` staying the default.
+- **New docs recipe:** viewing CSV and TSV files, including an opt-in `csvview.nvim` setup that respects the big-file guard.
+
 ### Added
 
 - **EmmyLuaLs as an opt-in language server for the `lua` pack** (`config.language_packs.lua.lsp`). `lsp = "emmylua_ls"` uses [EmmyLuaLs](https://github.com/EmmyLuaLs/emmylua-analyzer-rust) instead of the default `"lua_ls"`. The pack then installs Mason's `emmylua_ls` instead of `lua-language-server`, and mason-lspconfig does not start the server that was not picked, even if it is installed. stylua, local-lua-debugger and neotest-plenary stay the same. `:checkhealth codeart` says which server is in use, and an unknown `lsp` value is reported and falls back to lua_ls. See [Lua](docs/language-packs.md#lua).
@@ -9,6 +17,10 @@
 ### Changed
 
 - **Kotlin tests now run through [neotest-kotlin](https://github.com/ajmal-amirzad/neotest-kotlin)** instead of neotest-gradle. The `kotlin` pack's `<leader>T` now covers Kotest 5 / 6 specs (every spec style, single nested tests and `context` blocks), kotlin.test and JUnit 4 / 5 / 6 tests, in Gradle and Maven projects (wrappers and multi-module builds included), shows compile errors as diagnostics and debugs through nvim-dap. The Gradle 9 report-folder workaround is gone, `:checkhealth codeart` accepts `gradle` or `mvn` for Kotlin tests, and adapter options go in `config.neotest.adapter_options["neotest-kotlin"]`. See [Testing](docs/testing.md#kotlin).
+
+### Documentation
+
+- **CSV and TSV viewing recipe** next to the big-files section, in English and Persian. It covers the built-in ways to read wide files (`:setlocal nowrap`, `zl`/`zh`/`zL`/`zH`, `*`), how the big-file guard treats large CSV and TSV files, and an opt-in [csvview.nvim](https://github.com/hat0uma/csvview.nvim) spec that lines up columns but leaves files flagged by the big-file guard as plain text. See [CSV and TSV files](docs/lsp-treesitter.md#csv-tsv).
 
 ## [2.16.0] - 2026-12-19
 
