@@ -4031,6 +4031,92 @@ test("kotlin: neotest-kotlin is not installed without the kotlin pack", function
   eq(r.spec, false, "no Kotlin adapter without the kotlin pack")
 end)
 
+test("lua: lua_ls by default, emmylua_ls by setting; only the picked server is installed and started", function()
+  local box = new_box()
+  local probe = [[
+local tools = require("codeart.languages").get_tools()
+R.lsp = tools.lsp
+R.mason = vim.tbl_map(function(m) return m.name end, tools.mason)
+R.exclude = tools.lsp_exclude
+R.lua_ls_hints = tools.lsp_config.lua_ls ~= nil
+    and tools.lsp_config.lua_ls.settings.Lua.hint.enable
+R.formatters = tools.formatters_by_ft.lua
+R.auto_exclude = nil
+local ok, ms = pcall(require, "mason-lspconfig.settings")
+if ok and type(ms.current) == "table" and type(ms.current.automatic_enable) == "table" then
+  R.auto_exclude = ms.current.automatic_enable.exclude
+end
+R.health = run_checkhealth()
+]]
+  local function sorted(t)
+    t = vim.deepcopy(t or {})
+    table.sort(t)
+    return t
+  end
+
+  -- Default: unchanged, lua_ls.
+  local r = boot(box, probe)
+  eq(r.lsp, { "lua_ls" }, "default servers")
+  eq(r.mason, { "lua-language-server", "stylua", "local-lua-debugger-vscode" }, "default mason packages")
+  eq(sorted(r.exclude), { "emmylua_ls", "stylua" }, "emmylua_ls is never started next to lua_ls")
+  eq(r.lua_ls_hints, true, "lua_ls inlay hints asked for")
+  check(r.health:find("lua: language server lua_ls", 1, true), "health names lua_ls")
+  eq(r.issues, {}, "issues by default")
+
+  write(box.user_file, 'return { config = { language_packs = { lua = { lsp = "lua_ls" } } } }\n')
+  r = boot(box, probe)
+  eq(r.lsp, { "lua_ls" }, "explicit lua_ls")
+  eq(r.mason, { "lua-language-server", "stylua", "local-lua-debugger-vscode" }, "explicit lua_ls mason packages")
+  eq(r.issues, {}, "issues with explicit lua_ls")
+
+  -- Opt-in emmylua_ls.
+  write(box.user_file, 'return { config = { language_packs = { lua = { lsp = "emmylua_ls" } } } }\n')
+  r = boot(box, probe)
+  eq(r.lsp, { "emmylua_ls" }, "servers with emmylua_ls")
+  eq(
+    r.mason,
+    { "emmylua_ls", "stylua", "local-lua-debugger-vscode" },
+    "Mason installs emmylua_ls, not lua-language-server"
+  )
+  eq(sorted(r.exclude), { "lua_ls", "stylua" }, "lua_ls is never started next to emmylua_ls")
+  eq(r.lua_ls_hints, false, "no lua_ls config with emmylua_ls")
+  eq(r.formatters, { "stylua" }, "stylua unchanged")
+  check(r.health:find("lua: language server emmylua_ls", 1, true), "health names emmylua_ls")
+  eq(r.issues, {}, "issues with emmylua_ls")
+  if r.auto_exclude then
+    check(
+      vim.tbl_contains(r.auto_exclude, "lua_ls"),
+      "mason-lspconfig excludes lua_ls: " .. vim.inspect(r.auto_exclude)
+    )
+    check(not vim.tbl_contains(r.auto_exclude, "emmylua_ls"), "mason-lspconfig does not exclude emmylua_ls")
+  end
+
+  -- Unknown values fall back to lua_ls and are reported.
+  write(box.user_file, 'return { config = { language_packs = { lua = { lsp = "emmylua" } } } }\n')
+  r = boot(box, probe)
+  eq(r.lsp, { "lua_ls" }, "an unknown value falls back to lua_ls")
+  eq(r.mason, { "lua-language-server", "stylua", "local-lua-debugger-vscode" }, "unknown value mason packages")
+  check(r.health:find("language server lua_ls", 1, true) ~= nil, "unknown value falls back to lua_ls in health")
+  local wrong = require("codeart.schema").types({ config = { language_packs = { lua = { lsp = "emmylua" } } } })
+  check(
+    #wrong == 1
+      and wrong[1].message == '`config.language_packs.lua.lsp` should be "lua_ls" or "emmylua_ls" (got "emmylua")',
+    vim.inspect(wrong)
+  )
+  local typ = require("codeart.schema").types({ config = { language_packs = { lua = { lsp = 1 } } } })
+  check(#typ == 1 and typ[1].message:find("should be a string", 1, true), "type issue: " .. vim.inspect(typ))
+  eq(require("codeart.defaults").config.language_packs.lua.lsp, "lua_ls", "default lua.lsp")
+
+  -- Without the lua pack, the option changes nothing.
+  write(
+    box.user_file,
+    'return { languages = { "python" }, config = { language_packs = { lua = { lsp = "emmylua_ls" } } } }\n'
+  )
+  r = boot(box, probe)
+  check(not vim.tbl_contains(r.lsp, "emmylua_ls"), "no emmylua_ls without the lua pack")
+  check(not r.health:find("lua: language server", 1, true), "no lua health line without the lua pack")
+end)
+
 test("erlang: elp by default, erlangls by setting; only the picked server is installed and started", function()
   local box = new_box()
   local proj = vim.fs.joinpath(box.dir, "erl")

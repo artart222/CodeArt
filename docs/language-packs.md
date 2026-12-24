@@ -22,7 +22,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 
 | Pack | Language servers | Formatter | Linter | Debugger | Needs on PATH |
 |------|------------------|-----------|--------|----------|---------------|
-| `lua` | lua_ls | stylua ¹ | lua_ls | local-lua-debugger | Node.js and luajit (or lua 5.1–5.4) for debugging |
+| `lua` | lua_ls, or emmylua_ls by setting ([Lua](#lua)) | stylua ¹ | the server | local-lua-debugger | Node.js and luajit (or lua 5.1–5.4) for debugging |
 | `python` | basedpyright, ruff | ruff format | ruff (server) | debugpy | Python |
 | `web` | vtsls, html, cssls, jsonls, eslint | prettier ² | eslint (server) | js-debug (Node.js and Chrome) | Node.js / npm |
 | `go` | gopls | goimports, gofumpt | gopls | delve | Go |
@@ -52,7 +52,7 @@ Restart Neovim. Missing tools and parsers install in the background a moment aft
 | `r` | r_language_server (the R languageserver) | air ⁹, else styler (through the server) | lintr (through the server) | – | R (Mason builds the languageserver with it); make and a C compiler for [R.nvim](#r)'s console |
 | `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (through clojure-lsp) | clj-kondo (through clojure-lsp) | – | The Clojure CLI or Leiningen (and a JDK) for the REPL and the tasks |
 
-1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere lua_ls formats, so files outside your projects keep their style.
+1. Only in projects with a `stylua.toml` or `.stylua.toml`. Elsewhere the language server (lua_ls or emmylua_ls) formats, so files outside your projects keep their style.
 2. A project's own prettier in `node_modules` wins over Mason's.
 3. rustfmt comes with rustup, not Mason.
 4. Only in projects with a `.clang-format` file. Elsewhere clangd formats.
@@ -132,6 +132,7 @@ M.config = {
 
 | Option | Default | What it does |
 |--------|---------|--------------|
+| `lua.lsp` | `"lua_ls"` | `"emmylua_ls"`: [EmmyLuaLs](#lua) instead of lua-language-server |
 | `web.chrome_url` | `"http://localhost:5173"` | The page **Launch Chrome against localhost** opens (see [Debugging](debugging.md#front-ends-in-chrome)) |
 | `csharp.razor` | `false` | Razor and Blazor (`.razor`, `.cshtml`) through roslyn.nvim (see [C# and .NET](#csharp)) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim and its `:Dotnet` command (see [C# and .NET](#csharp)) |
@@ -368,6 +369,23 @@ The `r` pack needs R on PATH ([CRAN](https://cran.r-project.org/), `brew install
 | `\kr` | Render the R Markdown or Quarto file |
 
 The first time it starts R, R.nvim builds two small helpers (rnvimserver and the nvimcom R package), which needs make and a C compiler (Rtools on Windows). R.nvim's own language server is off, so completion and diagnostics come from one server; its options go in `config.r_nvim`, and `language_packs.r.r_nvim = false` turns it off. `<leader>R` offers `Rscript <file>`, rendering an R Markdown file, and in a package (a `DESCRIPTION` file) `R CMD INSTALL .`, `R CMD build .` and `testthat::test_local()`.
+
+### Lua {#lua}
+
+The `lua` pack (the default pack) has two language servers; `language_packs.lua.lsp` picks one, and only that one is installed and started:
+
+```lua
+M.config = {
+  language_packs = {
+    lua = { lsp = "lua_ls" }, -- or "emmylua_ls"
+  },
+}
+```
+
+- **`"lua_ls"` (default)**: [lua-language-server](https://luals.github.io/) (Mason's `lua-language-server`).
+- **`"emmylua_ls"`**: [EmmyLuaLs](https://github.com/EmmyLuaLs/emmylua-analyzer-rust), a Lua language server written in Rust (Mason's `emmylua_ls`, server name `emmylua_ls` in nvim-lspconfig). It reads its own `.emmyrc.json` / `.emmyrc.lua` and also lua_ls' `.luarc.json`. Inlay hints and code lens are on, as for lua_ls.
+
+If both are installed in Mason (after switching), the other one is not started. Everything else in the pack stays the same: stylua formats in projects with a `stylua.toml` (elsewhere the server formats), local-lua-debugger debugs, and neotest-plenary runs plenary tests. An unknown `lsp` value is reported after startup and in `:checkhealth codeart`, and lua_ls is used. `:checkhealth codeart` says which server is in use.
 
 ### Erlang {#erlang}
 

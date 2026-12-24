@@ -566,6 +566,16 @@ local function check_languages()
   if #m.install == 0 and #m.parsers == 0 and #m.skipped == 0 then
     health.ok("Every pack tool and parser is installed")
   end
+  if vim.tbl_contains(languages.names, "lua") then
+    -- (A value other than "lua_ls" / "emmylua_ls" is reported with the
+    -- settings types and means "lua_ls".)
+    local emmylua = require("codeart.languages.util").option("lua", "lsp") == "emmylua_ls"
+    health.ok(
+      emmylua
+          and 'lua: language server emmylua_ls (language_packs.lua.lsp = "lua_ls" switches back to lua-language-server)'
+        or 'lua: language server lua_ls (language_packs.lua.lsp = "emmylua_ls" switches to EmmyLuaLs)'
+    )
+  end
   if vim.tbl_contains(languages.names, "web") then
     if require("codeart.settings").disable_plugins.schemastore then
       health.info("SchemaStore.nvim is disabled (disable_plugins.schemastore = true)")

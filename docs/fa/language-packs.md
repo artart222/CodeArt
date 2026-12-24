@@ -22,7 +22,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 
 | بسته | سرور زبان | قالب‌بند | lint | دیباگر | پیش‌نیاز روی PATH |
 |------|-----------|----------|------|--------|-------------------|
-| `lua` | lua_ls | stylua ¹ | lua_ls | local-lua-debugger | برای دیباگ: Node.js و luajit (یا lua 5.1 تا 5.4) |
+| `lua` | lua_ls، یا با تنظیم emmylua_ls ([Lua](#lua)) | stylua ¹ | خود سرور | local-lua-debugger | برای دیباگ: Node.js و luajit (یا lua 5.1 تا 5.4) |
 | `python` | basedpyright و ruff | ruff format | ruff (سرور) | debugpy | Python |
 | `web` | vtsls، html، cssls، jsonls، eslint | prettier ² | eslint (سرور) | js-debug (Node.js و Chrome) | Node.js / npm |
 | `go` | gopls | goimports و gofumpt | gopls | delve | Go |
@@ -52,7 +52,7 @@ Neovim را دوباره باز کنید. ابزارها و پارسرهای ن�
 | `r` | r_language_server (languageserver زبان R) | air ⁹، وگرنه styler (از راه سرور) | lintr (از راه سرور) | – | R (Mason سرور را با همین R می‌سازد)؛ make و یک کامپایلر C برای کنسول [R.nvim](#r) |
 | `clojure` | clojure_lsp ([clojure-lsp](#clojure)) | cljfmt (از راه clojure-lsp) | clj-kondo (از راه clojure-lsp) | – | Clojure CLI یا Leiningen (و یک JDK) برای REPL و کارها |
 
-1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر lua_ls قالب‌بندی می‌کند.
+1. فقط در پروژه‌هایی که فایل `stylua.toml` یا `.stylua.toml` دارند؛ جاهای دیگر language server (یعنی lua_ls یا emmylua_ls) قالب‌بندی می‌کند.
 2. اگر پروژه prettier خودش را در `node_modules` داشته باشد، همان استفاده می‌شود.
 3. rustfmt همراه rustup نصب می‌شود، نه با Mason.
 4. فقط در پروژه‌هایی که فایل `.clang-format` دارند؛ جاهای دیگر clangd قالب‌بندی می‌کند.
@@ -130,6 +130,7 @@ M.config = {
 
 | گزینه | پیش‌فرض | کارش |
 |-------|---------|------|
+| `lua.lsp` | `"lua_ls"` | مقدار `"emmylua_ls"`: ‏[EmmyLuaLs](#lua) به جای lua-language-server |
 | `web.chrome_url` | `"http://localhost:5173"` | صفحه‌ای که **Launch Chrome against localhost** باز می‌کند ([دیباگ](debugging.md#front-ends-in-chrome) را ببینید) |
 | `csharp.razor` | `false` | Razor و Blazor (`.razor`، `.cshtml`) از راه roslyn.nvim ([C# و .NET](#csharp) را ببینید) |
 | `csharp.easy_dotnet` | `false` | easy-dotnet.nvim و دستور `:Dotnet` آن ([C# و .NET](#csharp) را ببینید) |
@@ -366,6 +367,23 @@ sourcekit-lsp در یک Swift package (`Package.swift`) بهترین کار را
 | `\kr` | فایل R Markdown یا Quarto را render می‌کند |
 
 R.nvim بار اول که R را اجرا می‌کند دو ابزار کوچک (rnvimserver و بستهٔ nvimcom در R) را می‌سازد و برای این کار make و یک کامپایلر C لازم دارد (در Windows برنامهٔ Rtools). language server خود R.nvim خاموش است تا تکمیل خودکار و خطاها فقط از یک سرور بیایند؛ تنظیمات R.nvim در `config.r_nvim` قرار می‌گیرد و `language_packs.r.r_nvim = false` آن را خاموش می‌کند. `<leader>R` گزینه‌های `Rscript <file>` و render فایل R Markdown، و در یک بستهٔ R (فایل `DESCRIPTION`) گزینه‌های `R CMD INSTALL .`، `R CMD build .` و `testthat::test_local()` را پیشنهاد می‌دهد.
+
+### Lua {#lua}
+
+بستهٔ `lua` (بستهٔ پیش‌فرض) دو language server دارد؛ `language_packs.lua.lsp` یکی را انتخاب می‌کند و فقط همان نصب و اجرا می‌شود:
+
+```lua
+M.config = {
+  language_packs = {
+    lua = { lsp = "lua_ls" }, -- or "emmylua_ls"
+  },
+}
+```
+
+- **`"lua_ls"` (پیش‌فرض)**: ‏[lua-language-server](https://luals.github.io/) (بستهٔ `lua-language-server` در Mason).
+- **`"emmylua_ls"`**: ‏[EmmyLuaLs](https://github.com/EmmyLuaLs/emmylua-analyzer-rust)، یک language server برای Lua که با Rust نوشته شده است (بستهٔ `emmylua_ls` در Mason؛ نام سرور در nvim-lspconfig هم `emmylua_ls` است). فایل تنظیمات خودش، `.emmyrc.json` یا `.emmyrc.lua`، و همچنین `.luarc.json` مربوط به lua_ls را می‌خواند. inlay hint و code lens مثل lua_ls روشن هستند.
+
+اگر هر دو در Mason نصب باشند (بعد از تغییر سرور)، آن یکی اجرا نمی‌شود. بقیهٔ بسته تغییری نمی‌کند: stylua در پروژه‌هایی که `stylua.toml` دارند قالب‌بندی می‌کند (جاهای دیگر خود سرور)، local-lua-debugger دیباگ می‌کند و neotest-plenary تست‌های plenary را اجرا می‌کند. مقدار ناشناخته برای `lsp` بعد از شروع و در `:checkhealth codeart` گزارش می‌شود و lua_ls به کار می‌رود. `:checkhealth codeart` می‌گوید کدام سرور استفاده می‌شود.
 
 ### Erlang {#erlang}
 

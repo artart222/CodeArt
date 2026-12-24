@@ -294,6 +294,7 @@ M.config_types = {
 M.language_pack_values = {
   csharp = { debugger = { "netcoredbg", "sharpdbg" } },
   erlang = { server = { "elp", "erlangls" } },
+  lua = { lsp = { "lua_ls", "emmylua_ls" } },
   java = { lsp = { "jdtls", "intellij" } },
   kotlin = { lsp = { "kotlin_lsp", "intellij" } },
 }

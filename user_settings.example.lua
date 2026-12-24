@@ -148,6 +148,7 @@ M.config = {
   -- single packs go in a table named after the pack.
   -- language_packs = {
   --   auto_install = true,
+  --   lua = { lsp = "lua_ls" }, -- or "emmylua_ls" (EmmyLuaLs)
   --   web = { chrome_url = "http://localhost:5173" }, -- page Chrome debugging opens
   --   csharp = { razor = false, easy_dotnet = false }, -- Razor/Blazor, :Dotnet
   --   -- csharp.netcoredbg_arm64 = true: Samsung's arm64 netcoredbg on Apple silicon

@@ -2,22 +2,33 @@
 -- .stylua.toml, so files elsewhere keep their style) and local-lua-debugger
 -- for debugging Lua scripts (needs Node.js, and luajit or lua 5.1-5.4 on PATH).
 -- The default pack: it is what `languages` uses when you do not set it.
+--
+-- Option (config.language_packs.lua, docs/language-packs.md#lua):
+--   lsp  "lua_ls" (default) or "emmylua_ls" (EmmyLuaLs, written in Rust).
+--        Only the one picked is installed and started.
+
+local util = require("codeart.languages.util")
+
+-- Anything but "emmylua_ls" means lua_ls (the settings check reports it).
+local emmylua = util.option("lua", "lsp") == "emmylua_ls"
 
 return {
   name = "lua",
   description = "Lua",
   filetypes = { "lua" },
-  lsp = { "lua_ls" },
+  lsp = { emmylua and "emmylua_ls" or "lua_ls" },
   -- mason-lspconfig would also start stylua as a language server; CodeArt
-  -- runs it through conform.nvim instead.
-  lsp_exclude = { "stylua" },
-  -- lua-language-server only sends inlay hints when asked to.
-  lsp_config = {
+  -- runs it through conform.nvim instead. If both Lua servers are installed
+  -- (after switching), it must not start the one that was not picked either.
+  lsp_exclude = { "stylua", emmylua and "lua_ls" or "emmylua_ls" },
+  -- lua-language-server only sends inlay hints when asked to. emmylua_ls
+  -- sends them (and code lens) by default in nvim-lspconfig's config.
+  lsp_config = not emmylua and {
     lua_ls = { settings = { Lua = { hint = { enable = true } } } },
-  },
+  } or nil,
   formatters_by_ft = { lua = { "stylua" } },
   formatters = { stylua = { require_cwd = true } },
-  linters_by_ft = {}, -- lua-language-server reports the diagnostics
+  linters_by_ft = {}, -- the language server reports the diagnostics
   treesitter = { "lua", "luadoc", "luap" },
   dap = function(dap)
     if not dap.adapters["local-lua"] then
@@ -63,7 +74,7 @@ return {
     return require("codeart.languages.util").neotest_adapter("neotest-plenary")
   end,
   mason = {
-    "lua-language-server",
+    emmylua and "emmylua_ls" or "lua-language-server",
     "stylua",
     { "local-lua-debugger-vscode", needs = "node" },
   },
