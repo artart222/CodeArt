@@ -28,17 +28,35 @@ if #ensure_installed > 0 then
   end
 end
 
+local ts_indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+
+local function attach_buffer(buf)
+  if not buf or not vim.api.nvim_buf_is_valid(buf) then
+    return false
+  end
+  local ft = vim.bo[buf].filetype
+  if vim.bo[buf].buftype ~= "" or ft == "" or ft == "bigfile" or vim.b[buf].codeart_bigfile then
+    if vim.bo[buf].indentexpr == ts_indentexpr then
+      vim.bo[buf].indentexpr = ""
+    end
+    return false
+  end
+  local ok = pcall(vim.treesitter.start, buf)
+  if not ok or not vim.api.nvim_buf_is_valid(buf) then
+    if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].indentexpr == ts_indentexpr then
+      vim.bo[buf].indentexpr = ""
+    end
+    return false
+  end
+  if ft ~= "python" then
+    vim.bo[buf].indentexpr = ts_indentexpr
+  end
+  return true
+end
+
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("CodeArtTreesitter", { clear = true }),
   callback = function(args)
-    local ok = pcall(vim.treesitter.start, args.buf)
-    if not ok then
-      return
-    end
-
-    local ft = vim.bo[args.buf].filetype
-    if ft ~= "python" then
-      vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-    end
+    attach_buffer(args.buf)
   end,
 })
