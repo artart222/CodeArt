@@ -119,6 +119,11 @@ M.config = {
   -- Telescope and its extensions are not loaded).
   picker = "telescope",
 
+  -- Automatically reload files changed outside Neovim. Neovim 0.13 drives
+  -- 'autoread' with OS file watchers (uv_fs_event_t); Neovim 0.12 falls back
+  -- to FocusGained/BufEnter/TermClose/TermLeave checktime autocmds.
+  autoread = true,
+
   -- Colorscheme applied after other_configs (so it wins over a
   -- `vim.cmd("colorscheme ...")` there). nil: other_configs decides.
   -- :CodeArtSetup sets this.
