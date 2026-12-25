@@ -270,6 +270,11 @@ table.insert(lsp_maps, {
   '<Cmd>lua require("codeart.plugins.lsp.hints").toggle_codelens()<CR>',
   desc = "Toggle code lens",
 })
+table.insert(lsp_maps, {
+  "<leader>lO",
+  '<Cmd>lua require("codeart.plugins.lsp.actions").organize_imports()<CR>',
+  desc = "Organize imports",
+})
 
 if is_plugin_installed("trouble.nvim") and not disable_plugins.trouble then
   table.insert(lsp_maps, { "<leader>llD", ":Trouble diagnostics<CR>", desc = "Diagnostics (Trouble)" })
