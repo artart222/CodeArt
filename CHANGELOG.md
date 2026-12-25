@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-25
+
+### Highlights
+
+- **Schema v3 dual-read preview (`schema_version = 3`):** keeps v2 settings as the non-breaking default while accepting the domain-grouped v3 format with positive booleans, key/type/enum validation, and Levenshtein typo suggestions.
+- **Plugin backend adapter & experimental `vim.pack` prototype:** extracts `lazy.nvim` into `lua/codeart/pkg/lazy.lua` and adds opt-in `lua/codeart/pkg/vim_pack.lua` (`plugins.backend = "vim_pack"` or `CODEART_PLUGINS_BACKEND=vim_pack`), keeping `lazy.nvim` default and `lazy-lock.json` untouched.
+- **Automatic file reload (`config.autoread`) and generic organize-imports (`<leader>lO`):** native 0.13 file-watcher autoread (0.12 `checktime` fallback), generic LSP `source.organizeImports` helper, Treesitter buffer-validity/indent guards, and updated Neovim 0.13 remote docs and recipes.
+
 ### Added
 
 - **Automatic file reload (`config.autoread`, default `true`):** enables `'autoread'` so buffers reload when formatters, git, or external tools modify files on disk. Neovim 0.13 uses native OS file watchers (`uv_fs_event_t`) with a light `FocusGained` check; Neovim 0.12 falls back to `FocusGained`/`BufEnter`/`TermClose`/`TermLeave` `checktime` autocmds.
