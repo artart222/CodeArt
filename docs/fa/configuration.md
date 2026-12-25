@@ -39,6 +39,22 @@ M.config = {
 return M
 ```
 
+## پیش‌نمایش خواندن دوگانهٔ طرح نسخهٔ ۳ (`schema_version = 3`) {#schema-v3}
+
+CodeArt 2.18 همچنان قالب v2 را به‌عنوان پیش‌فرض نگه می‌دارد (بدون تغییر ناسازگار) و هم‌زمان قالب جدید v3 را نیز با قرار دادن `schema_version = 3` می‌پذیرد:
+
+```lua
+return {
+  schema_version = 3,
+  plugins = { backend = "lazy" }, -- یا "vim_pack" (آزمایشی)
+  ui = { picker = "snacks", colorscheme = "tokyonight" },
+  editor = { autoread = true, better_escape = true },
+  extras = { editing = true }, -- بولین کوتاه یا جدول { enabled = true, flash = false }
+}
+```
+
+در تنظیمات v2، گزینهٔ `config.autoread` (پیش‌فرض `true`) بارگذاری خودکار فایل‌های تغییریافته روی دیسک را کنترل می‌کند (file watcher سیستمی در Neovim 0.13+ و fallback با `checktime` روی 0.12) و `config.plugins_backend` (پیش‌فرض `"lazy"` یا `"vim_pack"` آزمایشی) موتور مدیریت افزونه را انتخاب می‌کند. ببینید: [موتور مدیریت افزونه](plugins.md#plugin-backend).
+
 ## خاموش و روشن کردن افزونه‌ها
 
 پرچم‌های `M.disable_plugins` یک افزونه یا قابلیت داخلی را خاموش (`true`) یا روشن (`false`) می‌کنند:

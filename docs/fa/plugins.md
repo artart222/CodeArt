@@ -129,3 +129,39 @@
 | ساختن پوشه‌های والد ناموجود هنگام ذخیره | `mkdir` |
 | راهنمای پارامتر فعال LSP در انتهای خط | `signature_hint` |
 | تغییر اندازهٔ پنجره‌ها با در نظر گرفتن لبه‌ها (`<C-arrows>`) | `resize` |
+
+## موتور مدیریت افزونه (آزمایشی `vim.pack`) {#plugin-backend}
+
+`lazy.nvim` همچنان مدیر پیش‌فرض افزونه‌ها است (`lazy-lock.json`). روی Neovim 0.12+ می‌توانید موتور داخلی `vim.pack` را به‌صورت اختیاری امتحان کنید:
+
+- `config.plugins_backend = "vim_pack"` (یا `plugins.backend = "vim_pack"` در `schema_version = 3`)، یا
+- `CODEART_PLUGINS_BACKEND=vim_pack nvim`.
+
+نکته‌ها:
+
+- فایل‌های `lazy-lock.json` و `nvim-pack-lock.json` کاملاً مستقل هستند؛ تغییر موتور هیچ‌کدام را بازنویسی نمی‌کند.
+- آداپتور CodeArt (`lua/codeart/pkg/vim_pack.lua`) موارد `enabled = false` را حذف می‌کند، `dependencies` را مرتب می‌کند، `build` را به `PackChanged` وصل می‌کند و برای `cmd`، `ft`، `event` و `keys` بارگذاری تنبل سبک می‌سازد.
+- فیلدهای مخصوص lazy.nvim (`cond`، `priority`، `version` و ادغام specها) یک هشدار تولید می‌کنند و در `:checkhealth codeart` فهرست می‌شوند.
+
+### دستورالعمل‌های اختیاری {#recipes}
+
+- **رابط شناور برای `vim.pack` ([pack-ui.nvim](https://github.com/jtprogru/pack-ui.nvim)):** هنگام امتحان کردن `plugins.backend = "vim_pack"` در `user/plugins/pack-ui.lua` اضافه کنید:
+
+```lua
+return {
+  "jtprogru/pack-ui.nvim",
+  cmd = { "PackUI" },
+  opts = {},
+}
+```
+
+- **انتخاب‌گر جست‌وجوپذیر اسنیپت ([snippet-picker.nvim](https://github.com/jo4086/snippet-picker.nvim)):** پیش‌نمایش و درج اسنیپت‌های LuaSnip / friendly-snippets (به‌ویژه همراه `config.picker = "snacks"`):
+
+```lua
+return {
+  "jo4086/snippet-picker.nvim",
+  dependencies = { "L3MON4D3/LuaSnip" },
+  cmd = { "SnippetPicker" },
+  opts = {},
+}
+```

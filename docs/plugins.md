@@ -129,3 +129,39 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | Create missing parent directories on save | `mkdir` |
 | End-of-line hint for the active LSP parameter | `signature_hint` |
 | Edge-aware split resizing (`<C-arrows>`) | `resize` |
+
+## Plugin backend (experimental `vim.pack`) {#plugin-backend}
+
+`lazy.nvim` remains the default plugin manager (`lazy-lock.json`). On Neovim 0.12+, you can test Neovim's built-in `vim.pack` backend opt-in via:
+
+- `config.plugins_backend = "vim_pack"` (or `plugins.backend = "vim_pack"` in `schema_version = 3`), or
+- `CODEART_PLUGINS_BACKEND=vim_pack nvim`.
+
+Notes:
+
+- `lazy-lock.json` and `nvim-pack-lock.json` are kept completely independent; switching backends never rewrites the other lockfile.
+- CodeArt's adapter (`lua/codeart/pkg/vim_pack.lua`) filters `enabled = false`, flattens `dependencies` (leveraging Neovim 0.13 packspec where available), maps `build` hooks to `PackChanged`, and creates lightweight shims for `cmd`, `ft`, `event` and `keys`.
+- Unsupported lazy.nvim-only fields (`cond`, `priority`, `version`, spec merging) emit one warning and are listed in `:checkhealth codeart`.
+
+### Optional recipes {#recipes}
+
+- **Floating UI for `vim.pack` ([pack-ui.nvim](https://github.com/jtprogru/pack-ui.nvim)):** add it in `user/plugins/pack-ui.lua` when trying `plugins.backend = "vim_pack"`:
+
+```lua
+return {
+  "jtprogru/pack-ui.nvim",
+  cmd = { "PackUI" },
+  opts = {},
+}
+```
+
+- **Searchable snippet picker ([snippet-picker.nvim](https://github.com/jo4086/snippet-picker.nvim)):** preview and expand LuaSnip / friendly-snippets entries (ideal with `config.picker = "snacks"`):
+
+```lua
+return {
+  "jo4086/snippet-picker.nvim",
+  dependencies = { "L3MON4D3/LuaSnip" },
+  cmd = { "SnippetPicker" },
+  opts = {},
+}
+```
