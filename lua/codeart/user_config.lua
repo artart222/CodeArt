@@ -53,6 +53,7 @@ M.source = nil
 M.pending_migration = false
 M.load_error = nil -- error message when the settings file failed to load
 M.issues = {} -- unknown or renamed keys (lua/codeart/schema.lua)
+M.schema_version = 2
 M.migration = nil -- what M.migrate_layout did at startup (nil: nothing to do)
 M.plugin_files = {} -- user/plugins/*.lua that were loaded
 M.file_errors = {} -- path -> error, for user/ files that failed to load
@@ -411,7 +412,9 @@ end
 
 ---Deep-merge user settings over a fresh copy of the defaults.
 function M.merge(user)
-  return vim.tbl_deep_extend("force", vim.deepcopy(require("codeart.defaults")), user or {})
+  local v3 = require("codeart.schema_v3")
+  local effective = v3.is_v3(user) and v3.v3_to_v2(user) or (user or {})
+  return vim.tbl_deep_extend("force", vim.deepcopy(require("codeart.defaults")), effective)
 end
 
 ---Create codeart_settings.lua from the example. Returns true on success.
@@ -674,8 +677,11 @@ function M.setup()
   M.run_migration()
   M.source = M.resolve_source()
   M.user = M.source and M.load_file(M.source) or {}
+  local v3 = require("codeart.schema_v3")
+  M.schema_version = v3.is_v3(M.user) and 3 or 2
+  M.effective_user = M.schema_version == 3 and v3.v3_to_v2(M.user) or M.user
   M.values = M.merge(M.user)
-  require("codeart.compat").apply(M.values, M.user)
+  require("codeart.compat").apply(M.values, M.effective_user)
   require("codeart.picker").validate(M.values)
   require("codeart.languages").setup(M.values)
   M.report_issues()

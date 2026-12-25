@@ -132,6 +132,8 @@ local function check_settings()
   end
 
   if user then
+    local ver = require("codeart.schema_v3").is_v3(user) and 3 or 2
+    health.info("Schema version: v" .. ver .. (ver == 3 and " (dual-read preview)" or ""))
     local schema = require("codeart.schema")
     local issues = schema.check(user)
     if #issues == 0 then
@@ -1104,9 +1106,37 @@ local function check_removals()
   end
 end
 
+local function check_plugin_backend()
+  health.start("Plugin backend")
+  local pkg = require("codeart.pkg")
+  local backend = pkg.backend()
+  local has_packspec = vim.fn.has("nvim-0.13") == 1
+  if backend == "vim_pack" then
+    health.info(
+      "Active backend: vim_pack (experimental)"
+        .. (has_packspec and " — Neovim 0.13+ packspec available" or " — Neovim 0.12 flat dependency mode")
+    )
+    health.info("Lockfile: nvim-pack-lock.json (independent of lazy-lock.json)")
+    local skipped = pkg.state.skipped_fields or {}
+    if #skipped > 0 then
+      health.warn(string.format("%d lazy-only spec field(s) skipped under vim_pack", #skipped), {
+        table.concat(skipped, ", "),
+      })
+    else
+      health.ok("No unsupported lazy-only fields encountered")
+    end
+  else
+    health.ok("Active backend: lazy (default, lazy-lock.json)")
+    health.info(
+      "Experimental vim.pack backend available via plugins.backend = 'vim_pack' or CODEART_PLUGINS_BACKEND=vim_pack"
+    )
+  end
+end
+
 function M.check()
   check_neovim()
   check_settings()
+  check_plugin_backend()
   check_picker()
   check_user_dir()
   check_languages()
