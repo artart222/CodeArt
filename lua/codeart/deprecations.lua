@@ -92,6 +92,41 @@ M.items = {
       end
     end,
   },
+  {
+    id = "tz-commands",
+    what = "the :TZFocus, :TZAtaraxis, :TZNarrow and :TZMinimalist compatibility commands from true-zen.nvim (replaced in 2.3)",
+    instead = "Use snacks.nvim zen/zoom keys (<leader>bm to zoom, <leader>bz for zen mode) instead",
+    used = function(uc)
+      local user = tbl(uc.user)
+      local found = {}
+      if tbl(user.disable_plugins).truezen ~= nil then
+        found[#found + 1] = "disable_plugins.truezen"
+      end
+      if tbl(user.config).true_zen ~= nil then
+        found[#found + 1] = "config.true_zen"
+      end
+      for _, file in ipairs({ uc.keymaps_file, uc.autocmds_file }) do
+        if type(file) == "string" and vim.uv.fs_stat(file) then
+          local fd = io.open(file, "r")
+          if fd then
+            local body = fd:read("*a") or ""
+            fd:close()
+            if
+              body:match("TZFocus")
+              or body:match("TZAtaraxis")
+              or body:match("TZNarrow")
+              or body:match("TZMinimalist")
+            then
+              found[#found + 1] = vim.fn.fnamemodify(file, ":t")
+            end
+          end
+        end
+      end
+      if #found > 0 then
+        return "referenced in " .. table.concat(found, ", ")
+      end
+    end,
+  },
 }
 
 ---Items this user relies on, as { item, reason } pairs.
