@@ -8058,6 +8058,283 @@ test("packs-macos.yml: bounded max-parallel, dynamic matrix, no Windows-only ste
   check(not jobs:find("env.SELECTED", 1, true), "no dead env.SELECTED checks")
   check(not jobs:find("SELECTED:", 1, true), "no SELECTED env")
 end)
+
+test("v2.18 autoread: default on, opt-out disables option and augroup", function()
+  local box = new_box()
+  write(box.user_file, "return {}\n")
+  local r = boot(
+    box,
+    [[
+    R.ar = vim.o.autoread
+    R.has_group = vim.fn.exists("#CodeArtAutoread") == 1
+  ]]
+  )
+  eq(r.ar, true, "autoread enabled by default")
+  eq(r.has_group, true, "CodeArtAutoread augroup created")
+
+  local box2 = new_box()
+  write(box2.user_file, "return { config = { autoread = false } }\n")
+  local r2 = boot(
+    box2,
+    [[
+    R.ar = vim.o.autoread
+    R.has_group = vim.fn.exists("#CodeArtAutoread") == 1
+  ]]
+  )
+  eq(r2.ar, false, "autoread disabled when config.autoread = false")
+  eq(r2.has_group, false, "no CodeArtAutoread augroup when off")
+end)
+
+test("v2.18 lsp organize_imports: no client, advertised kind, invalid buf", function()
+  local box = new_box()
+  write(box.user_file, "return {}\n")
+  local r = boot(
+    box,
+    [[
+    local actions = require("codeart.plugins.lsp.actions")
+    R.invalid = actions.organize_imports(999999)
+    local orig_clients = vim.lsp.get_clients
+    local orig_ca = vim.lsp.buf.code_action
+    vim.lsp.get_clients = function() return {} end
+    R.none = actions.organize_imports(vim.api.nvim_get_current_buf())
+    local captured
+    vim.lsp.get_clients = function()
+      return {
+        {
+          supports_method = function(_, m) return m == "textDocument/codeAction" end,
+          server_capabilities = {
+            codeActionProvider = { codeActionKinds = { "source.organizeImports.ruff" } },
+          },
+        },
+      }
+    end
+    vim.lsp.buf.code_action = function(opts) captured = opts end
+    R.ok = actions.organize_imports(vim.api.nvim_get_current_buf())
+    R.only = captured and captured.context and captured.context.only
+    R.apply = captured and captured.apply
+    vim.lsp.get_clients = orig_clients
+    vim.lsp.buf.code_action = orig_ca
+  ]]
+  )
+  eq(r.invalid, false, "invalid buffer returns false")
+  eq(r.none, false, "no eligible client returns false")
+  eq(r.ok, true, "eligible client triggers request")
+  eq(r.only, { "source.organizeImports.ruff" }, "uses advertised organize-imports kind")
+  eq(r.apply, true, "applies directly")
+end)
+
+test("v2.18 treesitter guards: source checks validity, buftype and bigfile", function()
+  local src = read(ROOT .. "/lua/codeart/plugins/treesitter.lua")
+  check(src ~= nil, "treesitter.lua readable")
+  check(src:find("nvim_buf_is_valid", 1, true) ~= nil, "checks nvim_buf_is_valid")
+  check(src:find('buftype ~= ""', 1, true) ~= nil, "skips non-empty buftype")
+  check(src:find('ft == "bigfile"', 1, true) ~= nil, "skips bigfile filetype")
+  check(src:find("codeart_bigfile", 1, true) ~= nil, "checks codeart_bigfile flag")
+  check(src:find("clear = true", 1, true) ~= nil, "augroup uses clear = true for :restart safety")
+end)
+
+test("v2.18 deprecations: :TZ* commands detected in keymaps.lua and settings", function()
+  local box = new_box()
+  write(box.user_file, "return {}\n")
+  write(box.user_dir .. "/keymaps.lua", 'vim.keymap.set("n", "<leader>z", "<Cmd>TZFocus<CR>")\n')
+  local r = boot(
+    box,
+    [[
+    local d = require("codeart.deprecations")
+    R.ids = {}
+    for _, a in ipairs(d.affected()) do R.ids[#R.ids + 1] = a.item.id .. ": " .. a.reason end
+    R.health = run_checkhealth()
+  ]]
+  )
+  local ids = table.concat(r.ids, "\n")
+  check(ids:find("tz%-commands: referenced in keymaps%.lua"), ids)
+  check(r.health:find("TZFocus", 1, true) ~= nil, "health mentions TZFocus")
+end)
+
+test("v2.18 schema_v3: full defaults round-trip, idempotency, dual-read and validation", function()
+  local v3 = require("codeart.schema_v3")
+  local defaults = require("codeart.defaults")
+  local schema = require("codeart.schema")
+
+  local as_v3 = v3.v2_to_v3(defaults)
+  local back = v3.v3_to_v2(as_v3)
+  eq(as_v3.schema_version, 3, "schema_version = 3")
+  for k, v in pairs(defaults.disable_plugins) do
+    eq(back.disable_plugins[k], v, "disable_plugins." .. k .. " round-trips")
+  end
+  for k, v in pairs(defaults.config) do
+    if type(v) ~= "function" then
+      eq(back.config[k], v, "config." .. k .. " round-trips")
+    else
+      eq(type(back.config[k]), "function", "config." .. k .. " function preserved")
+    end
+  end
+  eq(back.languages, defaults.languages, "languages round-trips")
+  eq(back.additional_plugins, defaults.additional_plugins, "additional_plugins round-trips")
+  eq(back.extra_which_keys, defaults.extra_which_keys, "extra_which_keys round-trips")
+
+  local as_v3_again = v3.v2_to_v3(back)
+  as_v3.lsp.setup = nil
+  as_v3.hooks.after = nil
+  as_v3_again.lsp.setup = nil
+  as_v3_again.hooks.after = nil
+  eq(as_v3_again, as_v3, "v2_to_v3(v3_to_v2(v3)) is idempotent")
+
+  local box = new_box()
+  write(
+    box.user_file,
+    [[
+return {
+  schema_version = 3,
+  plugins = {
+    backend = "vim_pack",
+    enabled = { catppuccin = true, telescope = false },
+  },
+  ui = { colorscheme = "tokyonight", picker = "snacks", smooth_scroll = true },
+  editor = { autoread = false, better_escape = true },
+  lsp = { lspsaga = true },
+  extras = {
+    editing = true,
+    notebooks = { enabled = true, format = "markdown", jupytext = false },
+    android = { enabled = true, variant = "release" },
+  },
+  languages = { enabled = { "lua", "python" }, auto_install = false },
+}
+]]
+  )
+  local r = boot(
+    box,
+    [[
+    local s = require("codeart.settings")
+    local uc = require("codeart.user_config")
+    R.ver = uc.schema_version
+    R.backend = s.config.plugins_backend
+    R.catppuccin = s.disable_plugins.catppuccin
+    R.telescope = s.disable_plugins.telescope
+    R.smooth_scroll = s.disable_plugins.smooth_scroll
+    R.better_escape = s.disable_plugins.better_escape
+    R.lspsaga = s.disable_plugins.lspsaga
+    R.jupytext = s.disable_plugins.jupytext
+    R.autoread = s.config.autoread
+    R.picker = s.config.picker
+    R.colorscheme = s.config.colorscheme
+    R.editing = s.config.extras.editing
+    R.notebooks = s.config.extras.notebooks
+    R.nb_format = s.config.notebooks.format
+    R.android_variant = s.config.android.variant
+    R.langs = s.languages
+    R.auto_install = s.config.language_packs.auto_install
+    R.issues = uc.issues
+    R.health = run_checkhealth()
+  ]]
+  )
+  eq(r.ver, 3, "detected schema_version = 3")
+  eq(r.backend, "vim_pack", "plugins.backend mapped")
+  eq(r.catppuccin, false, "catppuccin inverted to false")
+  eq(r.telescope, true, "telescope inverted to true")
+  eq(r.smooth_scroll, false, "smooth_scroll inverted to false")
+  eq(r.better_escape, false, "better_escape inverted to false")
+  eq(r.lspsaga, false, "lspsaga inverted to false")
+  eq(r.jupytext, true, "jupytext inverted to true")
+  eq(r.autoread, false, "editor.autoread mapped")
+  eq(r.picker, "snacks", "ui.picker mapped")
+  eq(r.colorscheme, "tokyonight", "ui.colorscheme mapped")
+  eq(r.editing, true, "extras.editing boolean shorthand mapped")
+  eq(r.notebooks, true, "extras.notebooks.enabled mapped")
+  eq(r.nb_format, "markdown", "extras.notebooks.format mapped")
+  eq(r.android_variant, "release", "extras.android.variant mapped")
+  eq(r.langs, { "lua", "python" }, "languages.enabled mapped")
+  eq(r.auto_install, false, "languages.auto_install mapped")
+  eq(#r.issues, 0, "valid v3 file produces zero warnings")
+  check(r.health:find("Schema version: v3", 1, true) ~= nil, "health reports v3 schema")
+  check(r.health:find("Plugin backend", 1, true) ~= nil, "health includes Plugin backend section")
+
+  local bad_v3 = {
+    schema_version = 3,
+    disable_plugins = {},
+    plugins = { backend = "bogus", enabled = { telecope = true, plenary = "yes" } },
+    ui = { picker = "fzf" },
+    editor = { autoread = "nope" },
+    extras = { notebooks = { enabled = true, format = "html" } },
+  }
+  local k_issues = schema.check(bad_v3)
+  local k_msgs = {}
+  for _, i in ipairs(k_issues) do
+    k_msgs[#k_msgs + 1] = i.message
+  end
+  local k_all = table.concat(k_msgs, "\n")
+  check(k_all:find("v2 key", 1, true) ~= nil, "reports v2 key in v3 table")
+  check(k_all:find("did you mean `plugins.enabled.telescope`?", 1, true) ~= nil, "suggests typo fix")
+
+  local t_issues = schema.types(bad_v3)
+  local t_msgs = {}
+  for _, i in ipairs(t_issues) do
+    t_msgs[#t_msgs + 1] = i.message
+  end
+  local t_all = table.concat(t_msgs, "\n")
+  check(t_all:find("`plugins.backend` should be", 1, true) ~= nil, "checks plugins.backend enum")
+  check(t_all:find("`plugins.enabled.plenary` should be a boolean", 1, true) ~= nil, "checks enabled boolean type")
+  check(t_all:find("`ui.picker` should be", 1, true) ~= nil, "checks ui.picker enum")
+  check(t_all:find("`editor.autoread` should be a boolean", 1, true) ~= nil, "checks editor.autoread type")
+  check(t_all:find("`extras.notebooks.format` should be", 1, true) ~= nil, "checks notebooks.format enum")
+end)
+
+test("v2.18 pkg adapter & experimental vim.pack prototype", function()
+  local pkg = require("codeart.pkg")
+  local vp = require("codeart.pkg.vim_pack")
+
+  local prev_env = vim.env.CODEART_PLUGINS_BACKEND
+  vim.env.CODEART_PLUGINS_BACKEND = nil
+  eq(pkg.backend({ config = {} }), "lazy", "default backend is lazy")
+  eq(pkg.backend({ config = { plugins_backend = "vim_pack" } }), "vim_pack", "settings selects vim_pack")
+  eq(pkg.backend({ config = { plugins_backend = "unknown" } }), "lazy", "invalid backend falls back to lazy")
+  vim.env.CODEART_PLUGINS_BACKEND = "vim_pack"
+  eq(pkg.backend({ config = { plugins_backend = "lazy" } }), "vim_pack", "env overrides settings")
+  vim.env.CODEART_PLUGINS_BACKEND = prev_env
+
+  local flat, skipped = vp.flatten_specs({
+    { "owner/disabled", enabled = false },
+    {
+      "owner/fn-disabled",
+      enabled = function()
+        return false
+      end,
+    },
+    {
+      "owner/parent",
+      cond = function()
+        return true
+      end,
+      priority = 100,
+      dependencies = { "owner/dep-a", { "owner/dep-b", version = "^1.0" } },
+    },
+    "owner/dep-a",
+  })
+  eq(#flat, 3, "disabled and duplicate specs excluded")
+  eq(flat[1].src, "https://github.com/owner/dep-a", "dep-a ordered before parent")
+  eq(flat[2].src, "https://github.com/owner/dep-b", "dep-b ordered before parent")
+  eq(flat[3].src, "https://github.com/owner/parent", "parent ordered after deps")
+  check(vim.tbl_contains(skipped, "parent.cond"), "records skipped cond")
+  check(vim.tbl_contains(skipped, "parent.priority"), "records skipped priority")
+  check(vim.tbl_contains(skipped, "dep-b.version"), "records skipped version")
+
+  local prev_pack = vim.pack
+  local called_specs, called_opts
+  vim.pack = {
+    add = function(specs, opts)
+      called_specs = specs
+      called_opts = opts
+    end,
+  }
+  local state = {}
+  local ok = vp.setup({ { "owner/alpha", lazy = true, cmd = "AlphaCmd" } }, state)
+  vim.pack = prev_pack
+  eq(ok, true, "vim_pack.setup succeeds with stub")
+  eq(#called_specs, 1, "one spec passed to vim.pack.add")
+  eq(called_specs[1].src, "https://github.com/owner/alpha", "normalized URL")
+  eq(called_opts.confirm, false, "confirm = false passed")
+end)
+
 ------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")
