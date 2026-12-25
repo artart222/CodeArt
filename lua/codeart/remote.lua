@@ -1,4 +1,6 @@
 -- Remote-editing recipe (docs/remote.md): when CODEART_REMOTE is set, this
+-- Neovim 0.13+ also adds built-in :connect ssh://, :connect menu discovery
+-- via serverlist(), and :detach! (detachable sessions).
 -- Neovim is the server behind SSH. It quits once the last UI disconnects
 -- (:detach, closing the terminal, or a dropped client). The recipe also
 -- starts the server as the command of an SSH session with a tty (`ssh -t`,

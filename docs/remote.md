@@ -22,6 +22,16 @@ ssh -t server nvim
 
 This works everywhere, Windows included. If the connection drops, the session is gone (unsaved changes are kept in swap files). Run it inside `tmux` on the server if you want it to survive.
 
+## Built-in SSH discovery (Neovim 0.13+) {#neovim-013-connect}
+
+Neovim 0.13 adds native remote-editing helpers on top of the socket workflow below:
+
+- **`:connect` (no arguments):** opens a `vim.ui.select()` menu listing running local servers discovered by `serverlist()` alongside hosts from `~/.ssh/config`, ordered by recent activity.
+- **`:connect ssh://[user@]host[:port]`:** connects directly over SSH (auto-syncs `stdpath("config")` and uses remote `nvim` when it is at least as new as your local build; otherwise installs it).
+- **`:detach!`:** marks the current UI as *detachable* without disconnecting yet. If the terminal closes or SSH drops, the server keeps running in the background so you can reattach later with `:connect` or `--remote-ui` (tmux-style). Use `:echo v:servername` to check the server address first.
+
+On Neovim 0.12 (or when you prefer an explicit forwarded socket), use the recipe below.
+
 ## Attach over SSH
 
 Neovim 0.12 can run without a screen (`nvim --headless --listen`), and a local Neovim can attach to it (`nvim --remote-ui`) or switch to it (`:connect`). Over SSH, start the server as the command of the SSH session with a tty (`ssh -t`, not `nohup`, so a dropped connection stops it) and forward its socket:
