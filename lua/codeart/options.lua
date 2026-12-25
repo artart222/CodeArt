@@ -234,6 +234,26 @@ end, { nargs = 0 })
 -- filetype lists live in config.statusline_hide / config.cursorline_hide
 -- (lua/codeart/defaults.lua) and can be replaced from user/settings.lua.
 local ui_config = require("codeart.settings").config
+-- Reload files changed outside Neovim. On Neovim 0.13+, 'autoread' is driven
+-- by OS file watchers (uv_fs_event_t); on 0.12, fall back to checktime on
+-- focus/buffer/terminal events. Keep a light FocusGained check on 0.13 for
+-- atomic replaces and network filesystems where fs events may not fire.
+if ui_config.autoread ~= false then
+  opt.autoread = true
+  local events = vim.fn.has("nvim-0.13") == 1 and { "FocusGained" }
+    or { "FocusGained", "BufEnter", "TermClose", "TermLeave" }
+  autocmd(events, {
+    group = vim.api.nvim_create_augroup("CodeArtAutoread", { clear = true }),
+    callback = function()
+      if vim.fn.mode() ~= "c" then
+        pcall(vim.cmd, "silent! checktime")
+      end
+    end,
+  })
+else
+  opt.autoread = false
+end
+
 local statusline_hide = ui_config.statusline_hide or {}
 local cursorline_hide = ui_config.cursorline_hide or {}
 
