@@ -1,37 +1,8 @@
 local disable_plugins = require("codeart.settings").disable_plugins
 local additional_plugins = require("codeart.settings").additional_plugins
 local use_telescope = require("codeart.picker").backend() == "telescope"
-local lazy_nvim_path = require("codeart.utils").lazy_nvim_path
 local plugins_path = require("codeart.utils").plugins_path
 local debug_ui = require("codeart.debug").ui()
-
--- The lazy.nvim commit in lazy-lock.json, so a fresh install gets the tested
--- version and :Lazy restore leaves lazy-lock.json unchanged.
-local function locked_lazy_commit()
-  local ok, lock = pcall(function()
-    local lines = vim.fn.readfile(vim.fs.joinpath(vim.fn.stdpath("config"), "lazy-lock.json"))
-    return vim.json.decode(table.concat(lines, "\n"))
-  end)
-  local entry = ok and type(lock) == "table" and lock["lazy.nvim"] or nil
-  return type(entry) == "table" and type(entry.commit) == "string" and entry.commit or nil
-end
-
-if not vim.uv.fs_stat(lazy_nvim_path) then
-  local commit = locked_lazy_commit()
-  local cmd = { "git", "clone", "--filter=blob:none", "https://github.com/folke/lazy.nvim.git", lazy_nvim_path }
-  if not commit then
-    table.insert(cmd, 5, "--branch=stable")
-  end
-  local out = vim.fn.system(cmd)
-  if vim.v.shell_error ~= 0 then
-    vim.notify("Failed to clone lazy.nvim:\n" .. out, vim.log.levels.ERROR, { title = "CodeArt" })
-    return
-  end
-  if commit then
-    vim.fn.system({ "git", "-C", lazy_nvim_path, "checkout", "--quiet", commit })
-  end
-end
-vim.opt.rtp:prepend(lazy_nvim_path)
 
 local plugins = {
   {
@@ -758,47 +729,6 @@ local plugins = {
   },
 }
 
-local lazy_config = {
-  root = plugins_path,
-  defaults = {
-    lazy = true,
-  },
-  git = {
-    timeout = 300,
-  },
-  ui = {
-    border = "single",
-  },
-  performance = {
-    cache = {
-      enabled = true,
-    },
-    rtp = {
-      disabled_plugins = {
-        "2html_plugin",
-        "gzip",
-        "matchit",
-        "rrhelper",
-        "netrw",
-        "netrwPlugin",
-        "netrwSettings",
-        "netrwFileHandlers",
-        "dir", -- Neovim 0.13 built-in directory browser
-        "zip",
-        "zipPlugin",
-        "tar",
-        "tarPlugin",
-        "getscript",
-        "getscriptPlugin",
-        "vimball",
-        "vimballPlugin",
-        "logipat",
-        "spellfile_plugin",
-      },
-    },
-  },
-}
-
 -- Plugins from the language packs (rustaceanvim, neotest adapters, ...).
 vim.list_extend(plugins, require("codeart.languages").plugin_specs(not disable_plugins.neotest))
 
@@ -810,7 +740,7 @@ end
 -- built-in ones above (same plugin name).
 vim.list_extend(plugins, require("codeart.user_config").plugin_specs())
 
-require("lazy").setup(plugins, lazy_config)
+require("codeart.pkg").setup(plugins, { plugins_path = plugins_path })
 
 -- vim.ui.select (code actions, ...) uses config.picker when it can.
 require("codeart.picker").setup_ui_select()
