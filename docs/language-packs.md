@@ -452,6 +452,19 @@ nvim-autopairs does not pair `'` and `` ` `` in Lisp buffers, where they quote c
 
 `language_packs.clojure.conjure = false` and `language_packs.clojure.paredit = false` turn the two plugins off.
 
+### Web: inspecting `tsconfig.json` {#web}
+
+In monorepos or projects with layered `extends` chains, [tsconfig-lens.nvim](https://github.com/harukikuri/tsconfig-lens.nvim) shows which `tsconfig.json` governs the current JS/TS buffer. Add it as an opt-in plugin in `user/plugins/tsconfig-lens.lua`:
+
+```lua
+return {
+  "harukikuri/tsconfig-lens.nvim",
+  ft = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
+  cmd = { "TsconfigLens" },
+  opts = {},
+}
+```
+
 ### Helm charts {#helm}
 
 The `yaml` pack knows Helm charts: a `.yaml` or `.tpl` file under a chart's `templates/` folder (a folder next to `Chart.yaml`), and its `NOTES.txt`, get the `helm` filetype instead of `yaml`. There [helm_ls](https://github.com/mrjosh/helm-ls) completes and checks `{{ .Values.* }}`, `.Release`, `.Chart` and template functions, with hover docs and go to definition into `values.yaml`, and the tree-sitter `helm` parser highlights the template syntax. yamlls stays on plain YAML files (`values.yaml`, `Chart.yaml`), where Go templates would only give it false errors; helm_ls runs yamlls itself for the YAML parts of a template.

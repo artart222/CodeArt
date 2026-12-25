@@ -169,6 +169,7 @@ The commit, branch and status maps open the picker; the hunk maps use [gitsigns]
 | `<leader>li` | LSP info (checkhealth) |
 | `<leader>lI` | Mason |
 | `<leader>lo` | Symbol outline |
+| `<leader>lO` | Organize imports |
 | `<leader>lr` | Rename |
 | `<leader>ls` | Signature help |
 

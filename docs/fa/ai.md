@@ -122,3 +122,15 @@ M.additional_plugins = {
 ```
 
 اگر extra هوش مصنوعی هم روشن است، برای این‌ها کلیدهایی انتخاب کنید که با `<leader>aa` و `<leader>ai` تداخل نداشته باشند.
+
+### بازبینی diff ایجنت‌های هوش مصنوعی (`agent-review.nvim`) {#agent-review}
+
+اگر از ایجنت‌های خط فرمان (مثلاً کنار [extra سایدکیک](#sidekick)) استفاده می‌کنید و یک نمای diff کنار هم با یادداشت‌های درون‌خطی می‌خواهید تا به ایجنت برگردانید، [agent-review.nvim](https://github.com/therestlesscat/agent-review.nvim) را در `user/plugins/agent-review.lua` اضافه کنید:
+
+```lua
+return {
+  "therestlesscat/agent-review.nvim",
+  cmd = { "AgentReview" },
+  opts = {},
+}
+```

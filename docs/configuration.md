@@ -28,6 +28,22 @@ CodeArt notices the edits and asks whether to copy them into `user/settings.lua`
 
 The examples below use the same `M` table layout as `user/settings.lua`.
 
+## Schema v3 dual-read preview (`schema_version = 3`) {#schema-v3}
+
+CodeArt 2.18 keeps the v2 settings format as the default (zero breaking changes) and also accepts the upcoming v3 domain-grouped format when you set `schema_version = 3`:
+
+```lua
+return {
+  schema_version = 3,
+  plugins = { backend = "lazy" }, -- or "vim_pack" (experimental)
+  ui = { picker = "snacks", colorscheme = "tokyonight" },
+  editor = { autoread = true, better_escape = true },
+  extras = { editing = true }, -- boolean shorthand or { enabled = true, flash = false }
+}
+```
+
+In v2 settings, `config.autoread` (default `true`) toggles automatic reloading of files changed on disk (OS file watchers on Neovim 0.13+; `FocusGained`/`BufEnter`/`TermClose`/`TermLeave` `checktime` fallback on 0.12), and `config.plugins_backend` (`"lazy"` default or `"vim_pack"` experimental) selects the plugin backend. See [Plugin backend](plugins.md#plugin-backend).
+
 ## Disable plugins
 
 Set flags under `M.disable_plugins`:

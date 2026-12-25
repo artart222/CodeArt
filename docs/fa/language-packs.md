@@ -450,6 +450,19 @@ nvim-autopairs در بافرهای Lisp برای `'` و `` ` `` جفت نمی‌
 
 `language_packs.clojure.conjure = false` و `language_packs.clojure.paredit = false` این دو افزونه را خاموش می‌کنند.
 
+### وب: بررسی `tsconfig.json` {#web}
+
+در مونو‌ریپوها یا پروژه‌هایی با زنجیرهٔ `extends`، [tsconfig-lens.nvim](https://github.com/harukikuri/tsconfig-lens.nvim) نشان می‌دهد کدام `tsconfig.json` روی بافر JS/TS فعلی اعمال می‌شود. آن را به‌صورت اختیاری در `user/plugins/tsconfig-lens.lua` اضافه کنید:
+
+```lua
+return {
+  "harukikuri/tsconfig-lens.nvim",
+  ft = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
+  cmd = { "TsconfigLens" },
+  opts = {},
+}
+```
+
 ### چارت‌های Helm {#helm}
 
 بستهٔ `yaml` چارت‌های Helm را می‌شناسد: فایل‌های `.yaml` و `.tpl` داخل پوشهٔ `templates/` یک چارت (پوشه‌ای کنار `Chart.yaml`) و فایل `NOTES.txt` آن، به جای `yaml` نوع فایل `helm` می‌گیرند. در این فایل‌ها [helm_ls](https://github.com/mrjosh/helm-ls) عبارت‌های `{{ .Values.* }}`، `.Release`، `.Chart` و توابع قالب را تکمیل و بررسی می‌کند، توضیح hover و رفتن به تعریف در `values.yaml` دارد، و parser درخت‌نحو `helm` نحو قالب را رنگ‌آمیزی می‌کند. yamlls روی فایل‌های YAML ساده (`values.yaml`، `Chart.yaml`) می‌ماند، چون قالب‌های Go در آن فقط خطای اشتباه می‌سازند؛ helm_ls برای بخش‌های YAML یک قالب خودش yamlls را اجرا می‌کند.

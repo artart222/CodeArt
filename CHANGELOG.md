@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Automatic file reload (`config.autoread`, default `true`):** enables `'autoread'` so buffers reload when formatters, git, or external tools modify files on disk. Neovim 0.13 uses native OS file watchers (`uv_fs_event_t`) with a light `FocusGained` check; Neovim 0.12 falls back to `FocusGained`/`BufEnter`/`TermClose`/`TermLeave` `checktime` autocmds.
+- **Generic LSP organize-imports action (`<leader>lO`):** new `lua/codeart/plugins/lsp/actions.lua` helper triggers `source.organizeImports` (and exact advertised sub-kinds such as `source.organizeImports.ruff`) for any attached LSP server supporting code actions. Bound to `<leader>lO` to keep `<leader>lo` as Symbol outline.
+- **Schema v3 dual-read preview (`schema_version = 3`):** `lua/codeart/schema_v3.lua` and `lua/codeart/schema.lua` accept the domain-grouped v3 settings format alongside v2 without breaking existing `user/settings.lua` files, including positive booleans, `extras.<name>` boolean shorthand or table form, key/type/enum validation with Levenshtein suggestions, and `:checkhealth codeart` schema reporting.
+- **Plugin backend adapter (`lua/codeart/pkg/`) and experimental `vim.pack` prototype:** extracts `lazy.nvim` bootstrap/setup into `pkg/lazy.lua` and adds an opt-in experimental `pkg/vim_pack.lua` prototype selected via `plugins.backend = "vim_pack"`, `config.plugins_backend = "vim_pack"`, or `CODEART_PLUGINS_BACKEND=vim_pack`. `lazy.nvim` stays the default and `lazy-lock.json` is never touched by `vim_pack`. Reported in `:checkhealth codeart` under **Plugin backend**.
+- **`:TZ*` commands listed in 3.0 deprecations:** `lua/codeart/deprecations.lua` now includes `:TZFocus`, `:TZAtaraxis`, `:TZNarrow` and `:TZMinimalist` so `:checkhealth codeart` reports references to them.
+
+### Fixed
+
+- **Treesitter buffer-validity and indent guards:** `lua/codeart/plugins/treesitter.lua` now verifies buffer validity, skips non-normal buffers (`buftype ~= ""`) and `bigfile` buffers, and clears stale Treesitter `indentexpr` when parser attachment fails or does not apply.
+
+### Documentation
+
+- Updated `docs/remote.md` and `docs/fa/remote.md` for Neovim 0.13's built-in `:connect` menu (`serverlist()` + `~/.ssh/config`), `:connect ssh://[user@]host[:port]`, and `:detach!`.
+- Added optional recipes (English and Persian) for [agent-review.nvim](https://github.com/therestlesscat/agent-review.nvim), [snippet-picker.nvim](https://github.com/jo4086/snippet-picker.nvim), [tsconfig-lens.nvim](https://github.com/harukikuri/tsconfig-lens.nvim), and [pack-ui.nvim](https://github.com/jtprogru/pack-ui.nvim).
+- Documented the `schema_version = 3` dual-read preview, `autoread`, `<leader>lO`, and the experimental `vim.pack` backend in `docs/configuration.md`, `docs/plugins.md`, `docs/keymaps.md`, and their Persian counterparts.
+
 ## [2.17.0] - 2026-12-24
 
 ### Highlights

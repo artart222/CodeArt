@@ -122,3 +122,15 @@ M.additional_plugins = {
 ```
 
 Pick keys for them that do not clash with `<leader>aa` and `<leader>ai` if the AI extra is on too.
+
+### Reviewing AI agent diffs (`agent-review.nvim`) {#agent-review}
+
+If you use CLI coding agents (for example alongside the [sidekick extra](#sidekick)) and want a side-by-side diff view with inline comments you can hand back to the agent, add [agent-review.nvim](https://github.com/therestlesscat/agent-review.nvim) in `user/plugins/agent-review.lua`:
+
+```lua
+return {
+  "therestlesscat/agent-review.nvim",
+  cmd = { "AgentReview" },
+  opts = {},
+}
+```
