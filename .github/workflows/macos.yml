@@ -1,8 +1,8 @@
 name: macOS
 
 # The macOS half of CI: the startup smoke test and the settings tests, the
-# same steps as the startup smoke and settings tests jobs in ci.yml (keep
-# them in sync). They run in their own workflow because GitHub sometimes
+# same steps as the startup smoke and settings tests jobs in ci.yml, minus
+# the Windows-only parts (keep the macOS steps in sync). They run in their own workflow because GitHub sometimes
 # cancels a macos-latest job that no hosted runner picked up ("The job was
 # not acquired by Runner of type hosted even after multiple attempts"),
 # which turned the whole CI run on main red although no step ran. Here that
