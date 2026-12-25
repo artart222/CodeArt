@@ -15,6 +15,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   smoke:
@@ -30,24 +38,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Ensure unzip (Windows Neovim install)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
-          # Git for Windows ships unzip.exe.
-          foreach ($dir in @('C:\Program Files\Git\usr\bin', "$env:ProgramFiles\Git\usr\bin", "$env:ProgramFiles\Git\mingw64\bin")) {
-            if (Test-Path (Join-Path $dir 'unzip.exe')) {
-              Add-Content -Path $env:GITHUB_PATH -Value $dir
-              Write-Host "Added $dir to PATH"
-              exit 0
-            }
-          }
-          choco install unzip -y --no-progress
-          $bin = Join-Path $env:ChocolateyInstall 'bin'
-          if (-not (Test-Path (Join-Path $bin 'unzip.exe'))) { throw 'unzip not found after choco install' }
-          Add-Content -Path $env:GITHUB_PATH -Value $bin
-
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
@@ -56,16 +46,11 @@ jobs:
       - name: Sandbox config with every language pack
         run: |
           base="$PWD/.ci-xdg"
-          if command -v cygpath >/dev/null; then base="$(cygpath -m "$base")"; fi
           mkdir -p "$base/config/nvim" "$base/data" "$base/state" "$base/cache"
           cp -R init.lua lua colors user_settings.example.lua lazy-lock.json scripts README.md "$base/config/nvim/"
           packs=$(nvim --clean -l scripts/ci/list_packs.lua)
-          # telescope-fzf-native builds with make, which Windows runners lack.
-          fzf_off=false
-          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
           mkdir -p "$base/config/nvim/user"
-          printf 'return { languages = { %s }, disable_plugins = { telescope_fzf_native = %s } }\n' \
-            "$packs" "$fzf_off" > "$base/config/nvim/user/settings.lua"
+          printf 'return { languages = { %s } }\n' "$packs" > "$base/config/nvim/user/settings.lua"
           cat "$base/config/nvim/user/settings.lua"
           {
             echo "XDG_CONFIG_HOME=$base/config"
@@ -101,24 +86,6 @@ jobs:
           # Full history and tags: the update test starts from the v2.1 tag.
           fetch-depth: 0
 
-      - name: Ensure unzip (Windows Neovim install)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          if (Get-Command unzip -ErrorAction SilentlyContinue) { exit 0 }
-          # Git for Windows ships unzip.exe.
-          foreach ($dir in @('C:\Program Files\Git\usr\bin', "$env:ProgramFiles\Git\usr\bin", "$env:ProgramFiles\Git\mingw64\bin")) {
-            if (Test-Path (Join-Path $dir 'unzip.exe')) {
-              Add-Content -Path $env:GITHUB_PATH -Value $dir
-              Write-Host "Added $dir to PATH"
-              exit 0
-            }
-          }
-          choco install unzip -y --no-progress
-          $bin = Join-Path $env:ChocolateyInstall 'bin'
-          if (-not (Test-Path (Join-Path $bin 'unzip.exe'))) { throw 'unzip not found after choco install' }
-          Add-Content -Path $env:GITHUB_PATH -Value $bin
-
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
@@ -126,25 +93,15 @@ jobs:
 
       - name: tree-sitter CLI, ripgrep and fd
         run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            brew install tree-sitter-cli ripgrep fd
-          else
-            npm install -g tree-sitter-cli
-            choco install -y ripgrep fd
-          fi
+          brew install tree-sitter-cli ripgrep fd
           tree-sitter --version
 
       - name: Point XDG config at this checkout
         run: |
           root="$PWD"
-          if command -v cygpath >/dev/null; then root="$(cygpath -m "$root")"; fi
           base="$root/.ci-xdg"
           mkdir -p "$base/config" "$base/data" "$base/state" "$base/cache"
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            cmd //c mklink //J "$(cygpath -w "$base/config/nvim")" "$(cygpath -w "$root")"
-          else
-            ln -sfn "$root" "$base/config/nvim"
-          fi
+          ln -sfn "$root" "$base/config/nvim"
           {
             echo "CODEART_ROOT=$root"
             echo "XDG_CONFIG_HOME=$base/config"
@@ -156,11 +113,7 @@ jobs:
       - name: Sync plugins
         run: |
           mkdir -p user
-          # telescope-fzf-native builds with make, which Windows runners lack.
-          fzf_off=false
-          if [ "$RUNNER_OS" = "Windows" ]; then fzf_off=true; fi
-          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } }, disable_plugins = { telescope_fzf_native = %s } }\n' \
-            "$fzf_off" > user/settings.lua
+          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } } }\n' > user/settings.lua
           nvim --headless -c "Lazy! restore" -c qa
           # nvim-dap-view (config.debug.ui = "dap-view") is only installed
           # with that setting; the lock file keeps nvim-dap-ui's pin.
