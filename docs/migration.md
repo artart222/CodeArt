@@ -6,6 +6,16 @@ CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with
 
 2.9 changes nothing you need to act on, and announces what 3.0 removes: the 2.1 `lua/user_settings.lua`, `:CodeArtMigrateSettings`, the renamed settings below, and `disable_plugins.<name> = false` for off-by-default plugins. If your setup uses one of them, you get a one-time notice after updating, and `:checkhealth codeart` lists them. See the [Stability policy](stability.md#removed-in-30).
 
+### Previewing your settings in schema v3 (`:CodeArtMigrateV3`)
+
+Run `:CodeArtMigrateV3` to open a dry-run preview of your current `user/settings.lua` converted to `schema_version = 3` in a `nofile` Lua scratch buffer. Nothing is written to disk. The header summarizes:
+
+- removed 2.3 compatibility keys (with their v3 replacements),
+- unmapped or unknown keys, and
+- inverted `disable_plugins.*` flags applied (calling out the four previously inverted defaults: `catppuccin`, `smooth_scroll`, `better_escape`, and `lspsaga`).
+
+If your settings already use `schema_version = 3`, the preview says so and displays them normalized.
+
 ## 2.8: your files move to `user/`
 
 Your files now live in one git-ignored folder, `user/`, next to `init.lua`; `lua/` is only CodeArt's code. **Nothing to do for most people:** on the first start of 2.8 CodeArt moves them for you and says what it did once.
