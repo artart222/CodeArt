@@ -699,6 +699,10 @@ function M.setup()
     M.open_config()
   end, { nargs = 0, desc = "Open user/settings.lua (created from the example if missing)" })
 
+  vim.api.nvim_create_user_command("CodeArtMigrateV3", function()
+    require("codeart.migrate_v3").open_preview()
+  end, { nargs = 0, desc = "Preview user/settings.lua converted to schema v3 (dry run, no files written)" })
+
   if M.pending_migration then
     vim.api.nvim_create_autocmd("VimEnter", {
       once = true,
