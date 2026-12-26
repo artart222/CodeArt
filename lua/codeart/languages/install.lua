@@ -18,7 +18,7 @@ end
 
 local function settings()
   local ok, s = pcall(require, "codeart.settings")
-  return ok and type(s) == "table" and s or require("codeart.defaults")
+  return ok and type(s) == "table" and s or require("codeart.schema_v3").defaults_v2()
 end
 
 ---Mason's install root (config.mason.install_root_dir or Mason's default).
