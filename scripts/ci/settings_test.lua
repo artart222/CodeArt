@@ -8413,7 +8413,7 @@ return {
   eq(v3_parsed.schema_version, 3, "v3 normalized keeps schema_version = 3")
   eq(v3_parsed.ui.picker, "snacks", "v3 normalized keeps ui.picker")
 
-  local box = sandbox("migrate-v3-cmd")
+  local box = new_box()
   write(box.user_file, "return { disable_plugins = { catppuccin = true }, config = { picker = 'snacks' } }\n")
   local before = read(box.user_file)
   local r = boot(
