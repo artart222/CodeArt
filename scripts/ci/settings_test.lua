@@ -8335,6 +8335,106 @@ test("v2.18 pkg adapter & experimental vim.pack prototype", function()
   eq(called_opts.confirm, false, "confirm = false passed")
 end)
 
+test("migrate_v3: :CodeArtMigrateV3 dry-run preview for v2 and v3 settings", function()
+  local mig = require("codeart.migrate_v3")
+  local v2_src = [[
+return {
+  languages = { "lua", "python" },
+  disable_plugins = {
+    catppuccin = true,
+    smooth_scroll = false,
+    better_escape = true,
+    lspsaga = false,
+    telescope = false,
+    nord = false,
+    nonexistent_plugin = true,
+  },
+  config = {
+    picker = "snacks",
+    true_zen = { window = { width = 100 } },
+    bogus_option = 42,
+    lsp = function()
+      vim.lsp.config("lua_ls", {})
+    end,
+    other_configs = function()
+      vim.cmd("colorscheme tokyonight")
+    end,
+  },
+  mystery_top = true,
+}
+]]
+  local v2_tbl = assert(loadstring(v2_src))()
+  local text, analysis = mig.render_preview(v2_tbl, "/tmp/user/settings.lua", v2_src)
+  check(not analysis.already_v3, "v2 detected as non-v3")
+  check(text:find("dry run %- no files written", 1) ~= nil, "header mentions dry run")
+  check(text:find("disable_plugins%.nord %-> use plugins%.enabled%.nordic", 1) ~= nil, "lists removed nord compat key")
+  check(text:find("config%.true_zen %-> use plugins%.opts%.snacks", 1) ~= nil, "lists removed true_zen compat key")
+  check(text:find("mystery_top", 1, true) ~= nil, "lists unmapped top key")
+  check(text:find("disable_plugins.nonexistent_plugin", 1, true) ~= nil, "lists unmapped disable_plugins key")
+  check(text:find("config.bogus_option", 1, true) ~= nil, "lists unmapped config key")
+  check(text:find("%[inverted default%]") ~= nil, "tags inverted defaults")
+  check(
+    text:find("disable_plugins%.catppuccin = true %-> plugins%.enabled%.catppuccin = false %[inverted default%]") ~= nil,
+    "catppuccin inverted"
+  )
+  check(
+    text:find("disable_plugins%.smooth_scroll = false %-> ui%.smooth_scroll = true %[inverted default%]") ~= nil,
+    "smooth_scroll inverted"
+  )
+  check(
+    text:find("disable_plugins%.better_escape = true %-> editor%.better_escape = false %[inverted default%]") ~= nil,
+    "better_escape inverted"
+  )
+  check(
+    text:find("disable_plugins%.lspsaga = false %-> lsp%.lspsaga = true %[inverted default%]") ~= nil,
+    "lspsaga inverted"
+  )
+  check(text:find('vim%.lsp%.config%("lua_ls", {}%)') ~= nil, "preserves lsp.setup body verbatim")
+  check(text:find('vim%.cmd%("colorscheme tokyonight"%)') ~= nil, "preserves hooks.after body verbatim")
+
+  local parsed = assert(loadstring(text), "preview output must be valid Lua")()
+  eq(parsed.schema_version, 3, "preview sets schema_version = 3")
+  eq(parsed.plugins.enabled.catppuccin, false, "parsed catppuccin")
+  eq(parsed.plugins.enabled.telescope, true, "parsed telescope")
+  eq(parsed.ui.smooth_scroll, true, "parsed smooth_scroll")
+  eq(parsed.ui.picker, "snacks", "parsed picker")
+  eq(parsed.editor.better_escape, false, "parsed better_escape")
+  eq(parsed.lsp.lspsaga, true, "parsed lspsaga")
+  eq(parsed.languages.enabled, { "lua", "python" }, "parsed languages")
+
+  local v3_text, v3_analysis = mig.render_preview({
+    schema_version = 3,
+    ui = { picker = "snacks" },
+    plugins = { backend = "lazy", enabled = { telescope = true } },
+  }, "/tmp/user/settings.lua")
+  check(v3_analysis.already_v3, "detects already v3")
+  check(v3_text:find("Already on schema_version = 3", 1, true) ~= nil, "header reports already v3")
+  local v3_parsed = assert(loadstring(v3_text), "v3 normalized preview must be valid Lua")()
+  eq(v3_parsed.schema_version, 3, "v3 normalized keeps schema_version = 3")
+  eq(v3_parsed.ui.picker, "snacks", "v3 normalized keeps ui.picker")
+
+  local box = sandbox("migrate-v3-cmd")
+  write(box.user_file, "return { disable_plugins = { catppuccin = true }, config = { picker = 'snacks' } }\n")
+  local before = read(box.user_file)
+  local r = boot(
+    box,
+    [[
+    vim.cmd("CodeArtMigrateV3")
+    local buf = vim.api.nvim_get_current_buf()
+    R.buftype = vim.bo[buf].buftype
+    R.filetype = vim.bo[buf].filetype
+    R.modifiable = vim.bo[buf].modifiable
+    R.text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+  ]]
+  )
+  eq(r.buftype, "nofile", "scratch buffer is nofile")
+  eq(r.filetype, "lua", "scratch buffer filetype is lua")
+  eq(r.modifiable, false, "scratch buffer is read-only")
+  check(r.text:find("schema_version = 3", 1, true) ~= nil, "scratch buffer shows schema_version = 3")
+  eq(read(box.user_file), before, "settings file untouched")
+  eq(uv.fs_stat(box.user_dir .. "/backup"), nil, "no backup dir created")
+end)
+
 ------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")
