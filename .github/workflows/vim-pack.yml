@@ -1,0 +1,79 @@
+name: vim.pack (experimental)
+
+# Non-blocking check for the experimental opt-in vim.pack plugin backend on
+# Ubuntu with Neovim 0.12 (minimum supported) and nightly (0.13+). Never blocks
+# pushes or PRs.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vim-pack:
+    name: vim.pack (${{ matrix.neovim }})
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: [v0.12.0, nightly]
+    env:
+      CODEART_PLUGINS_BACKEND: vim_pack
+      XDG_CONFIG_HOME: ${{ github.workspace }}/.ci-vim-pack-xdg/config
+      XDG_DATA_HOME: ${{ github.workspace }}/.ci-vim-pack-xdg/data
+      XDG_STATE_HOME: ${{ github.workspace }}/.ci-vim-pack-xdg/state
+      XDG_CACHE_HOME: ${{ github.workspace }}/.ci-vim-pack-xdg/cache
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+
+      - name: Prepare isolated XDG sandbox with v3 settings
+        run: |
+          base="$PWD/.ci-vim-pack-xdg"
+          mkdir -p "$base/config/nvim/user" "$base/data" "$base/state" "$base/cache"
+          cp -R init.lua lua colors user_settings.example.lua lazy-lock.json scripts README.md "$base/config/nvim/"
+          cat > "$base/config/nvim/user/settings.lua" <<'LUA'
+          return {
+            schema_version = 3,
+            plugins = { backend = "vim_pack" },
+            languages = { enabled = { "lua" } },
+          }
+          LUA
+
+      - name: Verify backend selection, spec flattening, and lockfile isolation
+        run: |
+          nvim --clean -u NONE --headless -c "lua
+            vim.opt.rtp:prepend('.')
+            local pkg = require('codeart.pkg')
+            local vp = require('codeart.pkg.vim_pack')
+            assert(pkg.backend({ config = {} }) == 'vim_pack', 'env must select vim_pack')
+            local flat, skipped = vp.flatten_specs({
+              { 'nvim-lua/plenary.nvim' },
+              { 'folke/snacks.nvim', priority = 1000, cond = true },
+            })
+            assert(#flat == 2, 'expected 2 flattened specs')
+            assert(#skipped > 0, 'expected lazy-only fields recorded for WARN')
+            print('vim.pack check OK: ' .. #flat .. ' specs, ' .. #skipped .. ' warned lazy-only field(s)')
+          " -c qa
+
+      - name: Headless startup under vim.pack (non-blocking)
+        timeout-minutes: 10
+        run: |
+          cd .ci-vim-pack-xdg/config/nvim
+          nvim --headless -c "lua
+            vim.wait(3000)
+            local pkg = require('codeart.pkg')
+            assert(pkg.state.backend == 'vim_pack', 'expected vim_pack backend')
+            print('vim.pack startup OK (skipped=' .. #(pkg.state.skipped_fields or {}) .. ')')
+          " -c qa
+          git -C "$GITHUB_WORKSPACE" diff --exit-code lazy-lock.json

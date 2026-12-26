@@ -83,10 +83,9 @@ jobs:
         run: |
           rm -rf user
           nvim --headless \
-            -c "lua local uc = require('codeart.user_config'); assert(uc.legacy_status() == 'unchanged', 'lua/user_settings.lua must stay unchanged until v3.0 (or update LEGACY_SHA256)')" \
             -c "lua assert(vim.uv.fs_stat(vim.fn.stdpath('config') .. '/user/settings.lua'), 'user/settings.lua was not created')" \
             -c "lua assert(not vim.uv.fs_stat(vim.fn.stdpath('config') .. '/codeart_settings.lua'), 'codeart_settings.lua was created')" \
-            -c "lua for k in pairs(require('codeart.defaults').disable_plugins) do assert(require('codeart.settings').disable_plugins[k] ~= nil, 'merged settings missing default: ' .. k) end" \
+            -c "lua assert(require('codeart.defaults').schema_version == 3, 'defaults must be schema v3'); for k in pairs(require('codeart.defaults').plugins.enabled) do assert(require('codeart.settings').disable_plugins[k] ~= nil, 'merged settings missing default: ' .. k) end" \
             -c "lua assert(vim.fn.exists(':CodeArtSetup') == 2 and vim.fn.exists(':CodeArtUpdate') == 2, 'CodeArt commands missing')" \
             -c qa
           git check-ignore -q user/settings.lua || { echo "user/settings.lua is not git-ignored"; exit 1; }
