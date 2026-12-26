@@ -1,129 +1,27 @@
--- Public items that CodeArt 3.0 removes (docs/stability.md). Each item can
--- tell whether this user still relies on it. :checkhealth codeart lists them,
--- and the items that apply are shown once in a notice after updating to the
--- release that announced them (one marker per NOTICE_VERSION under
--- stdpath("state")/codeart/notices, the same folder as codeart.compat).
+-- Public items that CodeArt 4.0 plans to remove (docs/stability.md).
+-- The 2.x deprecations (lua/user_settings.lua, 2.2-2.7 auto-move, compat.lua,
+-- and :TZ* shims) were removed in CodeArt 3.0.
 local M = {}
 
 -- Bump when a release announces new removals, so the notice shows again.
-M.NOTICE_VERSION = "2.9"
-M.REMOVAL = "3.0"
-
--- disable_plugins flags of the 2.3 replacements, mapped by codeart.compat.
-local OLD_FLAGS = { "nord", "truezen", "neoscroll", "lsp_signature", "vim_resize", "ts_context_commentstring" }
-local OLD_CONFIG = { "true_zen", "neoscroll", "lsp_signature", "ts_context_commentstring", "comment" }
-
-local function tbl(v)
-  return type(v) == "table" and v or {}
-end
+M.NOTICE_VERSION = "3.0"
+M.REMOVAL = "4.0"
 
 ---@class codeart.Deprecation
 ---@field id string
----@field what string what goes away in 3.0
+---@field what string what goes away in the next major release
 ---@field instead string what to do instead
 ---@field used fun(uc: table): string|nil why this user is affected, or nil
 
 ---@type codeart.Deprecation[]
 M.items = {
   {
-    id = "legacy-user-settings",
-    what = "lua/user_settings.lua, the 2.1 settings file (kept unchanged only so `git pull` works)",
-    instead = "Keep your settings in user/settings.lua (:CodeArtConfig). Run :CodeArtMigrateSettings first if your edits are still in the old file",
+    id = "v2-settings-auto-convert",
+    what = "in-memory auto-conversion of v2 user/settings.lua files (without schema_version = 3)",
+    instead = "Run :CodeArtMigrateV3 to preview and :CodeArtMigrateSettings to rewrite user/settings.lua to schema v3 (with a backup)",
     used = function(uc)
-      local status = uc.legacy_status()
-      if status == "modified" then
-        return "your lua/user_settings.lua has edits"
-      end
-      if uc.source == uc.legacy_file then
-        return "CodeArt still reads your settings from lua/user_settings.lua"
-      end
-    end,
-  },
-  {
-    id = "migrate-settings",
-    what = ":CodeArtMigrateSettings and the automatic move of codeart_settings.lua and languages/ (2.2 - 2.7) into user/",
-    instead = "Update to 2.9 before 3.0 and start Neovim once, so the move happens while it still exists",
-    used = function(uc)
-      if uc.pending_migration then
-        return "a settings migration is still pending"
-      end
-      if vim.uv.fs_lstat(uc.old_user_file) or vim.uv.fs_lstat(uc.old_languages_dir) then
-        return "codeart_settings.lua or languages/ is still in the config folder"
-      end
-    end,
-  },
-  {
-    id = "renamed-plugin-settings",
-    what = "the settings of plugins replaced in 2.3 (`disable_plugins.nord`, `.truezen`, `.neoscroll`, `.lsp_signature`, `.vim_resize`, `.ts_context_commentstring` and `config.true_zen`, `.neoscroll`, `.lsp_signature`, `.ts_context_commentstring`, `.comment`), which CodeArt still maps onto their successors",
-    instead = "Use the new names: nordic, snacks, smooth_scroll, signature_hint, resize, ts_comments, and config.snacks / config.blink",
-    used = function(uc)
-      local user = tbl(uc.user)
-      local found = {}
-      for _, k in ipairs(OLD_FLAGS) do
-        if tbl(user.disable_plugins)[k] ~= nil then
-          found[#found + 1] = "disable_plugins." .. k
-        end
-      end
-      for _, k in ipairs(OLD_CONFIG) do
-        if tbl(user.config)[k] ~= nil then
-          found[#found + 1] = "config." .. k
-        end
-      end
-      if #found > 0 then
-        return "you set " .. table.concat(found, ", ")
-      end
-    end,
-  },
-  {
-    id = "backwards-disable-flags",
-    what = "turning on an off-by-default plugin with `disable_plugins.<name> = false` (a double negative); 3.0 replaces these flags with plain on/off switches, listed in its changelog",
-    instead = "Nothing to do yet: your setting keeps working in 2.x, and the 3.0 changelog gives the new key for each flag",
-    used = function(uc)
-      local defaults = tbl(require("codeart.defaults").disable_plugins)
-      local found = {}
-      for k, v in pairs(tbl(tbl(uc.user).disable_plugins)) do
-        if v == false and defaults[k] == true then
-          found[#found + 1] = "disable_plugins." .. k .. " = false"
-        end
-      end
-      table.sort(found)
-      if #found > 0 then
-        return "you set " .. table.concat(found, ", ")
-      end
-    end,
-  },
-  {
-    id = "tz-commands",
-    what = "the :TZFocus, :TZAtaraxis, :TZNarrow and :TZMinimalist compatibility commands from true-zen.nvim (replaced in 2.3)",
-    instead = "Use snacks.nvim zen/zoom keys (<leader>bm to zoom, <leader>bz for zen mode) instead",
-    used = function(uc)
-      local user = tbl(uc.user)
-      local found = {}
-      if tbl(user.disable_plugins).truezen ~= nil then
-        found[#found + 1] = "disable_plugins.truezen"
-      end
-      if tbl(user.config).true_zen ~= nil then
-        found[#found + 1] = "config.true_zen"
-      end
-      for _, file in ipairs({ uc.keymaps_file, uc.autocmds_file }) do
-        if type(file) == "string" and vim.uv.fs_stat(file) then
-          local fd = io.open(file, "r")
-          if fd then
-            local body = fd:read("*a") or ""
-            fd:close()
-            if
-              body:match("TZFocus")
-              or body:match("TZAtaraxis")
-              or body:match("TZNarrow")
-              or body:match("TZMinimalist")
-            then
-              found[#found + 1] = vim.fn.fnamemodify(file, ":t")
-            end
-          end
-        end
-      end
-      if #found > 0 then
-        return "referenced in " .. table.concat(found, ", ")
+      if uc.auto_converted then
+        return "your user/settings.lua is still in v2 format"
       end
     end,
   },

@@ -109,36 +109,6 @@ local plugins = {
         desc = "Zen mode",
       },
     },
-    init = function()
-      local function deprecate_tz(fn)
-        return function()
-          require("codeart.compat").notify_once(
-            "tz-commands-deprecated",
-            "CodeArt 2.3 replaced true-zen.nvim with snacks.nvim.\n"
-              .. ":TZFocus, :TZAtaraxis, :TZNarrow and :TZMinimalist are deprecated.\n"
-              .. "Use <leader>bm (zoom / maximize) or <leader>bz (zen mode) instead."
-          )
-          require("snacks")
-          fn()
-        end
-      end
-      vim.api.nvim_create_user_command(
-        "TZFocus",
-        deprecate_tz(function()
-          Snacks.zen.zoom()
-        end),
-        {}
-      )
-      for _, cmd in ipairs({ "TZAtaraxis", "TZNarrow", "TZMinimalist" }) do
-        vim.api.nvim_create_user_command(
-          cmd,
-          deprecate_tz(function()
-            Snacks.zen()
-          end),
-          {}
-        )
-      end
-    end,
     config = function()
       require("codeart.plugins.snacks")
     end,
