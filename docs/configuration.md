@@ -42,6 +42,8 @@ return {
 }
 ```
 
+Run `:CodeArtMigrateV3` to preview your current settings converted to schema v3 in a read-only scratch buffer (dry run — no files are modified). It lists removed 2.3 compat keys, unmapped keys, and inverted flags applied.
+
 In v2 settings, `config.autoread` (default `true`) toggles automatic reloading of files changed on disk (OS file watchers on Neovim 0.13+; `FocusGained`/`BufEnter`/`TermClose`/`TermLeave` `checktime` fallback on 0.12), and `config.plugins_backend` (`"lazy"` default or `"vim_pack"` experimental) selects the plugin backend. See [Plugin backend](plugins.md#plugin-backend).
 
 ## Disable plugins
