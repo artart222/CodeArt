@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-26
+
+### Highlights
+
+- **Dry-run schema v3 migration preview (`:CodeArtMigrateV3`):** preview your current settings converted to `schema_version = 3` in a read-only `nofile` Lua scratch buffer before v3.0.0 — listing removed 2.3 compat keys, unmapped/unknown keys, and inverted flags without writing any files.
+
 ### Added
 
 - **Schema v3 migration preview (`:CodeArtMigrateV3`):** opens a read-only `nofile` Lua scratch buffer showing your current settings converted to `schema_version = 3` using `lua/codeart/schema_v3.lua`, with a header listing removed 2.3 compat keys, unmapped/unknown keys, and inverted flags applied (highlighting the four previously inverted defaults: `catppuccin`, `smooth_scroll`, `better_escape`, and `lspsaga`). Writes no files. If settings are already v3, says so and shows them normalized.
