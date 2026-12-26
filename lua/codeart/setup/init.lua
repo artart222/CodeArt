@@ -493,7 +493,10 @@ local function to_v3_change(c)
     end
   elseif p[1] == "disable_plugins" and #p == 2 then
     local k = p[2]
-    local val = type(c.value) == "boolean" and not c.value or c.value
+    local val = c.value
+    if type(val) == "boolean" then
+      val = not val
+    end
     if k == "smooth_scroll" then
       return { path = { "ui", "smooth_scroll" }, value = val, label = c.label }
     elseif k == "better_escape" then
