@@ -572,4 +572,12 @@ function M.v2_to_v3(v2)
   return out
 end
 
+function M.defaults_v2(defaults)
+  defaults = defaults or require("codeart.defaults")
+  if M.is_v3(defaults) then
+    return M.v3_to_v2(defaults)
+  end
+  return defaults
+end
+
 return M

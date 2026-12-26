@@ -1,9 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json",
+  "Lua.runtime.version": "LuaJIT",
+  "Lua.workspace.checkThirdParty": false,
+  "Lua.workspace.library": [
+    "lua"
+  ],
   "Lua.diagnostics.disable": [
     "unused-function",
     "unused-local",
     "redefined-local"
   ],
-  "Lua.diagnostics.globals": ["vim"]
+  "Lua.diagnostics.globals": [
+    "vim"
+  ]
 }

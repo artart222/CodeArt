@@ -104,24 +104,10 @@ M.config = {
   debug = "own",
 }
 
--- Old names that lua/codeart/compat.lua still reads (with its own one-time
--- notice), so they are not reported as unknown here.
+-- Removed in CodeArt 3.0 (kept empty; replacement hints live in schema_v3.REMOVED_COMPAT).
 M.compat = {
-  disable_plugins = {
-    nord = "nordic",
-    truezen = "snacks",
-    neoscroll = "smooth_scroll",
-    lsp_signature = "signature_hint",
-    vim_resize = "resize",
-    ts_context_commentstring = "ts_comments",
-  },
-  config = {
-    comment = false,
-    ts_context_commentstring = "ts_comments",
-    true_zen = "snacks",
-    neoscroll = "snacks.scroll",
-    lsp_signature = "blink.signature",
-  },
+  disable_plugins = {},
+  config = {},
 }
 
 -- Names removed in CodeArt 2.0 that are no longer read (CHANGELOG 2.0.0).
@@ -200,7 +186,7 @@ end
 ---@param defaults? table lua/codeart/defaults.lua
 ---@return { path: string, message: string }[] issues sorted by path
 function M.check(user, defaults)
-  defaults = defaults or require("codeart.defaults")
+  defaults = require("codeart.schema_v3").defaults_v2(defaults)
   local issues = {}
   if type(user) ~= "table" then
     return issues
@@ -328,7 +314,7 @@ end
 ---@param defaults? table lua/codeart/defaults.lua
 ---@return { path: string, message: string }[] issues sorted by path
 function M.types(user, defaults)
-  defaults = defaults or require("codeart.defaults")
+  defaults = require("codeart.schema_v3").defaults_v2(defaults)
   local issues = {}
   if type(user) ~= "table" then
     return issues
@@ -458,7 +444,7 @@ local function list_to_set(list)
 end
 
 function M.check_v3(user, defaults)
-  defaults = defaults or require("codeart.defaults")
+  defaults = require("codeart.schema_v3").defaults_v2(defaults)
   local v3 = require("codeart.schema_v3")
   local issues = {}
   if type(user) ~= "table" then
@@ -627,7 +613,7 @@ M.v3_enums = {
 }
 
 function M.types_v3(user, defaults)
-  defaults = defaults or require("codeart.defaults")
+  defaults = require("codeart.schema_v3").defaults_v2(defaults)
   local v3 = require("codeart.schema_v3")
   local issues = {}
   if type(user) ~= "table" then
