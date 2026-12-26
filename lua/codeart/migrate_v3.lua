@@ -398,7 +398,7 @@ local function serialize_value(val, level, path, ctx)
     if body then
       return dedent_body(body, string.rep("  ", level))
     end
-    return "function() end -- TODO: copy body from original settings file"
+    return "function() end --[[ TODO: copy body from original settings file ]]"
   elseif t == "table" then
     if next(val) == nil then
       return "{}"
@@ -649,6 +649,36 @@ function M.render_preview(user, source_path, source_text)
   local header = build_header_lines(analysis, source_path)
   local body = M.serialize(analysis.v3, { fn_bodies = analysis.fn_bodies })
   return table.concat(header, "\n") .. body, analysis
+end
+
+---Render a clean v3 settings file suitable for writing by :CodeArtMigrateSettings.
+---@param user table|nil
+---@param source_path? string
+---@param source_text? string
+---@param backup_path? string
+---@return string text, table analysis
+function M.render_migration_file(user, source_path, source_text, backup_path)
+  local analysis = M.analyze(user, { source_text = source_text })
+  local lines = {
+    "-- CodeArt user/settings.lua (migrated to schema v3)",
+  }
+  if backup_path then
+    lines[#lines + 1] = "-- Original backed up to: " .. vim.fn.fnamemodify(backup_path, ":~")
+  elseif source_path then
+    lines[#lines + 1] = "-- Source: " .. vim.fn.fnamemodify(source_path, ":~")
+  end
+  if #analysis.removed > 0 then
+    lines[#lines + 1] = "-- Removed 2.3 compat keys:"
+    for _, item in ipairs(analysis.removed) do
+      lines[#lines + 1] = string.format("--   %s -> use %s", item.old, item.hint)
+    end
+  end
+  if #analysis.unmapped > 0 then
+    lines[#lines + 1] = "-- Unmapped keys dropped (review backup if needed): " .. table.concat(analysis.unmapped, ", ")
+  end
+  lines[#lines + 1] = ""
+  local body = M.serialize(analysis.v3, { fn_bodies = analysis.fn_bodies, type_annotation = true })
+  return table.concat(lines, "\n") .. body, analysis
 end
 
 local function read_text(path)
