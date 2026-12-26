@@ -2,6 +2,14 @@
 
 CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, 2.7 moves rust-analyzer options to `config.rustaceanvim`, and 2.8 moves your settings and packs into the `user/` folder. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
 
+## Migrating to 3.0 (schema v3, breaking)
+
+CodeArt 3.0 makes the domain-grouped **schema v3** (`schema_version = 3`) the default with positive booleans, adds LuaLS type definitions (`lua/codeart/types.lua` + `.luarc.json`), validates keys (with Levenshtein typo suggestions) and types/enums on startup, and removes the 2.x legacy files and shims:
+
+- **Deleted:** `lua/user_settings.lua`, `lua/codeart/compat.lua`, the 2.2–2.7 auto-move code for `codeart_settings.lua` / `languages/`, and the `:TZFocus` / `:TZAtaraxis` / `:TZNarrow` / `:TZMinimalist` commands.
+- **Auto-conversion:** Existing v2 `user/settings.lua` files are converted to v3 in memory at startup (with a one-time notice) through CodeArt 3.x.
+- **Rewrite in place:** Run `:CodeArtMigrateV3` to preview the conversion without changing files, then `:CodeArtMigrateSettings` to back up your v2 file to `user/backup/settings-v2-<timestamp>.lua` and write the clean v3 file (preserving `lsp.setup` and `hooks.after` function bodies verbatim).
+
 ## Getting ready for 3.0
 
 2.9 changes nothing you need to act on, and announces what 3.0 removes: the 2.1 `lua/user_settings.lua`, `:CodeArtMigrateSettings`, the renamed settings below, and `disable_plugins.<name> = false` for off-by-default plugins. If your setup uses one of them, you get a one-time notice after updating, and `:checkhealth codeart` lists them. See the [Stability policy](stability.md#removed-in-30).

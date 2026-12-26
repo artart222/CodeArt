@@ -28,9 +28,9 @@ CodeArt notices the edits and asks whether to copy them into `user/settings.lua`
 
 The examples below use the same `M` table layout as `user/settings.lua`.
 
-## Schema v3 dual-read preview (`schema_version = 3`) {#schema-v3}
+## Schema v3 (`schema_version = 3`, default in 3.0) {#schema-v3}
 
-CodeArt 2.18 keeps the v2 settings format as the default (zero breaking changes) and also accepts the upcoming v3 domain-grouped format when you set `schema_version = 3`:
+Starting in CodeArt 3.0, the domain-grouped schema v3 format with positive booleans is the default in `lua/codeart/defaults.lua` and `user_settings.example.lua`. Add `---@type codeart.Settings` above `return { ... }` for LuaLS/EmmyLuaLs completion (powered by `lua/codeart/types.lua` and `.luarc.json`). Existing v2 files are auto-converted in memory at startup with a one-time notice:
 
 ```lua
 return {
@@ -42,7 +42,7 @@ return {
 }
 ```
 
-Run `:CodeArtMigrateV3` to preview your current settings converted to schema v3 in a read-only scratch buffer (dry run — no files are modified). It lists removed 2.3 compat keys, unmapped keys, and inverted flags applied.
+Run `:CodeArtMigrateV3` to preview your current settings converted to schema v3 in a read-only scratch buffer (dry run — no files are modified), or `:CodeArtMigrateSettings` to rewrite `user/settings.lua` to schema v3 after saving a timestamped backup under `user/backup/`.
 
 In v2 settings, `config.autoread` (default `true`) toggles automatic reloading of files changed on disk (OS file watchers on Neovim 0.13+; `FocusGained`/`BufEnter`/`TermClose`/`TermLeave` `checktime` fallback on 0.12), and `config.plugins_backend` (`"lazy"` default or `"vim_pack"` experimental) selects the plugin backend. See [Plugin backend](plugins.md#plugin-backend).
 

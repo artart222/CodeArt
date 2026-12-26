@@ -30,7 +30,13 @@ CodeArt uses `MAJOR.MINOR.PATCH`:
 
 Renamed settings keep working through a compatibility layer with a one-time notice until the next major release, the same way the 2.3 plugin replacements did.
 
-## Removed in 3.0
+## Removed in 4.0
+
+| What goes away | What to do |
+|----------------|------------|
+| In-memory auto-conversion of v2 `user/settings.lua` files (kept through 3.x) | Run `:CodeArtMigrateV3` to preview and `:CodeArtMigrateSettings` to rewrite `user/settings.lua` to schema v3 with a backup |
+
+## Removed in 3.0 (completed)
 
 Announced in 2.9.0. 3.0 will not be tagged before six weeks after 2.9.0.
 
