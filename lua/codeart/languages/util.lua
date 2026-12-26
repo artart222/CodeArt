@@ -17,7 +17,7 @@ function M.option(pack, key)
   if type(opts) == "table" and opts[key] ~= nil then
     return opts[key]
   end
-  local defaults = require("codeart.defaults").config.language_packs[pack]
+  local defaults = require("codeart.schema_v3").defaults_v2().config.language_packs[pack]
   return type(defaults) == "table" and defaults[key] or nil
 end
 

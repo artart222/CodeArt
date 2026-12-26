@@ -475,8 +475,58 @@ end
 ---New content for the settings file. Returns content, mode ("in_place" or
 ---"block") or nil and an error.
 ---@param src string current file content (or the example)
+local function to_v3_change(c)
+  local p = c.path
+  if #p == 1 and p[1] == "languages" then
+    return { path = { "languages", "enabled" }, value = c.value, label = c.label }
+  elseif p[1] == "config" then
+    if #p == 2 and p[2] == "colorscheme" then
+      return { path = { "ui", "colorscheme" }, value = c.value, label = c.label }
+    elseif #p == 2 and p[2] == "picker" then
+      return { path = { "ui", "picker" }, value = c.value, label = c.label }
+    elseif #p == 3 and p[2] == "sessions" and p[3] == "enabled" then
+      return { path = { "editor", "sessions", "enabled" }, value = c.value, label = c.label }
+    elseif #p == 3 and p[2] == "extras" then
+      return { path = { "extras", p[3] }, value = c.value, label = c.label }
+    elseif #p == 3 and p[2] == "conform" and p[3] == "format_on_save" then
+      return { path = { "plugins", "opts", "conform", "format_on_save" }, value = c.value, label = c.label }
+    end
+  elseif p[1] == "disable_plugins" and #p == 2 then
+    local k = p[2]
+    local val = c.value
+    if type(val) == "boolean" then
+      val = not val
+    end
+    if k == "smooth_scroll" then
+      return { path = { "ui", "smooth_scroll" }, value = val, label = c.label }
+    elseif k == "better_escape" then
+      return { path = { "editor", "better_escape" }, value = val, label = c.label }
+    elseif k == "lspsaga" then
+      return { path = { "lsp", "lspsaga" }, value = val, label = c.label }
+    else
+      return { path = { "plugins", "enabled", k }, value = val, label = c.label }
+    end
+  end
+  return c
+end
+
+local function is_v3_source(src)
+  local fn = loadstring(src)
+  if not fn then
+    return false
+  end
+  local ok, tbl = pcall(fn)
+  return ok and require("codeart.schema_v3").is_v3(tbl)
+end
+
 ---@param changes { path: string[], value: any }[]
 function M.render(src, changes)
+  local use_v3 = is_v3_source(src)
+  local mapped = {}
+  for i, c in ipairs(changes) do
+    mapped[i] = use_v3 and to_v3_change(c) or c
+  end
+  changes = mapped
   local new, err = src, nil
   for _, c in ipairs(changes) do
     new, err = edit.set(new, c.path, c.value)

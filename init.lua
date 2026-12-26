@@ -12,7 +12,7 @@ if not utils.has_minimum_version() then
 end
 
 -- Load user/settings.lua merged over the defaults before anything reads
--- require("codeart.settings") (and move 2.2 - 2.7 settings into user/).
+-- require("codeart.settings") (schema v3 default; auto-converts v2 in memory).
 require("codeart.user_config").setup()
 require("codeart.deprecations").setup()
 require("codeart.remote").setup()

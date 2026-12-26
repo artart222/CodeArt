@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Breaking Changes (v3.0.0-beta.1)
+
+- **Schema v3 is now the default:** `lua/codeart/defaults.lua` and `user_settings.example.lua` use `schema_version = 3` with domain tables and positive booleans (fixing the four previously inverted flags: `catppuccin`, `smooth_scroll`, `better_escape`, and `lspsaga`).
+- **Removed legacy 2.x files and shims:** deleted `lua/user_settings.lua`, `lua/codeart/compat.lua`, the 2.2–2.7 auto-move code for `codeart_settings.lua` / `languages/`, and the `:TZFocus`, `:TZAtaraxis`, `:TZNarrow`, and `:TZMinimalist` commands.
+- **Deprecations target 4.0:** `lua/codeart/deprecations.lua` now tracks in-memory v2-to-v3 auto-conversion for removal in 4.0 (kept through 3.x).
+
+### Added
+
+- **LuaLS schema annotations:** added `lua/codeart/types.lua` and updated `.luarc.json` so editors get autocomplete for `user/settings.lua`.
+- **In-memory v2→v3 auto-conversion & `:CodeArtMigrateSettings` rewrite:** v2 settings files auto-convert in memory at startup with a one-time notice; `:CodeArtMigrateSettings` saves a timestamped backup under `user/backup/settings-v2-<timestamp>.lua` and writes a clean v3 file (preserving `lsp.setup` and `hooks.after` bodies).
+- **Startup type/enum validation:** startup now runs both key validation (with Levenshtein typo suggestions) and type/enum checks.
+- **Non-blocking `vim.pack` CI workflow:** added `.github/workflows/vim-pack.yml` (`continue-on-error: true`) running on Ubuntu with Neovim 0.12 and nightly.
+
 ## [2.19.0] - 2026-12-26
 
 ### Highlights

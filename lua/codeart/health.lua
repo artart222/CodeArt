@@ -95,45 +95,21 @@ local function check_settings()
         "Fix the error, or move the file away and restart to get a fresh copy of the example",
       })
     end
-  elseif uc.source == uc.legacy_file then
-    health.info("user/settings.lua does not exist yet; the edited lua/user_settings.lua is used for now")
   else
     health.warn(short(uc.user_file) .. " does not exist; CodeArt uses its defaults", {
       "Run :CodeArtConfig to create it from user_settings.example.lua",
     })
   end
 
-  local legacy = uc.legacy_status()
-  local declined = exists(uc.declined_marker)
-  if legacy == "modified" then
-    if not exists(uc.user_file) and not declined then
-      health.warn("lua/user_settings.lua has edits and the move to user/settings.lua is pending", {
-        "Run :CodeArtMigrateSettings (or :CodeArtConfig) to copy your edits into user/settings.lua",
-        "Then restore the tracked file: git -C " .. short(uc.root) .. " checkout -- lua/user_settings.lua",
-      })
-      local loaded = try_load(uc.legacy_file)
-      user = user or loaded
-    else
-      health.info(
-        "lua/user_settings.lua has edits that CodeArt no longer reads"
-          .. (declined and " (you chose to start from the example)" or "")
-          .. ". Restore it with `git -C "
-          .. short(uc.root)
-          .. " checkout -- lua/user_settings.lua` so updates fast-forward, "
-          .. "or run :CodeArtMigrateSettings to copy the edits first"
-      )
-    end
-  elseif legacy == "unchanged" then
-    health.ok("lua/user_settings.lua is unchanged (nothing to migrate)")
-  else
-    health.warn("lua/user_settings.lua is missing", {
-      "It stays in the repo until v3.0 so `git pull` works; restore it with `git checkout -- lua/user_settings.lua`",
-    })
-  end
-
   if user then
     local ver = require("codeart.schema_v3").is_v3(user) and 3 or 2
-    health.info("Schema version: v" .. ver .. (ver == 3 and " (dual-read preview)" or ""))
+    if ver == 3 then
+      health.ok("Schema version: v3")
+    else
+      health.warn("Schema version: v2 (auto-converted in memory to v3)", {
+        "Run :CodeArtMigrateV3 to preview or :CodeArtMigrateSettings to rewrite user/settings.lua with a backup",
+      })
+    end
     local schema = require("codeart.schema")
     local issues = schema.check(user)
     if #issues == 0 then
@@ -151,22 +127,6 @@ local function check_settings()
         health.error(issue.message, { "Fix it in " .. short(uc.user_file) .. " (see the configuration docs)" })
       end
     end
-    local old_names = {}
-    for section, names in pairs(schema.compat) do
-      local tbl = user[section]
-      if type(tbl) == "table" then
-        for old, new in pairs(names) do
-          if tbl[old] ~= nil then
-            old_names[#old_names + 1] = new and string.format("%s.%s → %s", section, old, new)
-              or string.format("%s.%s (no longer used)", section, old)
-          end
-        end
-      end
-    end
-    if #old_names > 0 then
-      table.sort(old_names)
-      health.info("Old setting names CodeArt still reads (one-time notice each): " .. table.concat(old_names, ", "))
-    end
   end
 end
 
@@ -176,25 +136,6 @@ local function check_user_dir()
   local uv = vim.uv
   local function rel(p)
     return p:sub(#uc.root + 2)
-  end
-
-  if uc.migration_error then
-    health.error("Moving your settings into user/ failed at startup: " .. uc.migration_error, {
-      "Fix the cause (permissions, a file named user), then run :CodeArtMigrateSettings",
-    })
-  elseif uc.migration then
-    health.info("Moved into user/ at this start: " .. table.concat(uc.migration.moved, "; "))
-  end
-  local left = {}
-  for _, p in ipairs({ uc.old_user_file, uc.old_languages_dir }) do
-    if uv.fs_lstat(p) then
-      left[#left + 1] = rel(p)
-    end
-  end
-  if #left > 0 then
-    health.warn(table.concat(left, " and ") .. " (CodeArt 2.7 and older) not moved into user/ yet", {
-      "Run :CodeArtMigrateSettings (it moves them and keeps the originals in user/backup/)",
-    })
   end
 
   if uv.fs_stat(uc.user_dir) then
@@ -254,7 +195,7 @@ local function check_picker()
     health.warn(
       string.format('Picker: "%s", but %s is disabled or not installed, so the find maps are off', backend, plugin),
       {
-        "Run :Lazy sync, enable the plugin in disable_plugins, or set config.picker to the other picker",
+        "Run :Lazy sync, enable the plugin in plugins.enabled, or set ui.picker to the other picker",
       }
     )
   end
