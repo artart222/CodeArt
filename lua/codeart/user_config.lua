@@ -95,7 +95,7 @@ function M.load_file(path)
   local ok, result = pcall(dofile, path)
   if not ok then
     M.load_error = tostring(result)
-    notify("Could not load " .. path .. "; using defaults instead.\n" .. M.load_error, vim.log.levels.ERROR)
+    notify("Error in " .. path .. " (using defaults instead):\n" .. M.load_error, vim.log.levels.ERROR)
     return {}
   end
   if result == nil then
@@ -103,7 +103,7 @@ function M.load_file(path)
   end
   if type(result) ~= "table" then
     M.load_error = "must return a table (got " .. type(result) .. ")"
-    notify("Could not load " .. path .. ": " .. M.load_error .. "; using defaults instead.", vim.log.levels.ERROR)
+    notify("Error in " .. path .. ": " .. M.load_error .. " (using defaults instead).", vim.log.levels.ERROR)
     return {}
   end
   return result
@@ -341,14 +341,14 @@ function M.plugin_specs()
           end
         end
         if bad then
-          M.file_errors[path] = 'must return a plugin spec or a list of them, like { "owner/repo", opts = {} }'
+          M.file_errors[path] = 'must return a lazy.nvim spec or a list of them, like { "owner/repo", opts = {} }'
           notify(path .. " " .. M.file_errors[path], vim.log.levels.ERROR)
         else
           vim.list_extend(specs, result)
           M.plugin_files[#M.plugin_files + 1] = path
         end
       else
-        M.file_errors[path] = 'must return a plugin spec or a list of them, like { "owner/repo", opts = {} }'
+        M.file_errors[path] = 'must return a lazy.nvim spec or a list of them, like { "owner/repo", opts = {} }'
         notify(path .. " " .. M.file_errors[path], vim.log.levels.ERROR)
       end
     end

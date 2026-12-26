@@ -18,7 +18,7 @@ end
 local function option(key)
   local v = opts()[key]
   if v == nil then
-    return require("codeart.defaults").config.debug[key]
+    return require("codeart.schema_v3").defaults_v2().config.debug[key]
   end
   return v
 end
