@@ -134,6 +134,9 @@ local function check_user_dir()
   health.start("Your files (user/)")
   local uc = require("codeart.user_config")
   local uv = vim.uv
+  local function rel(p)
+    return p:sub(#uc.root + 2)
+  end
 
   if uv.fs_stat(uc.user_dir) then
     local root = vim.fs.root(uc.root, ".git")
@@ -192,7 +195,7 @@ local function check_picker()
     health.warn(
       string.format('Picker: "%s", but %s is disabled or not installed, so the find maps are off', backend, plugin),
       {
-        "Run :Lazy sync, enable the plugin in disable_plugins, or set config.picker to the other picker",
+        "Run :Lazy sync, enable the plugin in plugins.enabled, or set ui.picker to the other picker",
       }
     )
   end
