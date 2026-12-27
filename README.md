@@ -53,6 +53,9 @@
   <a href="#donate">Donate</a>
 </p>
 
+> [!NOTE]
+> **v3.0.0-beta.1 is available to test.** It is a pre-release: schema v3 is the default, and existing v2 settings keep working. See the [v3.0.0-beta.1 release](https://github.com/artart222/CodeArt/releases/tag/v3.0.0-beta.1) and [Migrating](docs/migration.md).
+
 ## Quick start
 
 You need Neovim 0.12+ and git (the [installers](#install) set up everything else).
