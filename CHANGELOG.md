@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [3.0.0-beta.1] - 2026-12-27
+
+### Highlights
+
+- **Schema v3 is the default:** new `user/settings.lua` files use `schema_version = 3` with domain tables (`plugins`, `ui`, `editor`, `lsp`, ...) and positive booleans; existing v2 files keep working through in-memory auto-conversion.
+- **Migrate when you are ready:** `:CodeArtMigrateV3` previews the conversion and `:CodeArtMigrateSettings` rewrites `user/settings.lua` to v3 with a timestamped backup. See [Migrating](docs/migration.md).
+- **Legacy 2.x files and shims removed:** `lua/user_settings.lua`, `lua/codeart/compat.lua`, the 2.2–2.7 auto-move code and the `:TZ*` commands are gone.
+
 ### Breaking Changes (v3.0.0-beta.1)
 
 - **Schema v3 is now the default:** `lua/codeart/defaults.lua` and `user_settings.example.lua` use `schema_version = 3` with domain tables and positive booleans (fixing the four previously inverted flags: `catppuccin`, `smooth_scroll`, `better_escape`, and `lspsaga`).
