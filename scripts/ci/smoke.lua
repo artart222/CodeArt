@@ -21,9 +21,20 @@ local function out(line)
   io.stdout:write(line .. "\n")
 end
 
--- name -> { caller = "file:line", ours = boolean }
+-- "name (caller)" -> { name = ..., caller = "file:line", ours = boolean }
 local deprecations = {}
+local runtime = vim.fs.normalize(vim.env.VIMRUNTIME or "")
 local deprecate = vim.deprecate
+-- Neovim's runtime modules report short sources such as "@vim/F" or
+-- "@vim/_core/editor", so match those as well as absolute runtime paths.
+local function is_runtime(src)
+  if src:match("^@vim/") then
+    return true
+  end
+  local path = vim.fs.normalize(src:sub(2))
+  return path:find("/runtime/lua/vim/", 1, true) ~= nil
+    or (runtime ~= "" and path:sub(1, #runtime + 1) == runtime .. "/")
+end
 vim.deprecate = function(name, ...)
   -- The first caller outside Neovim's own runtime is the code to blame.
   local caller
@@ -33,15 +44,17 @@ vim.deprecate = function(name, ...)
       break
     end
     local src = info.source or ""
-    if src:sub(1, 1) == "@" and not src:find("/runtime/lua/vim/", 1, true) and not src:find("smoke.lua", 1, true) then
+    if src:sub(1, 1) == "@" and not is_runtime(src) and not src:find("smoke.lua", 1, true) then
       caller = src:sub(2) .. ":" .. (info.currentline or 0)
       break
     end
   end
-  if caller and not deprecations[name] then
+  caller = caller or "unknown caller"
+  local key = name .. " (" .. caller .. ")"
+  if not deprecations[key] then
     local ours = (caller:find("/lua/codeart/", 1, true) or caller:find("/init.lua:", 1, true)) ~= nil
       and not caller:find("/lazy/", 1, true)
-    deprecations[name] = { caller = caller, ours = ours }
+    deprecations[key] = { name = name, caller = caller, ours = ours }
   end
   return deprecate(name, ...)
 end
@@ -110,11 +123,11 @@ vim.api.nvim_create_autocmd("VimEnter", {
       end
 
       local strict = vim.env.CODEART_DEPRECATIONS_STRICT == "1"
-      for name, d in vim.spairs(deprecations) do
+      for _, d in vim.spairs(deprecations) do
         if d.ours and strict then
-          problems[#problems + 1] = "deprecated API from CodeArt: " .. name .. " (" .. d.caller .. ")"
+          problems[#problems + 1] = "deprecated API from CodeArt: " .. d.name .. " (" .. d.caller .. ")"
         else
-          out(string.format("deprecated%s: %s (%s)", d.ours and " (CodeArt)" or "", name, d.caller))
+          out(string.format("deprecated%s: %s (%s)", d.ours and " (CodeArt)" or "", d.name, d.caller))
         end
       end
 
