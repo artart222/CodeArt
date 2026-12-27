@@ -8072,6 +8072,42 @@ return {
 end)
 
 ------------------------------------------------------------------------------
+-- colors/nord.lua alias
+------------------------------------------------------------------------------
+
+test("colorscheme nord alias loads nordic without codeart.compat", function()
+  local src = read(vim.fs.joinpath(ROOT, "colors", "nord.lua"))
+  check(src ~= nil, "colors/nord.lua exists")
+  check(
+    not src:find("codeart.compat", 1, true) and not src:find("codeart/compat", 1, true),
+    "colors/nord.lua does not reference codeart.compat"
+  )
+
+  local box = new_box()
+  local r = boot(
+    box,
+    [[
+    R.before = vim.g.colors_name
+    local ok, err = pcall(vim.cmd, "colorscheme nord")
+    R.ok = ok
+    R.err = not ok and tostring(err) or nil
+    R.after = vim.g.colors_name
+    R.nordic_loaded = package.loaded["nordic"] ~= nil
+    vim.wait(100)
+    -- Running it again must not fail either (notice already remembered).
+    R.ok_again = pcall(vim.cmd, "colorscheme nord")
+    R.after_again = vim.g.colors_name
+  ]]
+  )
+  check(r.ok, "colorscheme nord failed: " .. tostring(r.err))
+  eq(r.after, "nordic", "colorscheme nord loads nordic")
+  check(r.nordic_loaded, "nordic module loaded")
+  check(r.ok_again, "second colorscheme nord succeeds")
+  eq(r.after_again, "nordic", "second colorscheme nord keeps nordic")
+  check(not has_note(r, "codeart%.compat"), "no missing codeart.compat error notice")
+end)
+
+------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")
 print(string.format("\n%d passed, %d failed, %d skipped", passed, failed, skipped))
