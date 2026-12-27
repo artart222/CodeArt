@@ -8071,6 +8071,111 @@ return {
   eq(uv.fs_stat(box.user_dir .. "/backup"), nil, "no backup dir created")
 end)
 
+test("vim.pack: short-name dependencies resolve to the declared plugin (nvim-dap-ui, nvim-dap-view)", function()
+  local vp = require("codeart.pkg.vim_pack")
+
+  local function by_name(flat)
+    local names, srcs = {}, {}
+    for _, spec in ipairs(flat) do
+      names[spec.name] = (names[spec.name] or 0) + 1
+      srcs[#srcs + 1] = spec.src
+    end
+    return names, srcs
+  end
+
+  -- Unit: a short-name dependency listed before the declared plugin.
+  local flat = vp.flatten_specs({
+    { "mfussenegger/nvim-dap", dependencies = { "jay-babu/mason-nvim-dap.nvim", "nvim-dap-ui" } },
+    {
+      "rcarriga/nvim-dap-ui",
+      dependencies = { "nvim-neotest/nvim-nio" },
+      keys = { { "<leader>du" } },
+      config = function() end,
+    },
+  })
+  local names = by_name(flat)
+  eq(names["nvim-dap-ui"], 1, "nvim-dap-ui appears once")
+  local dapui
+  for _, spec in ipairs(flat) do
+    check(not spec.src:match("^https://github%.com/[^/]+$"), "no single-segment GitHub URL: " .. spec.src)
+    if spec.name == "nvim-dap-ui" then
+      dapui = spec
+    end
+  end
+  check(dapui ~= nil, "nvim-dap-ui present")
+  eq(dapui.src, "https://github.com/rcarriga/nvim-dap-ui", "short name resolved to rcarriga/nvim-dap-ui")
+  eq(type(dapui.raw.config), "function", "declared nvim-dap-ui spec (with config) kept")
+  check(names["nvim-nio"] == 1, "dependencies of the declared spec are followed")
+
+  -- Unit: an unknown short name is dropped instead of becoming https://github.com/<name>.
+  local unknown = vp.flatten_specs({ { "owner/parent", dependencies = { "no-such-plugin" } } })
+  eq(#unknown, 1, "unknown short-name dependency dropped")
+
+  -- Unit: a disabled declared plugin is not pulled in by a short-name dependency.
+  local off = vp.flatten_specs({
+    { "owner/parent", dependencies = { "nvim-dap-ui" } },
+    { "rcarriga/nvim-dap-ui", enabled = false },
+  })
+  eq(#off, 1, "disabled declared plugin not installed through its short name")
+
+  -- The real CodeArt spec tree, booted with the vim.pack backend, with every
+  -- language pack and extra enabled. vim.pack.add is stubbed so nothing is
+  -- downloaded; the specs it receives are recorded.
+  local langs = {}
+  for name, kind in vim.fs.dir(vim.fs.joinpath(ROOT, "lua", "codeart", "languages")) do
+    local base = name:gsub("%.lua$", "")
+    if kind == "file" and not vim.tbl_contains({ "init", "install", "util", "intellij" }, base) then
+      langs[#langs + 1] = base
+    end
+  end
+  table.sort(langs)
+  check(#langs >= 25, "found the built-in language packs")
+  local lang_list = '"' .. table.concat(langs, '", "') .. '"'
+
+  for _, ui in ipairs({ "dap-ui", "dap-view" }) do
+    local box = new_box()
+    box.env = { CODEART_PLUGINS_BACKEND = "vim_pack" }
+    box.cmd = "lua _G.__pack_specs = {}; vim.pack.add = function(specs) _G.__pack_specs = specs end"
+    write(
+      box.user_file,
+      "return { schema_version = 3, debug = { ui = "
+        .. string.format("%q", ui)
+        .. " }, languages = { enabled = { "
+        .. lang_list
+        .. " } }, extras = { editing = true, git = true, ai = true, sidekick = true, minimap = true, notebooks = true } }\n"
+    )
+    local r = boot(
+      box,
+      [[
+      R.backend = require("codeart.pkg").state.backend
+      R.specs = {}
+      for _, s in ipairs(_G.__pack_specs or {}) do
+        R.specs[#R.specs + 1] = { name = s.name, src = s.src }
+      end
+    ]]
+    )
+    eq(r.backend, "vim_pack", ui .. ": vim_pack backend active")
+    check(#r.specs > 60, ui .. ": recorded vim.pack specs, got " .. #r.specs)
+    local seen_names, found = {}, {}
+    for _, s in ipairs(r.specs) do
+      check(
+        type(s.src) == "string" and not s.src:match("^https://github%.com/[^/]+$"),
+        ui .. ": single-segment GitHub URL for " .. tostring(s.name) .. ": " .. tostring(s.src)
+      )
+      check(not seen_names[s.name], ui .. ": duplicate plugin name " .. tostring(s.name))
+      seen_names[s.name] = true
+      found[s.name] = s.src
+    end
+    if ui == "dap-ui" then
+      eq(found["nvim-dap-ui"], "https://github.com/rcarriga/nvim-dap-ui", "nvim-dap-ui source")
+    else
+      eq(found["nvim-dap-view"], "https://github.com/igorlfs/nvim-dap-view", "nvim-dap-view source")
+    end
+    check(not has_note(r, "Conflicting"), ui .. ": no conflicting src error")
+    check(not has_note(r, "Error in .*init%.lua"), ui .. ": init.lua starts without error")
+  end
+end)
+
 ------------------------------------------------------------------------------
 -- colors/nord.lua alias
 ------------------------------------------------------------------------------
