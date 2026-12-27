@@ -24,6 +24,26 @@ local function is_enabled(spec)
   return true
 end
 
+-- A lazy.nvim spec may name a plugin by its short name (no "owner/"), which
+-- lazy.nvim resolves to the plugin declared elsewhere with that name, e.g.
+-- nvim-dap's dependency "nvim-dap-ui" is "rcarriga/nvim-dap-ui". Returns the
+-- short name, or nil when the spec carries a full source.
+local function short_name(spec)
+  local s
+  if type(spec) == "string" then
+    s = spec
+  elseif type(spec) == "table" and type(spec.src) ~= "string" and type(spec.url) ~= "string" then
+    s = spec[1]
+  end
+  if type(s) ~= "string" or s == "" then
+    return nil
+  end
+  if s:match("^https?://") or s:match("^git@") or s:find("/", 1, true) or vim.startswith(s, "~") then
+    return nil
+  end
+  return s
+end
+
 local function to_src(spec)
   if type(spec) == "string" then
     if spec:match("^https?://") or spec:match("^git@") then
@@ -61,9 +81,19 @@ local function plugin_name(spec, src)
   return nil
 end
 
-function M.normalize_spec(raw)
+---@param raw any
+---@param by_short? table<string, table> short plugin name -> declared spec with a full source
+function M.normalize_spec(raw, by_short)
   if not is_enabled(raw) then
     return nil
+  end
+  local short = short_name(raw)
+  if short then
+    local declared = by_short and by_short[short]
+    if not declared then
+      return nil
+    end
+    raw = declared
   end
   local src = to_src(raw)
   if not src then
@@ -84,31 +114,86 @@ function M.normalize_spec(raw)
   }
 end
 
+local function dependencies(raw)
+  if type(raw) ~= "table" or type(raw.dependencies) ~= "table" then
+    return {}
+  end
+  return raw.dependencies
+end
+
+---Short plugin names -> the declared spec with a full source. Disabled
+---declarations are indexed too; flatten_specs then skips a short-name
+---reference whose declared plugin is disabled.
+local function index_short_names(specs)
+  local by_short = {}
+  local function visit(raw)
+    if short_name(raw) == nil then
+      local src = to_src(raw)
+      if src then
+        local name = plugin_name(type(raw) == "table" and raw or {}, src)
+        if name and by_short[name] == nil then
+          by_short[name] = raw
+        end
+        local tail = (src:match("([^/]+)$") or src):gsub("%.git$", "")
+        if by_short[tail] == nil then
+          by_short[tail] = raw
+        end
+      end
+    end
+    for _, dep in ipairs(dependencies(raw)) do
+      visit(dep)
+    end
+  end
+  for _, spec in ipairs(specs or {}) do
+    visit(spec)
+  end
+  return by_short
+end
+
 function M.flatten_specs(specs)
   local ordered = {}
-  local seen = {}
+  local seen = {} -- src -> index in ordered
   local skipped_set = {}
+  local by_short = index_short_names(specs)
+
+  local function record_skipped(norm)
+    for _, f in ipairs(norm.skipped) do
+      skipped_set[string.format("%s.%s", norm.name or norm.src, f)] = true
+    end
+  end
 
   local function visit(raw)
     if not is_enabled(raw) then
       return
     end
-    local norm = M.normalize_spec(raw)
+    local short = short_name(raw)
+    local declared = short and by_short[short] or nil
+    if short and (not declared or not is_enabled(declared)) then
+      return
+    end
+    local norm = M.normalize_spec(raw, by_short)
     if not norm then
       return
     end
-    if seen[norm.src] then
+    -- A short-name reference stands for the declared plugin: follow that
+    -- plugin's own dependencies and lazy fields as well.
+    for _, dep in ipairs(dependencies(norm.raw)) do
+      visit(dep)
+    end
+    local at = seen[norm.src]
+    if at then
+      -- Keep the declared spec (with its config, keys, ...) over a bare
+      -- short-name reference that was listed first.
+      if ordered[at].short and not short then
+        record_skipped(norm)
+        norm.short = nil
+        ordered[at] = norm
+      end
       return
     end
-    seen[norm.src] = true
-    for _, f in ipairs(norm.skipped) do
-      skipped_set[string.format("%s.%s", norm.name or norm.src, f)] = true
-    end
-    if type(norm.raw.dependencies) == "table" then
-      for _, dep in ipairs(norm.raw.dependencies) do
-        visit(dep)
-      end
-    end
+    record_skipped(norm)
+    norm.short = short ~= nil
+    seen[norm.src] = #ordered + 1
     ordered[#ordered + 1] = norm
   end
 
@@ -116,6 +201,9 @@ function M.flatten_specs(specs)
     visit(spec)
   end
 
+  for _, spec in ipairs(ordered) do
+    spec.short = nil
+  end
   local skipped = vim.tbl_keys(skipped_set)
   table.sort(skipped)
   return ordered, skipped
