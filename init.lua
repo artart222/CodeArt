@@ -4,6 +4,14 @@
 -- Neovim 0.12 behavior (neo-tree for "nvim ."). Older versions ignore it.
 vim.g.loaded_nvim_dir_plugin = true
 
+-- Neovim 0.13 deprecated vim.F.if_nil (renamed to vim.nonnil, removed in
+-- 0.15). Plugins that still call it make Neovim print a deprecation warning.
+-- Point it at vim.nonnil, which does the same thing, until those plugins
+-- stop using it. Neovim 0.12 has no vim.nonnil and is left unchanged.
+if vim.nonnil and vim.F and vim.F.if_nil then
+  vim.F.if_nil = vim.nonnil
+end
+
 -- Sourcing config files.
 local utils = require("codeart.utils")
 if not utils.has_minimum_version() then
