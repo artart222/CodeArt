@@ -484,7 +484,7 @@ See [Android extra](extras.md#android-extra).
 | `<leader>bm` | Maximize / zoom the current buffer (`Snacks.zen.zoom()`) |
 | `<leader>bz` | Zen mode: centered, distraction-free editing (`Snacks.zen()`) |
 
-`:TZFocus` still zooms, and `:TZAtaraxis`, `:TZNarrow` and `:TZMinimalist` still enter zen mode, but they are deprecated and show a one-time notice. Set `disable_plugins.snacks = true` to turn this off. `disable_plugins.truezen` is read as `disable_plugins.snacks`.
+The old true-zen commands (`:TZFocus`, `:TZAtaraxis`, `:TZNarrow` and `:TZMinimalist`) were removed in 3.0; use `<leader>bm` and `<leader>bz`. Set `disable_plugins.snacks = true` to turn zen and zoom off.
 
 ## Comments
 

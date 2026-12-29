@@ -9,22 +9,22 @@ Everything of yours lives in the **`user/`** folder of the config (for example `
 | `user/languages/*.lua` | [Your own language packs](language-packs.md#your-own-packs), or a replacement for a built-in pack |
 | `user/keymaps.lua` | [Key maps](#your-key-maps-and-autocmds), run after CodeArt's maps and plugins are set up |
 | `user/autocmds.lua` | Autocommands, run after `user/keymaps.lua` |
-| `user/backup/` | The originals the 2.8 move kept (see below), and nothing else of CodeArt's |
+| `user/backup/` | The originals the 2.8 move kept (see below), and the `settings-v2-<timestamp>.lua` backups written by `:CodeArtMigrateSettings` |
 
-CodeArt 2.2 – 2.7 kept the settings in `codeart_settings.lua` and packs in `languages/` next to `init.lua`. 2.8 moves them into `user/` on its first start, keeps the originals in `user/backup/` and tells you once; see [Migrating](migration.md#28-your-files-move-to-user).
+CodeArt 2.2 – 2.7 kept the settings in `codeart_settings.lua` and packs in `languages/` next to `init.lua`. 2.8 moved them into `user/` on its first start, kept the originals in `user/backup/` and told you once; see [Migrating](migration.md#28-your-files-move-to-user). 3.0 removed that automatic move and does not read `codeart_settings.lua` or `languages/`, so if you are still on 2.7 or older, update to 2.9 and start Neovim once before moving to 3.0.
 
 **`:CodeArtSetup`** writes the common choices (languages, theme, picker, file tree, optional plugins, format on save) to `user/settings.lua` for you; see [Setup wizard](setup.md).
 
 - `user/settings.lua` is created from `user_settings.example.lua` on first start.
 - It is deep-merged over the built-in defaults in `lua/codeart/defaults.lua` (`vim.tbl_deep_extend("force", ...)`), so it only needs the values you change. A partial file is fine.
 - Nested tables (`disable_plugins`, `config.*`) merge key by key. Lists (`additional_plugins`, `extra_which_keys`) and functions (`config.lsp`, `config.other_configs`) replace the default.
-- Keys CodeArt doesn't know are ignored, and a warning after startup lists them, with a "did you mean" suggestion for typos and the new name for settings renamed in 2.0 (for example `config.cmp` → `config.blink`). Old names that 2.3 still reads (see below) only get their one-time notice. What goes inside a plugin's options table (`config.telescope`, `config.blink`, ...), `additional_plugins`, `extra_which_keys` and `config.lsp` is passed through and never checked.
+- Keys CodeArt doesn't know are ignored, and a warning after startup lists them, with a "did you mean" suggestion for typos and the new name for settings renamed in 2.0 (for example `config.cmp` → `config.blink`). The old 2.3 names (see below) are no longer read either. What goes inside a plugin's options table (`config.telescope`, `config.blink`, ...), `additional_plugins`, `extra_which_keys` and `config.lsp` is passed through and never checked.
 - To use CodeArt's helpers in this file, require them by their `codeart.` names, for example `require("codeart.utils")`. The old top-level names (`utils`, `user_settings`, `plugins.…`) were removed in 2.5; see [Migrating](migration.md#25-modules-moved-under-luacodeart-breaking).
-- Do not edit `lua/user_settings.lua` or `lua/codeart/defaults.lua`. The old `lua/user_settings.lua` stays in the repo unchanged until v3.0 only so `git pull` keeps working for people who edited it.
+- Do not edit `lua/codeart/defaults.lua`. The legacy 2.1 file `lua/user_settings.lua` was removed in 3.0.
 
-### Coming from CodeArt 2.1 with an edited `lua/user_settings.lua`
+### Coming from CodeArt 2.1
 
-CodeArt notices the edits and asks whether to copy them into `user/settings.lua`. Until you answer, your old file keeps being used. If you say no, CodeArt starts from the example and does not ask again; run `:CodeArtMigrateSettings` any time to copy the edits later (an existing `user/settings.lua` is backed up first). After migrating, restore the tracked file with `git checkout -- lua/user_settings.lua`.
+CodeArt 3.0 removed `lua/user_settings.lua` and no longer copies edits out of it. If your 2.1 edits never reached `user/settings.lua`, update to 2.9 first so it can copy them, or copy them into `user/settings.lua` yourself. A v2 `user/settings.lua` is auto-converted to schema v3 in memory; see [Schema v3](#schema-v3).
 
 The examples below use the same `M` table layout as `user/settings.lua`.
 
@@ -59,13 +59,13 @@ M.disable_plugins = {
 
 `mkdir = true` turns off the built-in autocmd that creates missing parent directories when you save a file (e.g. `:w new/dir/file.lua`). It replaced mkdir.nvim in 2.3, with the same flag and behavior.
 
-`snacks = true` turns off snacks.nvim, which since 2.3 provides zen mode (`<leader>bz`) and buffer zoom (`<leader>bm`) in place of true-zen.nvim, and optional smooth scrolling in place of neoscroll.nvim. Zen is on by default; smooth scrolling is off (`disable_plugins.smooth_scroll = true`). `disable_plugins.truezen` is read as `disable_plugins.snacks`. `disable_plugins.neoscroll` is read as `disable_plugins.smooth_scroll`.
+`snacks = true` turns off snacks.nvim, which since 2.3 provides zen mode (`<leader>bz`) and buffer zoom (`<leader>bm`) in place of true-zen.nvim, and optional smooth scrolling in place of neoscroll.nvim. Zen is on by default; smooth scrolling is off (`disable_plugins.smooth_scroll = true`). The old 2.3 names `disable_plugins.truezen` and `disable_plugins.neoscroll` were removed in 3.0 and are ignored.
 
 `smooth_scroll = false` turns on snacks.nvim smooth scrolling. Options live under `config.snacks.scroll` (including `hide_cursor`, which is on by default and needs `termguicolors`).
 
-blink.cmp's signature help is on by default (it replaced lsp_signature.nvim in 2.3). `<leader>ls` still shows `vim.lsp.buf.signature_help()`. `<C-k>` toggles the floating signature in insert mode and takes over `i_CTRL-K` digraphs while blink is enabled. The end-of-line parameter hint is also on by default (`disable_plugins.signature_hint = true` turns it off). Options live under `config.blink.signature` and `config.signature_hint` (`prefix`, `inline`, `hl`). `disable_plugins.lsp_signature` is read as `disable_plugins.signature_hint`, and if it was `true` blink signature is also turned off.
+blink.cmp's signature help is on by default (it replaced lsp_signature.nvim in 2.3). `<leader>ls` still shows `vim.lsp.buf.signature_help()`. `<C-k>` toggles the floating signature in insert mode and takes over `i_CTRL-K` digraphs while blink is enabled. The end-of-line parameter hint is also on by default (`disable_plugins.signature_hint = true` turns it off). Options live under `config.blink.signature` and `config.signature_hint` (`prefix`, `inline`, `hl`). The old 2.3 name `disable_plugins.lsp_signature` was removed in 3.0 and is ignored.
 
-Split resizing is built in (it replaced vim-resize in 2.3). The default keys are `<C-Left>`, `<C-Right>`, `<C-Up>` and `<C-Down>` in normal and terminal mode, so `H`, `J`, `K` and `L` are stock Vim motions. On macOS, Ctrl+Left/Right switch Spaces by default; set `config.resize.keys = "shift_hjkl"` to restore the old Shift+h/j/k/l maps. `disable_plugins.resize = true` turns the maps off. `disable_plugins.vim_resize` is read as `disable_plugins.resize`. Options live under `config.resize` (`keys`, `step_h`, `step_v`).
+Split resizing is built in (it replaced vim-resize in 2.3). The default keys are `<C-Left>`, `<C-Right>`, `<C-Up>` and `<C-Down>` in normal and terminal mode, so `H`, `J`, `K` and `L` are stock Vim motions. On macOS, Ctrl+Left/Right switch Spaces by default; set `config.resize.keys = "shift_hjkl"` to restore the old Shift+h/j/k/l maps. `disable_plugins.resize = true` turns the maps off. The old 2.3 name `disable_plugins.vim_resize` was removed in 3.0 and is ignored. Options live under `config.resize` (`keys`, `step_h`, `step_v`).
 
 ## Plugin options (`M.config`)
 
@@ -436,7 +436,7 @@ All defaults live in `lua/codeart/defaults.lua`; `user_settings.example.lua` lis
 | `molten` | `false` | molten-nvim, when the notebooks extra is on (run cells, `<leader>j`) |
 | `quarto` | `false` | quarto-nvim and otter.nvim, when the notebooks extra is on (LSP in Markdown and Quarto cells) |
 
-Old flag names from before 2.3 (`nord`, `truezen`, `neoscroll`, `lsp_signature`, `vim_resize`, `ts_context_commentstring`) are still read and mapped onto the new ones with a one-time notice. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md).
+Old flag names from before 2.3 (`nord`, `truezen`, `neoscroll`, `lsp_signature`, `vim_resize`, `ts_context_commentstring`) were removed in 3.0. They are ignored and reported; use the new names. See [Migrating](migration.md).
 
 ### `M.config`
 
@@ -553,8 +553,9 @@ These keys are CodeArt's own:
 | `:CodeArtUpdate stash` | Update even with local changes: they are saved (patch in `stdpath("state")/codeart/backups/` and a git stash) and put back afterwards |
 | `:CodeArtUpdate rollback` | Go back to the version before one of the last three updates, after you confirm. Refused on a dirty tree. See [Update](update.md#codeartupdate-rollback) |
 | `:checkhealth codeart` | Check the Neovim version, your settings file (loads, unknown keys, wrong value types, pending migration), the runtimes your language packs need, external tools, clipboard and Nerd Font, with install commands for your OS. See [Troubleshooting](troubleshooting.md#what-checkhealth-codeart-checks) |
-| `:CodeArtConfig` | Open `user/settings.lua`, creating it from `user_settings.example.lua` if it is missing. If an edited `lua/user_settings.lua` is still in use, it first asks whether to copy those edits |
-| `:CodeArtMigrateSettings` | Move a 2.7 `codeart_settings.lua` and `languages/` into `user/` (done on start too), or copy edits from the legacy `lua/user_settings.lua` into `user/settings.lua` |
+| `:CodeArtConfig` | Open `user/settings.lua`, creating it from `user_settings.example.lua` if it is missing |
+| `:CodeArtMigrateV3` | Preview `user/settings.lua` converted to schema v3 in a read-only scratch buffer (nothing is written) |
+| `:CodeArtMigrateSettings` | Rewrite a v2 `user/settings.lua` to schema v3, after saving a timestamped backup in `user/backup/` |
 | `:CodeArtTransparent` | Clear the background of the main highlight groups (transparent terminal background) |
 | `:CodeArtTest [nearest\|file\|project\|last\|debug\|summary\|output\|panel\|watch\|stop]` | Run tests with neotest (default: the nearest test). See [Testing](testing.md) |
 | `:CodeArtProjects` | Pick a recent project: change to its folder, then load its session or find a file. See [Projects](#projects) |
