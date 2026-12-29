@@ -28,7 +28,7 @@ CodeArt uses `MAJOR.MINOR.PATCH`:
 2. It stays deprecated for **at least one minor release**.
 3. The next major release removes it. The major release is tagged no sooner than **six weeks** after the minor release that announced the removal, and its CHANGELOG says what to do for each item.
 
-Renamed settings keep working through a compatibility layer with a one-time notice until the next major release, the same way the 2.3 plugin replacements did.
+A deprecated setting keeps working until the next major release. The 2.3 compatibility layer that mapped renamed settings onto their new names (`lua/codeart/compat.lua`) was removed in 3.0. Through 3.x, a v2 `user/settings.lua` is still auto-converted to schema v3 in memory; that conversion is removed in 4.0.
 
 ## Removed in 4.0
 
@@ -38,13 +38,13 @@ Renamed settings keep working through a compatibility layer with a one-time noti
 
 ## Removed in 3.0 (completed) {#removed-in-30}
 
-Announced in 2.9.0. 3.0 will not be tagged before six weeks after 2.9.0.
+Announced in 2.9.0 and removed in 3.0.
 
-| What goes away | What to do |
-|----------------|------------|
-| `lua/user_settings.lua`, the 2.1 settings file, kept unchanged only so `git pull` works | Keep your settings in `user/settings.lua` (`:CodeArtConfig`); if your edits are still in the old file, run `:CodeArtMigrateSettings` first |
-| `:CodeArtMigrateSettings` and the automatic move of `codeart_settings.lua` and `languages/` (2.2 – 2.7) into `user/` | Update to 2.9 and start Neovim once before moving to 3.0, so the move happens while it still exists |
+| What was removed | What to do |
+|------------------|------------|
+| `lua/user_settings.lua`, the 2.1 settings file | Keep your settings in `user/settings.lua` (`:CodeArtConfig`). 3.0 does not read the old file; if your edits never reached `user/settings.lua`, copy them there yourself |
+| The automatic move of `codeart_settings.lua` and `languages/` (2.2 – 2.7) into `user/` | If you are still on 2.7 or older, update to 2.9 and start Neovim once before moving to 3.0, so the move happens while it still exists. In 3.0, `:CodeArtMigrateSettings` instead rewrites a v2 `user/settings.lua` to schema v3 |
 | The settings of plugins replaced in 2.3: `disable_plugins.nord`, `.truezen`, `.neoscroll`, `.lsp_signature`, `.vim_resize`, `.ts_context_commentstring`, and `config.true_zen`, `.neoscroll`, `.lsp_signature`, `.ts_context_commentstring`, `.comment` | Use the new names: `nordic`, `snacks`, `smooth_scroll`, `signature_hint`, `resize`, `ts_comments`, and `config.snacks` / `config.blink` (see [Migrating](migration.md)) |
-| Turning on an off-by-default plugin with `disable_plugins.<name> = false` (a double negative) | Nothing yet: it keeps working in 2.x. 3.0 replaces these flags with plain on/off switches, and its CHANGELOG gives the new key for each one |
+| Turning on an off-by-default plugin with `disable_plugins.<name> = false` (a double negative) | 3.0 replaced these flags with plain on/off switches in schema v3 (`plugins.enabled.<name>`). A v2 file is auto-converted in memory through 3.x; run `:CodeArtMigrateV3` to preview it and `:CodeArtMigrateSettings` to rewrite it |
 
 `:checkhealth codeart` tells you which of these your setup uses.

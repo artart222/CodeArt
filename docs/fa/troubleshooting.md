@@ -9,7 +9,7 @@
 | بخش | چه چیزی بررسی می‌شود |
 |-----|------------------------|
 | Neovim | نسخه (0.12 یا جدیدتر) و اینکه نسخهٔ توسعه (nightly) است یا نه |
-| Settings | بارگذاری `user/settings.lua`؛ کلیدهای ناشناخته (با پیشنهاد «منظورتان این بود؟»)؛ **نوع اشتباه مقدارها**، مثلاً `languages = "python"` به جای `{ "python" }` یا `disable_plugins.lspsaga = "yes"`؛ انتقال معوق `lua/user_settings.lua` ویرایش‌شده؛ picker فعال |
+| Settings | بارگذاری `user/settings.lua`؛ کلیدهای ناشناخته (با پیشنهاد «منظورتان این بود؟»)؛ **نوع اشتباه مقدارها**، مثلاً `languages = "python"` به جای `{ "python" }` یا `disable_plugins.lspsaga = "yes"`؛ اینکه فایل schema v2 است (که در حافظه به v3 تبدیل می‌شود) یا v3؛ picker فعال |
 | Language packs | بسته‌های فعال، ابزارها و parserهایی که هنوز نصب نشده‌اند و ابزارهایی که به‌خاطر نبودن runtime کنار گذاشته شده‌اند |
 | Runtimes for your language packs | فقط برنامه‌هایی که بسته‌های **شما** لازم دارند: Node.js و npm، Python، Go، cargo، Java (نسخهٔ 25 یا جدیدتر برای jdtls فعلی) و dotnet |
 | External tools | git، کامپایلر C، ripgrep، fd و `tree-sitter` CLI (نسخهٔ 0.26.1 یا جدیدتر) |

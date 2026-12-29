@@ -67,7 +67,7 @@ Your `user/` folder and any other git-ignored files are never changed by a rollb
 
 Put customizations in the `user/` folder of the config: settings in `user/settings.lua`, plugin specs in `user/plugins/`, your own language packs in `user/languages/`, key maps in `user/keymaps.lua`. Git ignores the folder and updates never touch it. See [Configuration](configuration.md) and the [Setup wizard](setup.md).
 
-If you edited `lua/user_settings.lua` before 2.2, run `:CodeArtMigrateSettings` (CodeArt also offers this on first start), then `git checkout -- lua/user_settings.lua`. Otherwise those edits count as local changes and stop every update.
+CodeArt 3.0 removed `lua/user_settings.lua`. If a tracked file has local edits, move your customizations to `user/settings.lua` and restore the file (`git -C ~/.config/nvim checkout -- <file>`); otherwise those edits count as local changes and stop every update.
 
 ### Local changes to tracked files
 
