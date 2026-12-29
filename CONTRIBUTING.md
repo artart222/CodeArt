@@ -24,16 +24,15 @@ On first start CodeArt creates `user/settings.lua` from `user_settings.example.l
 | --- | --- |
 | `init.lua` | Entry point: version check, settings loader, then `codeart.options`, `codeart.maps`, `codeart.plugins`, `codeart.theme` |
 | `lua/codeart/defaults.lua` | Built-in default settings |
-| `lua/codeart/user_config.lua` | Loads `user/settings.lua` (merged over the defaults), `user/plugins/`, `user/keymaps.lua` and `user/autocmds.lua`; moves 2.7 files into `user/` |
+| `lua/codeart/user_config.lua` | Loads `user/settings.lua` (merged over the defaults), `user/plugins/`, `user/keymaps.lua` and `user/autocmds.lua`; auto-converts a v2 `user/settings.lua` to schema v3 in memory |
 | `user_settings.example.lua` | Template copied to `user/settings.lua` on first start |
-| `lua/user_settings.lua` | **Legacy 2.1 file, not a module. Do not edit**: it must stay unchanged until v3.0 so `git pull` keeps working for users who edited it (CI checks this). Code reads the settings with `require("codeart.settings")` |
 | `lua/codeart/options.lua`, `lua/codeart/utils.lua`, `lua/codeart/theme.lua` | Editor options and commands, shared helpers, colorscheme helpers |
 | `lua/codeart/plugins.lua` | lazy.nvim plugin specs |
 | `lua/codeart/plugins/*.lua` | One setup file per plugin |
-| `lua/codeart/compat.lua`, `colors/nord.lua` | Map settings of replaced plugins onto their successors (one-time notices) |
+| `colors/nord.lua` | Loads nordic for `:colorscheme nord` (one-time notice) |
 | `lua/codeart/languages/` | Language packs: `init.lua` (loader, validation, aliases), `install.lua` (Mason installer, `:CodeArtLanguages`), `util.lua` (helpers) and one `<name>.lua` per pack |
 | `lua/codeart/maps.lua`, `lua/codeart/plugins/which-key.lua` | Keymaps |
-| `lua/codeart/setup/` | `:CodeArtSetup` wizard: `init.lua` (questions, theme preview, writing) and `lua_edit.lua` (edits `codeart_settings.lua` in place with the Lua treesitter parser) |
+| `lua/codeart/setup/` | `:CodeArtSetup` wizard: `init.lua` (questions, theme preview, writing) and `lua_edit.lua` (edits `user/settings.lua` in place with the Lua treesitter parser) |
 | `lua/codeart/update.lua` | `:CodeArtUpdate` (fetch, fast-forward, plugins, Mason, parsers, summary; `check` and `stash`) |
 | `lua/codeart/health.lua`, `lua/codeart/schema.lua`, `lua/codeart/install_hints.lua` | `:checkhealth codeart`, the known settings and their types, install commands per OS |
 | `docs/` | Documentation (synced to the GitHub wiki) |
