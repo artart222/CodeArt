@@ -308,31 +308,274 @@ function M.extract_function_body(src, patterns)
   return nil
 end
 
+-- Split Lua source into tokens, dropping comments and whitespace.
+-- Strings keep their decoded text so `["lsp"]` keys can be compared by name.
+local function tokenize(src)
+  local tokens = {}
+  local len = #src
+  local i = 1
+
+  local function long_bracket_end(p)
+    if src:sub(p, p) ~= "[" then
+      return nil
+    end
+    local q = p + 1
+    while src:sub(q, q) == "=" do
+      q = q + 1
+    end
+    if src:sub(q, q) ~= "[" then
+      return nil
+    end
+    local eq_end = q
+    local eqs = src:sub(p + 1, eq_end - 1)
+    local _, close_end = src:find("]" .. eqs .. "]", eq_end + 1, true)
+    return close_end or len, eq_end
+  end
+
+  while i <= len do
+    local ch = src:sub(i, i)
+    if ch:match("%s") then
+      i = i + 1
+    elseif ch == "-" and src:sub(i + 1, i + 1) == "-" then
+      local long_end = long_bracket_end(i + 2)
+      if long_end then
+        i = long_end + 1
+      else
+        local nl = src:find("\n", i + 2, true)
+        i = nl and (nl + 1) or (len + 1)
+      end
+    elseif ch == '"' or ch == "'" then
+      local j = i + 1
+      local buf = {}
+      while j <= len do
+        local c = src:sub(j, j)
+        if c == "\\" then
+          buf[#buf + 1] = src:sub(j + 1, j + 1)
+          j = j + 2
+        elseif c == ch or c == "\n" then
+          break
+        else
+          buf[#buf + 1] = c
+          j = j + 1
+        end
+      end
+      tokens[#tokens + 1] = { kind = "string", value = table.concat(buf), pos = i }
+      i = (src:sub(j, j) == ch) and (j + 1) or j
+    elseif ch == "[" and long_bracket_end(i) then
+      local long_end, open_end = long_bracket_end(i)
+      tokens[#tokens + 1] = { kind = "string", value = src:sub(open_end + 1, long_end - 1), pos = i }
+      i = long_end + 1
+    elseif ch:match("[A-Za-z_]") then
+      local _, j = src:find("^[A-Za-z0-9_]+", i)
+      tokens[#tokens + 1] = { kind = "name", value = src:sub(i, j), pos = i }
+      i = j + 1
+    elseif ch:match("%d") then
+      local _, j = src:find("^[%w%.]+", i)
+      tokens[#tokens + 1] = { kind = "number", value = src:sub(i, j), pos = i }
+      i = j + 1
+    else
+      local two = src:sub(i, i + 1)
+      if two == "==" or two == "~=" or two == "<=" or two == ">=" or two == ".." or two == "::" then
+        tokens[#tokens + 1] = { kind = "sym", value = two, pos = i }
+        i = i + 2
+      else
+        tokens[#tokens + 1] = { kind = "sym", value = ch, pos = i }
+        i = i + 1
+      end
+    end
+  end
+  return tokens
+end
+
+local function is_sym(tok, value)
+  return tok ~= nil and tok.kind == "sym" and tok.value == value
+end
+
+local function is_name(tok, value)
+  return tok ~= nil and tok.kind == "name" and (value == nil or tok.value == value)
+end
+
+-- Read the assignment target ending right before tokens[eq] (`=`).
+-- Returns the key chain (`M.config.lsp`, `["lsp"]`) or nil when there is none.
+local function lhs_chain(tokens, eq)
+  local parts = {}
+  local k = eq - 1
+  while k >= 1 do
+    local tok = tokens[k]
+    if is_name(tok) then
+      table.insert(parts, 1, tok.value)
+      if is_sym(tokens[k - 1], ".") then
+        k = k - 2
+      else
+        break
+      end
+    elseif is_sym(tok, "]") and tokens[k - 1] and tokens[k - 1].kind == "string" and is_sym(tokens[k - 2], "[") then
+      table.insert(parts, 1, tokens[k - 1].value)
+      if is_sym(tokens[k - 3], ".") then
+        k = k - 4
+      else
+        k = k - 3
+        break
+      end
+    else
+      break
+    end
+  end
+  if #parts == 0 then
+    return nil
+  end
+  return parts
+end
+
+---Collect every `key = function(...) ... end` assignment in Lua source, with the
+---table path of the key. Comments and strings are ignored, so a nested key with
+---the same name (e.g. `language_packs.lua.lsp`) is never confused with `config.lsp`.
+---@param src string
+---@return { path: string[], body: string }[]
+local function collect_function_assignments(src)
+  local tokens = tokenize(src)
+  local found = {}
+  -- Stack of table constructors; each entry is the path of that table.
+  local stack = {}
+  -- Path of the value currently being assigned (set right after `=`).
+  local pending_path = nil
+  local n = 1
+  while n <= #tokens do
+    local tok = tokens[n]
+    if is_sym(tok, "{") then
+      local parent = stack[#stack] or {}
+      stack[#stack + 1] = pending_path or parent
+      pending_path = nil
+      n = n + 1
+    elseif is_sym(tok, "}") then
+      stack[#stack] = nil
+      pending_path = nil
+      n = n + 1
+    elseif is_sym(tok, "=") then
+      local chain = lhs_chain(tokens, n)
+      local path = nil
+      if chain then
+        path = {}
+        if #stack > 0 then
+          for _, seg in ipairs(stack[#stack]) do
+            path[#path + 1] = seg
+          end
+        end
+        for _, seg in ipairs(chain) do
+          path[#path + 1] = seg
+        end
+      end
+      local nxt = tokens[n + 1]
+      if path and is_name(nxt, "function") and is_sym(tokens[n + 2], "(") then
+        local body = scan_function_literal(src, nxt.pos)
+        if body then
+          found[#found + 1] = { path = path, body = body }
+          local stop = nxt.pos + #body - 1
+          n = n + 1
+          while n <= #tokens and tokens[n].pos <= stop do
+            n = n + 1
+          end
+        else
+          n = n + 1
+        end
+        pending_path = nil
+      else
+        pending_path = path
+        n = n + 1
+      end
+    elseif is_name(tok, "function") then
+      -- Function literal or definition that is not a plain key assignment
+      -- (callback argument, `function M.x()`): skip its body.
+      local body = scan_function_literal(src, tok.pos)
+      if body then
+        local stop = tok.pos + #body - 1
+        n = n + 1
+        while n <= #tokens and tokens[n].pos <= stop do
+          n = n + 1
+        end
+      else
+        n = n + 1
+      end
+      pending_path = nil
+    else
+      if is_sym(tok, ",") or is_sym(tok, ";") or is_sym(tok, "(") or is_sym(tok, ")") then
+        pending_path = nil
+      end
+      n = n + 1
+    end
+  end
+  return found
+end
+
+-- True when `path` is `target`, optionally prefixed by one module variable
+-- (`M.config.lsp` matches `config.lsp`).
+local function path_is(path, target)
+  local offset
+  if #path == #target then
+    offset = 0
+  elseif #path == #target + 1 then
+    offset = 1
+  else
+    return false
+  end
+  for i, seg in ipairs(target) do
+    if path[i + offset] ~= seg then
+      return false
+    end
+  end
+  return true
+end
+
+local function same_path(a, b)
+  if #a ~= #b then
+    return false
+  end
+  for i = 1, #a do
+    if a[i] ~= b[i] then
+      return false
+    end
+  end
+  return true
+end
+
+---Find the function literal assigned to `target` (e.g. { "config", "lsp" }).
+---When no assignment sits at that path (e.g. the table is built in a local and
+---assigned later), fall back to the only function assigned to a key with the
+---same name; if several exist, none is guessed.
+---@param assignments { path: string[], body: string }[]
+---@param target string[]
+---@return string|nil
+local function find_function_body(assignments, target)
+  for _, a in ipairs(assignments) do
+    if path_is(a.path, target) then
+      return a.body
+    end
+  end
+  local key = target[#target]
+  local candidate = nil
+  for _, a in ipairs(assignments) do
+    if a.path[#a.path] == key then
+      if candidate and not same_path(candidate.path, a.path) then
+        return nil
+      end
+      candidate = candidate or a
+    end
+  end
+  return candidate and candidate.body or nil
+end
+
 local function extract_known_functions(source_text, already_v3)
   local bodies = {}
   if type(source_text) ~= "string" or source_text == "" then
     return bodies
   end
+  local assignments = collect_function_assignments(source_text)
   if already_v3 then
-    bodies["lsp.setup"] = M.extract_function_body(source_text, {
-      "[%.%s{,]setup%s*=",
-      "^setup%s*=",
-    })
-    bodies["hooks.after"] = M.extract_function_body(source_text, {
-      "[%.%s{,]after%s*=",
-      "^after%s*=",
-    })
+    bodies["lsp.setup"] = find_function_body(assignments, { "lsp", "setup" })
+    bodies["hooks.after"] = find_function_body(assignments, { "hooks", "after" })
   else
-    bodies["lsp.setup"] = M.extract_function_body(source_text, {
-      "config%.lsp%s*=",
-      "[%s{,]lsp%s*=",
-      "^lsp%s*=",
-    })
-    bodies["hooks.after"] = M.extract_function_body(source_text, {
-      "config%.other_configs%s*=",
-      "[%s{,]other_configs%s*=",
-      "^other_configs%s*=",
-    })
+    bodies["lsp.setup"] = find_function_body(assignments, { "config", "lsp" })
+    bodies["hooks.after"] = find_function_body(assignments, { "config", "other_configs" })
   end
   return bodies
 end

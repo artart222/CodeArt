@@ -8213,6 +8213,199 @@ test("colorscheme nord alias loads nordic without codeart.compat", function()
 end)
 
 ------------------------------------------------------------------------------
+-- migrate_v3: function bodies vs. same-named keys elsewhere in the file
+------------------------------------------------------------------------------
+
+local MIGRATE_COLLISION_V2 = [==[
+-- realistic v2 user/settings.lua
+local M = {}
+
+-- decoys: lsp = function() DECOY_COMMENT() end
+M.languages = { "lua", "python" }
+
+M.config = {
+  picker = "telescope",
+  language_packs = {
+    auto_install = false,
+    lua = { lsp = "lua_ls" },
+    python = { other_configs = "unused" },
+  },
+  note = "lsp = function() DECOY_STRING() end",
+  long_note = [=[ other_configs = function() DECOY_LONG() end ]=],
+  lsp = function(client)
+    if client then
+      vim.g.migrate_lsp_body = "lsp-kept"
+    end
+  end,
+  other_configs = function()
+    vim.g.migrate_hook_body = "hook-kept"
+  end,
+}
+
+return M
+]==]
+
+test("migrate_v3: lsp.setup and hooks.after survive same-named keys in language packs, comments and strings", function()
+  local mig = require("codeart.migrate_v3")
+  local tbl = assert(loadstring(MIGRATE_COLLISION_V2))()
+
+  local preview = mig.render_preview(tbl, "/tmp/user/settings.lua", MIGRATE_COLLISION_V2)
+  check(preview:find('vim.g.migrate_lsp_body = "lsp-kept"', 1, true) ~= nil, "preview keeps lsp.setup body")
+  check(preview:find('vim.g.migrate_hook_body = "hook-kept"', 1, true) ~= nil, "preview keeps hooks.after body")
+  check(preview:find("TODO: copy body", 1, true) == nil, "preview has no manual-copy placeholder")
+  check(preview:find("DECOY_", 1, true) == nil, "preview ignores decoys in comments and strings")
+
+  local text = mig.render_migration_file(tbl, "/tmp/user/settings.lua", MIGRATE_COLLISION_V2, "/tmp/backup.lua")
+  check(text:find('vim.g.migrate_lsp_body = "lsp-kept"', 1, true) ~= nil, "migration keeps lsp.setup body")
+  check(text:find('vim.g.migrate_hook_body = "hook-kept"', 1, true) ~= nil, "migration keeps hooks.after body")
+  check(text:find("TODO: copy body", 1, true) == nil, "migration has no manual-copy placeholder")
+  check(text:find("DECOY_", 1, true) == nil, "migration ignores decoys in comments and strings")
+  local parsed = assert(loadstring(text), "migrated file must be valid Lua")()
+  eq(parsed.schema_version, 3, "migrated file has schema_version = 3")
+  eq(parsed.languages.packs.lua.lsp, "lua_ls", "language pack lsp option kept")
+  eq(type(parsed.lsp.setup), "function", "lsp.setup is a function")
+  eq(type(parsed.hooks.after), "function", "hooks.after is a function")
+
+  -- A nested `lsp = function()` that appears before config.lsp must not win.
+  local nested_src = [==[
+return {
+  config = {
+    language_packs = { lua = { lsp = function() PACK_LSP_FN() end } },
+    lsp = function()
+      REAL_CONFIG_LSP()
+    end,
+  },
+}
+]==]
+  local nested = mig.render_migration_file(assert(loadstring(nested_src))(), nil, nested_src, nil)
+  check(nested:find("REAL_CONFIG_LSP()", 1, true) ~= nil, "config.lsp body chosen over nested lsp function")
+  local nested_lsp = nested:match("setup = (function.-\n    end)")
+  check(
+    nested_lsp ~= nil and nested_lsp:find("PACK_LSP_FN", 1, true) == nil,
+    "nested pack function not copied into lsp.setup"
+  )
+
+  -- Bracket keys and dotted assignments.
+  local bracket_src = [==[
+local M = {}
+M["config"] = {
+  language_packs = { lua = { lsp = "lua_ls" } },
+}
+M.config["lsp"] = function()
+  BRACKET_LSP()
+end
+M["config"].other_configs = function()
+  DOTTED_HOOK()
+end
+return M
+]==]
+  local bracket = mig.render_migration_file(assert(loadstring(bracket_src))(), nil, bracket_src, nil)
+  check(bracket:find("BRACKET_LSP()", 1, true) ~= nil, "bracket-key config.lsp body kept")
+  check(bracket:find("DOTTED_HOOK()", 1, true) ~= nil, "dotted bracket-key other_configs body kept")
+
+  -- config built in a local table: fall back to the only `lsp = function()`.
+  local alias_src = [==[
+local M = {}
+local cfg = {
+  lsp = function()
+    ALIAS_LSP()
+  end,
+}
+M.config = cfg
+return M
+]==]
+  local alias = mig.render_migration_file(assert(loadstring(alias_src))(), nil, alias_src, nil)
+  check(alias:find("ALIAS_LSP()", 1, true) ~= nil, "aliased config table lsp body kept")
+end)
+
+test("migrate_v3: already-v3 preview keeps lsp.setup when a plugin spec also defines setup", function()
+  local mig = require("codeart.migrate_v3")
+  local src = [==[
+return {
+  schema_version = 3,
+  plugins = {
+    extra = {
+      { "owner/plugin", setup = function() PLUGIN_SETUP() end },
+    },
+  },
+  lsp = {
+    setup = function()
+      V3_LSP_SETUP()
+    end,
+  },
+  hooks = {
+    after = function()
+      V3_HOOK_AFTER()
+    end,
+  },
+}
+]==]
+  local text, analysis = mig.render_preview(assert(loadstring(src))(), nil, src)
+  check(analysis.already_v3, "detected v3")
+  check(text:find("setup = function()\n      V3_LSP_SETUP()", 1, true) ~= nil, "lsp.setup body kept")
+  check(text:find("PLUGIN_SETUP", 1, true) == nil, "plugin setup not copied into lsp.setup")
+  check(text:find("V3_HOOK_AFTER()", 1, true) ~= nil, "hooks.after body kept")
+  assert(loadstring(text), "v3 preview must be valid Lua")
+end)
+
+test("migrate_v3: :CodeArtMigrateV3 and :CodeArtMigrateSettings keep lsp.setup next to language pack lsp", function()
+  local box = new_box()
+  write(box.user_file, MIGRATE_COLLISION_V2)
+  local r = boot(
+    box,
+    [[
+    vim.cmd("CodeArtMigrateV3")
+    local buf = vim.api.nvim_get_current_buf()
+    R.preview = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+    R.untouched = nil
+    local uc = require("codeart.user_config")
+    R.ok, R.bak = uc.migrate_command()
+  ]]
+  )
+  check(
+    r.preview:find('vim.g.migrate_lsp_body = "lsp-kept"', 1, true) ~= nil,
+    ":CodeArtMigrateV3 preview keeps lsp.setup body"
+  )
+  check(
+    r.preview:find('vim.g.migrate_hook_body = "hook-kept"', 1, true) ~= nil,
+    ":CodeArtMigrateV3 preview keeps hooks.after body"
+  )
+  eq(r.ok, true, ":CodeArtMigrateSettings succeeds")
+  eq(read(r.bak), MIGRATE_COLLISION_V2, "backup matches original")
+  local migrated = read(box.user_file)
+  check(
+    migrated:find('vim.g.migrate_lsp_body = "lsp-kept"', 1, true) ~= nil,
+    ":CodeArtMigrateSettings keeps lsp.setup body"
+  )
+  check(
+    migrated:find('vim.g.migrate_hook_body = "hook-kept"', 1, true) ~= nil,
+    ":CodeArtMigrateSettings keeps hooks.after body"
+  )
+  check(migrated:find("TODO: copy body", 1, true) == nil, "rewritten file has no manual-copy placeholder")
+  local parsed = assert(loadstring(migrated), "rewritten file must be valid Lua")()
+  eq(parsed.languages.packs.lua.lsp, "lua_ls", "rewritten file keeps languages.packs.lua.lsp")
+
+  local box2 = new_box()
+  write(box2.user_file, migrated)
+  local r2 = boot(
+    box2,
+    [[
+    local setup = require("codeart.user_config").user_v3.lsp.setup
+    if type(setup) == "function" then
+      pcall(setup, true)
+    end
+    R.lsp = vim.g.migrate_lsp_body
+    R.hook = vim.g.migrate_hook_body
+    R.pack_lsp = require("codeart.user_config").user_v3.languages.packs.lua.lsp
+  ]]
+  )
+  eq(r2.lsp, "lsp-kept", "migrated lsp.setup runs on boot")
+  eq(r2.hook, "hook-kept", "migrated hooks.after runs on boot")
+  eq(r2.pack_lsp, "lua_ls", "language pack lsp loaded on boot")
+  check(not has_note(r2, "[Ee]rror"), "migrated file boots without error notices")
+end)
+
+------------------------------------------------------------------------------
 
 vim.fn.delete(TMP, "rf")
 print(string.format("\n%d passed, %d failed, %d skipped", passed, failed, skipped))
