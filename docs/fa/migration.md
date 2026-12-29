@@ -1,6 +1,6 @@
 # مهاجرت به 2.2 تا 2.8
 
-CodeArt 2.2 تنظیمات شما را به فایل تازه‌ای می‌برد، 2.3 چند افزونه را با جایگزین‌های کوچک‌تر یا داخلی عوض می‌کند، 2.5 ماژول‌های Lua خود CodeArt را زیر `lua/codeart/` می‌برد، 2.7 گزینه‌های rust-analyzer را به `config.rustaceanvim` منتقل می‌کند، و 2.8 تنظیمات و بسته‌های شما را به پوشهٔ `user/` می‌برد. تنظیمات قدیمی شما کار می‌کنند: CodeArt آن‌ها را به نام‌های تازه نگاشت می‌کند (`lua/codeart/compat.lua`) و هر جا چیزی تغییر کرده یک بار پیام می‌دهد. فقط کدی که ماژول‌های CodeArt را با نام قدیمی صدا می‌زند در 2.5 به تغییر نیاز دارد. همهٔ جزئیات در [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) است.
+CodeArt 2.2 تنظیمات شما را به فایل تازه‌ای می‌برد، 2.3 چند افزونه را با جایگزین‌های کوچک‌تر یا داخلی عوض می‌کند، 2.5 ماژول‌های Lua خود CodeArt را زیر `lua/codeart/` می‌برد، 2.7 گزینه‌های rust-analyzer را به `config.rustaceanvim` منتقل می‌کند، و 2.8 تنظیمات و بسته‌های شما را به پوشهٔ `user/` می‌برد. در سری 2.x تنظیمات قدیمی شما کار می‌کردند: CodeArt آن‌ها را به نام‌های تازه نگاشت می‌کرد و هر جا چیزی تغییر کرده بود یک بار پیام می‌داد. CodeArt 3.0 این لایهٔ سازگاری (`lua/codeart/compat.lua`) را حذف کرده است؛ فایل v2 `user/settings.lua` تا پایان 3.x همچنان در زمان اجرا در حافظه به schema v3 تبدیل می‌شود. فقط کدی که ماژول‌های CodeArt را با نام قدیمی صدا می‌زند در 2.5 به تغییر نیاز دارد. همهٔ جزئیات در [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) است.
 
 ## مهاجرت به 3.0 (طرح v3، ناسازگار) {#migrating-to-30}
 
@@ -10,9 +10,9 @@ CodeArt 3.0 قالب حوزه‌ای **schema v3** (`schema_version = 3`) با �
 - **تبدیل خودکار:** فایل‌های `user/settings.lua` در قالب v2 تا پایان سری 3.x در زمان اجرا در حافظه به v3 تبدیل می‌شوند و یک بار اعلان نمایش می‌دهند.
 - **بازنویسی فایل:** با `:CodeArtMigrateV3` پیش‌نمایش را بدون تغییر فایل ببینید و با `:CodeArtMigrateSettings` فایل قدیمی را در `user/backup/settings-v2-<timestamp>.lua` پشتیبان‌گیری کرده و نسخهٔ تمیز v3 را (با حفظ متن `lsp.setup` و `hooks.after`) بنویسید.
 
-## آماده شدن برای 3.0 {#getting-ready-for-30}
+## آمدن از 2.x به 3.0 {#getting-ready-for-30}
 
-2.9 هیچ چیزی را تغییر نمی‌دهد که لازم باشد برایش کاری کنید، و اعلام می‌کند 3.0 چه چیزهایی را حذف می‌کند: فایل `lua/user_settings.lua` نسخهٔ 2.1، `:CodeArtMigrateSettings`، تنظیمات تغییرنام‌یافتهٔ پایین، و `disable_plugins.<name> = false` برای افزونه‌هایی که به‌طور پیش‌فرض خاموش‌اند. اگر تنظیمات شما از یکی از این‌ها استفاده کند، بعد از به‌روزرسانی یک بار پیام می‌بینید و `:checkhealth codeart` آن‌ها را فهرست می‌کند. [سیاست پایداری](stability.md) را ببینید.
+2.9 هیچ چیزی را تغییر نداد که لازم باشد برایش کاری کنید، و حذف‌های 3.0 را اعلام کرد: فایل `lua/user_settings.lua` نسخهٔ 2.1، انتقال `codeart_settings.lua` و `languages/` (2.2 تا 2.7) به `user/`، تنظیمات تغییرنام‌یافتهٔ پایین، و `disable_plugins.<name> = false` برای افزونه‌هایی که به‌طور پیش‌فرض خاموش‌اند. نسخهٔ 3.0 این‌ها را حذف کرد. خود `:CodeArtMigrateSettings` ماند و کار تازه‌ای گرفت: در 3.0 فایل v2 `user/settings.lua` را به schema v3 بازنویسی می‌کند. اگر هنوز روی 2.7 یا قدیمی‌تر هستید، پیش از رفتن به 3.0 به 2.9 به‌روز کنید و یک بار Neovim را باز کنید تا فایل‌هایتان تا وقتی آن انتقال هنوز هست به `user/` منتقل شوند. [سیاست پایداری](stability.md) را ببینید.
 
 ### پیش‌نمایش تنظیمات در طرح نسخهٔ ۳ (`:CodeArtMigrateV3`) {#preview-v3}
 
@@ -41,7 +41,7 @@ CodeArt 3.0 قالب حوزه‌ای **schema v3** (`schema_version = 3`) با �
 - هر فایل کپی می‌شود، کپی بررسی می‌شود، و فقط بعد از آن اصل فایل به **`user/backup/`** می‌رود. هیچ چیزی در `user/` بازنویسی نمی‌شود، و اجرای دوباره چیزی برای انتقال پیدا نمی‌کند.
 - اگر `codeart_settings.lua` یا `languages/` یک symlink باشد (dotfiles)، به لینکی به همان مقصد تبدیل می‌شود، پس dotfiles شما کار می‌کنند.
 - اگر هم `codeart_settings.lua` و هم `user/settings.lua` وجود داشته باشند، جدیدتر استفاده می‌شود و دیگری به `user/backup/` می‌رود. بسته‌ای در `languages/` که با نسخهٔ `user/languages/` فرق دارد به `user/backup/languages/` می‌رود. در هر حالت پیامی می‌گیرید.
-- اگر انتقال شکست بخورد (مثلاً فایلی به نام `user` سر راه باشد)، CodeArt دلیلش را می‌گوید و همچنان از فایل‌های قدیمی استفاده می‌کند؛ علت را برطرف کنید و `:CodeArtMigrateSettings` را اجرا کنید.
+- اگر انتقال شکست بخورد (مثلاً فایلی به نام `user` سر راه باشد)، نسخهٔ 2.8 دلیلش را می‌گفت و همچنان از فایل‌های قدیمی استفاده می‌کرد؛ می‌توانستید علت را برطرف کنید و `:CodeArtMigrateSettings` را اجرا کنید. CodeArt 3.0 آن انتقال و این کاربرد دستور را حذف کرده است.
 - `:checkhealth codeart` نشان می‌دهد چه چیزی منتقل شده و چه فایل قدیمی‌ای باقی مانده است.
 
 بعد:
@@ -90,20 +90,20 @@ M.config.rustaceanvim = {
 
 - **بیشتر افراد: هیچ.** تنظیمات در `codeart_settings.lua` تغییری نکرده‌اند.
 - اگر `codeart_settings.lua` یا یکی از بسته‌های شما در `languages/` یک نام قدیمی را صدا می‌زند، مثلاً `local wk_add = require("utils").wk_add`، آن را به نام تازه تغییر دهید (`require("codeart.utils").wk_add`). تا وقتی این کار را نکنید، CodeArt خطای بارگذاری را با نام تازه‌ای که باید استفاده شود گزارش می‌کند و به پیش‌فرض‌هایش برمی‌گردد.
-- `:CodeArtMigrateSettings` (کپی یک `lua/user_settings.lua` ویرایش‌شدهٔ 2.1) نام‌های قدیمی را در کپی برای شما بازنویسی می‌کند.
-- خود `lua/user_settings.lua` هنوز بدون تغییر در مخزن هست، به‌عنوان ورودی همان مهاجرت. دیگر ماژول نیست و در v3.0 حذف می‌شود.
+- در 2.5 تا 2.9، `:CodeArtMigrateSettings` هنگام کپی یک `lua/user_settings.lua` ویرایش‌شدهٔ 2.1 نام‌های قدیمی را در کپی بازنویسی می‌کرد.
+- `lua/user_settings.lua` تا وقتی 3.0 حذفش کرد، بدون تغییر و به‌عنوان ورودی همان مهاجرت در مخزن ماند.
 
 ## 2.2: فایل تنظیمات تازه {#22-the-new-settings-file}
 
 - تنظیمات حالا در **`codeart_settings.lua`** کنار `init.lua` قرار دارند. git آن را نادیده می‌گیرد و روی `lua/codeart/defaults.lua` ادغام می‌شود، پس فقط مقدارهایی را که تغییر می‌دهید لازم دارد.
-- اگر **`lua/user_settings.lua`** را ویرایش کرده بودید، CodeArt همچنان از آن استفاده می‌کند و یک بار می‌پرسد که آیا تغییرات را به `codeart_settings.lua` کپی کند. بعداً هم می‌توانید `:CodeArtMigrateSettings` را اجرا کنید (اول از فایل موجود نسخهٔ پشتیبان گرفته می‌شود).
-- بعد از مهاجرت، فایل ردیابی‌شده را برگردانید تا به‌روزرسانی‌ها بی‌دردسر fast-forward شوند:
+- اگر **`lua/user_settings.lua`** را ویرایش کرده بودید، نسخهٔ 2.2 همچنان از آن استفاده می‌کرد و یک بار می‌پرسید که آیا تغییرات را به `codeart_settings.lua` کپی کند. بعداً هم می‌توانستید `:CodeArtMigrateSettings` را اجرا کنید (اول از فایل موجود نسخهٔ پشتیبان گرفته می‌شد).
+- بعد از آن مهاجرت، فایل ردیابی‌شده برگردانده می‌شد تا به‌روزرسانی‌ها بی‌دردسر fast-forward شوند:
 
   ```bash
   git -C ~/.config/nvim checkout -- lua/user_settings.lua
   ```
 
-- `lua/user_settings.lua` تا v3.0 بدون تغییر در مخزن می‌ماند و بعد حذف می‌شود.
+- `lua/user_settings.lua` تا وقتی 3.0 حذفش کرد بدون تغییر در مخزن ماند. نسخهٔ 3.0 آن را نمی‌خواند.
 
 ## 2.3: افزونه‌های جایگزین‌شده {#23-replaced-plugins}
 
@@ -112,7 +112,7 @@ M.config.rustaceanvim = {
 | Comment.nvim + nvim-ts-context-commentstring | `gc`/`gcc` داخلی Neovim، [ts-comments.nvim](https://github.com/folke/ts-comments.nvim) و کلیدهای خود CodeArt: `gco`/`gcO`/`gcA`، `gb`/`gbc` و `<leader>/` | هیچ؛ کلیدها مثل قبل کار می‌کنند |
 | mkdir.nvim | autocmd داخلی که پوشه‌های والد ناموجود را هنگام `:w` می‌سازد | هیچ؛ همان پرچم (`mkdir`) |
 | nord.nvim | [nordic.nvim](https://github.com/AlexvZyl/nordic.nvim) | `colorscheme nord` هنوز `nordic` را بارگذاری می‌کند (پیام یک‌باره) |
-| true-zen.nvim | zen و zoom در [snacks.nvim](https://github.com/folke/snacks.nvim) | `<leader>bm` بزرگ‌نمایی می‌کند، `<leader>bz` حالت zen را روشن/خاموش می‌کند؛ `:TZFocus`، `:TZAtaraxis`، `:TZNarrow`، `:TZMinimalist` هنوز کار می‌کنند اما منسوخ‌اند |
+| true-zen.nvim | zen و zoom در [snacks.nvim](https://github.com/folke/snacks.nvim) | `<leader>bm` بزرگ‌نمایی می‌کند، `<leader>bz` حالت zen را روشن/خاموش می‌کند؛ `:TZFocus`، `:TZAtaraxis`، `:TZNarrow` و `:TZMinimalist` در 2.x منسوخ و در 3.0 حذف شدند |
 | neoscroll.nvim | scroll در snacks.nvim | همچنان به‌طور پیش‌فرض **خاموش**؛ برای روشن کردن `disable_plugins.smooth_scroll = false` را بگذارید |
 | lsp_signature.nvim | راهنمای امضای blink.cmp + راهنمای داخلی پارامتر در انتهای خط | هیچ؛ `<C-k>` در حالت insert پنجرهٔ امضا را روشن/خاموش می‌کند |
 | vim-resize | ماژول داخلی تغییر اندازه با در نظر گرفتن لبه‌ها | کلیدهای پیش‌فرض حالا `<C-Left/Right/Up/Down>` هستند؛ پایین را ببینید |
@@ -134,7 +134,7 @@ M.config.rustaceanvim = {
 | `config.comment` | (هیچ) | گزینه‌های Comment.nvim دیگر استفاده نمی‌شوند (پیام) |
 | `disable_plugins.comment = true` | (همان پرچم، معنای تازه) | کلیدهای اضافی کامنت CodeArt و ts-comments.nvim را خاموش می‌کند؛ `gc`/`gcc` داخلی می‌مانند (پیام) |
 
-اگر هم نام قدیمی و هم نام تازه را تنظیم کنید، نام تازه برنده است. هر پیام یک بار نشان داده می‌شود؛ نشانگرها در `stdpath("state")/codeart/notices/` هستند.
+در 2.3 تا 2.9، اگر هم نام قدیمی و هم نام تازه را تنظیم می‌کردید، نام تازه برنده بود و هر پیام یک بار نشان داده می‌شد (نشانگرها در `stdpath("state")/codeart/notices/`). CodeArt 3.0 این نام‌های قدیمی را حذف کرده است: نادیده گرفته می‌شوند و فایل v2 آن‌ها را به‌عنوان تنظیم ناشناخته گزارش می‌کند. `:CodeArtMigrateV3` و `:CodeArtMigrateSettings` آن‌ها را همراه با جایگزینشان در v3 فهرست می‌کنند و از نتیجهٔ v3 کنار می‌گذارند، پس اگر به نام قدیمی تکیه داشتید، جایگزین را خودتان تنظیم کنید.
 
 ## تغییرات کلیدها {#key-changes-to-know-about}
 
