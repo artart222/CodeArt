@@ -9,7 +9,7 @@
 | `user/languages/*.lua` | بسته‌های زبان خودتان، یا جایگزین یک بستهٔ همراه ([بسته‌های زبان](language-packs.md)) |
 | `user/keymaps.lua`، `user/autocmds.lua` | کلیدها و autocmdهای شما، بعد از مال CodeArt ([پایین‌تر](#user-keymaps)) |
 
-CodeArt 2.2 تا 2.7 تنظیمات را در `codeart_settings.lua` و بسته‌ها را در `languages/` کنار `init.lua` نگه می‌داشت. نسخهٔ 2.8 در اولین اجرا آن‌ها را به `user/` منتقل می‌کند، اصل فایل‌ها را در `user/backup/` نگه می‌دارد و یک بار خبر می‌دهد؛ بخش [«2.8: فایل‌های شما به `user/` می‌روند»](migration.md#28-your-files-move-to-user) را ببینید.
+CodeArt 2.2 تا 2.7 تنظیمات را در `codeart_settings.lua` و بسته‌ها را در `languages/` کنار `init.lua` نگه می‌داشت. نسخهٔ 2.8 در اولین اجرا آن‌ها را به `user/` منتقل کرد، اصل فایل‌ها را در `user/backup/` نگه داشت و یک بار خبر داد؛ بخش [«2.8: فایل‌های شما به `user/` می‌روند»](migration.md#28-your-files-move-to-user) را ببینید. نسخهٔ 3.0 این انتقال خودکار را حذف کرده و `codeart_settings.lua` و `languages/` را نمی‌خواند؛ پس اگر هنوز روی 2.7 یا قدیمی‌تر هستید، پیش از رفتن به 3.0 به 2.9 به‌روز کنید و یک بار Neovim را باز کنید.
 
 تنظیمات شما در فایل **`user/settings.lua`** است (مثلاً `~/.config/nvim/user/settings.lua`). دستور `:CodeArtConfig` این فایل را باز می‌کند و اگر وجود نداشته باشد، آن را از روی فایل نمونه می‌سازد. دستور **`:CodeArtSetup`** انتخاب‌های رایج (زبان‌ها، تم، picker، درخت فایل، افزونه‌های اختیاری و قالب‌بندی هنگام ذخیره) را برایتان می‌نویسد؛ صفحهٔ [راه‌اندازی سریع](setup.md) را ببینید.
 
@@ -18,7 +18,7 @@ CodeArt 2.2 تا 2.7 تنظیمات را در `codeart_settings.lua` و بسته
 - جدول‌های تودرتو (`disable_plugins` و `config.*`) کلید به کلید ادغام می‌شوند. فهرست‌ها (`additional_plugins` و `extra_which_keys`) و تابع‌ها (`config.lsp` و `config.other_configs`) جای مقدار پیش‌فرض را می‌گیرند.
 - اگر کلیدی را بنویسید که CodeArt نمی‌شناسد، بعد از اجرا هشداری می‌بینید که آن را نام می‌برد و برای غلط‌های تایپی پیشنهاد «منظورتان این بود؟» می‌دهد.
 - برای استفاده از توابع کمکی CodeArt در این فایل، آن‌ها را با نام `codeart.` فراخوانی کنید، مثلاً `require("codeart.utils")`. نام‌های قدیمی (`utils`، `user_settings`، `plugins.…`) در نسخهٔ 2.5 حذف شده‌اند؛ صفحهٔ [عیب‌یابی](troubleshooting.md) را ببینید.
-- فایل‌های `lua/user_settings.lua` و `lua/codeart/defaults.lua` را ویرایش نکنید.
+- فایل `lua/codeart/defaults.lua` را ویرایش نکنید. فایل قدیمی 2.1 یعنی `lua/user_settings.lua` در نسخهٔ 3.0 حذف شده است.
 
 یک نمونهٔ کوتاه:
 
@@ -359,7 +359,8 @@ wk_add({
 | `:CodeArtUpdate rollback` | برگشت به نسخه‌ای که پیش از یکی از سه به‌روزرسانی آخر داشتید (با تأیید شما) |
 | `:checkhealth codeart` | بررسی نسخهٔ Neovim، فایل تنظیمات (کلیدهای ناشناخته و نوع اشتباه مقدارها)، runtimeهای لازم برای بسته‌های زبان، ابزارهای خارجی، clipboard و Nerd Font، با دستور نصب مخصوص سیستم شما. صفحهٔ [عیب‌یابی](troubleshooting.md) |
 | `:CodeArtConfig` | باز کردن `user/settings.lua` (و ساختنش از فایل نمونه اگر وجود نداشته باشد) |
-| `:CodeArtMigrateSettings` | انتقال `codeart_settings.lua` و `languages/` نسخهٔ 2.7 به `user/` (که هنگام شروع هم انجام می‌شود)، یا کپی کردن تغییرات `lua/user_settings.lua` قدیمی به `user/settings.lua` |
+| `:CodeArtMigrateV3` | پیش‌نمایش `user/settings.lua` پس از تبدیل به schema v3 در یک بافر فقط‌خواندنی (چیزی نوشته نمی‌شود) |
+| `:CodeArtMigrateSettings` | بازنویسی `user/settings.lua` نسخهٔ v2 به schema v3، پس از ذخیرهٔ نسخهٔ پشتیبان زمان‌دار در `user/backup/` |
 | `:CodeArtTransparent` | شفاف کردن پس‌زمینه تا پس‌زمینهٔ ترمینال دیده شود |
 | `:CodeArtRun` | اجرای یک کار پروژه (`last`، `pick`، `build`، `list`، `quickfix`، `stop`؛ بدون آرگومان: آخرین کار یا انتخاب یکی). صفحهٔ [اجرا و ساخت پروژه](running.md) |
 | `:CodeArtBuild` | اجرای کار build پروژه |
