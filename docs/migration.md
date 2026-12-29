@@ -1,6 +1,6 @@
 # Migrating to 2.2 – 2.8
 
-CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, 2.7 moves rust-analyzer options to `config.rustaceanvim`, and 2.8 moves your settings and packs into the `user/` folder. Your old settings keep working: CodeArt maps them onto the new names (`lua/codeart/compat.lua`) and shows a one-time notice where something changed. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
+CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, 2.7 moves rust-analyzer options to `config.rustaceanvim`, and 2.8 moves your settings and packs into the `user/` folder. In 2.x, your old settings kept working: CodeArt mapped them onto the new names and showed a one-time notice where something changed. CodeArt 3.0 removed that compatibility layer (`lua/codeart/compat.lua`); a v2 `user/settings.lua` is still auto-converted to schema v3 in memory through 3.x. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
 
 ## Migrating to 3.0 (schema v3, breaking)
 
@@ -10,9 +10,9 @@ CodeArt 3.0 makes the domain-grouped **schema v3** (`schema_version = 3`) the de
 - **Auto-conversion:** Existing v2 `user/settings.lua` files are converted to v3 in memory at startup (with a one-time notice) through CodeArt 3.x.
 - **Rewrite in place:** Run `:CodeArtMigrateV3` to preview the conversion without changing files, then `:CodeArtMigrateSettings` to back up your v2 file to `user/backup/settings-v2-<timestamp>.lua` and write the clean v3 file (preserving `lsp.setup` and `hooks.after` function bodies verbatim).
 
-## Getting ready for 3.0
+## Coming from 2.x to 3.0
 
-2.9 changes nothing you need to act on, and announces what 3.0 removes: the 2.1 `lua/user_settings.lua`, `:CodeArtMigrateSettings`, the renamed settings below, and `disable_plugins.<name> = false` for off-by-default plugins. If your setup uses one of them, you get a one-time notice after updating, and `:checkhealth codeart` lists them. See the [Stability policy](stability.md#removed-in-30).
+2.9 changed nothing you needed to act on, and announced the 3.0 removals: the 2.1 `lua/user_settings.lua`, the 2.2–2.7 move of `codeart_settings.lua` and `languages/` into `user/`, the renamed settings below, and `disable_plugins.<name> = false` for off-by-default plugins. 3.0 removed them. `:CodeArtMigrateSettings` itself was kept, with a new job: in 3.0 it rewrites a v2 `user/settings.lua` to schema v3. If you are still on 2.7 or older, update to 2.9 and start Neovim once before moving to 3.0, so your files are moved into `user/` while that move still exists. See the [Stability policy](stability.md#removed-in-30).
 
 ### Previewing your settings in schema v3 (`:CodeArtMigrateV3`)
 
@@ -41,7 +41,7 @@ How the move works:
 - Each file is copied, the copy is checked, and only then the original moves to **`user/backup/`**. Nothing in `user/` is overwritten, and starting again finds nothing left to move.
 - A symlinked `codeart_settings.lua` or `languages/` (dotfiles) becomes a link to the same place, so your dotfiles keep working.
 - If both `codeart_settings.lua` and `user/settings.lua` exist, the newer one is used and the other goes to `user/backup/`. A pack in `languages/` that differs from the one in `user/languages/` goes to `user/backup/languages/`. Either way you get a note.
-- If the move fails (for example a file named `user` is in the way), CodeArt says why and keeps using the old files; fix the cause and run `:CodeArtMigrateSettings`.
+- If the move failed (for example a file named `user` is in the way), 2.8 said why and kept using the old files; you could fix the cause and run `:CodeArtMigrateSettings`. CodeArt 3.0 removed that move and that use of the command.
 - `:checkhealth codeart` shows what moved and any old files left behind.
 
 Then:
@@ -90,20 +90,20 @@ What to do:
 
 - **Most people: nothing.** Settings in `codeart_settings.lua` are unchanged.
 - If your `codeart_settings.lua` or one of your packs in `languages/` calls an old name, for example `local wk_add = require("utils").wk_add`, change it to the new name (`require("codeart.utils").wk_add`). Until you do, CodeArt reports the load error with the new name to use and falls back to its defaults.
-- `:CodeArtMigrateSettings` (copying an edited 2.1 `lua/user_settings.lua`) rewrites the old names in the copy for you.
-- `lua/user_settings.lua` itself is still in the repo, unchanged, as the input of that migration. It is not a module any more and goes away in v3.0.
+- In 2.5–2.9, `:CodeArtMigrateSettings` rewrote the old names when it copied an edited 2.1 `lua/user_settings.lua`.
+- `lua/user_settings.lua` stayed in the repo, unchanged, as the input of that migration until 3.0 removed it.
 
 ## 2.2: the new settings file
 
 - Settings now live in **`codeart_settings.lua`** next to `init.lua`. It is ignored by git and merged over `lua/codeart/defaults.lua`, so it only needs the values you change.
-- If you edited **`lua/user_settings.lua`**, CodeArt keeps using it and asks once whether to copy your edits into `codeart_settings.lua`. You can also run `:CodeArtMigrateSettings` later (an existing file is backed up first).
-- After migrating, restore the tracked file so updates fast-forward cleanly:
+- If you edited **`lua/user_settings.lua`**, 2.2 kept using it and asked once whether to copy your edits into `codeart_settings.lua`. You could also run `:CodeArtMigrateSettings` later (an existing file was backed up first).
+- After that migration, the tracked file was restored so updates fast-forward cleanly:
 
   ```bash
   git -C ~/.config/nvim checkout -- lua/user_settings.lua
   ```
 
-- `lua/user_settings.lua` stays in the repo unchanged until v3.0, then it will be removed.
+- `lua/user_settings.lua` stayed in the repo unchanged until 3.0 removed it. 3.0 does not read it.
 
 ## 2.3: replaced plugins
 
@@ -112,7 +112,7 @@ What to do:
 | Comment.nvim + nvim-ts-context-commentstring | Neovim's built-in `gc`/`gcc`, [ts-comments.nvim](https://github.com/folke/ts-comments.nvim) and CodeArt's own `gco`/`gcO`/`gcA`, `gb`/`gbc` and `<leader>/` maps | Nothing; the maps work as before |
 | mkdir.nvim | Built-in autocmd that creates missing parent folders on `:w` | Nothing; same flag (`mkdir`) |
 | nord.nvim | [nordic.nvim](https://github.com/AlexvZyl/nordic.nvim) | `colorscheme nord` still loads `nordic` (one-time notice) |
-| true-zen.nvim | [snacks.nvim](https://github.com/folke/snacks.nvim) zen and zoom | `<leader>bm` zooms, `<leader>bz` toggles zen; `:TZFocus`, `:TZAtaraxis`, `:TZNarrow`, `:TZMinimalist` still work but are deprecated |
+| true-zen.nvim | [snacks.nvim](https://github.com/folke/snacks.nvim) zen and zoom | `<leader>bm` zooms, `<leader>bz` toggles zen; `:TZFocus`, `:TZAtaraxis`, `:TZNarrow` and `:TZMinimalist` were deprecated in 2.x and removed in 3.0 |
 | neoscroll.nvim | snacks.nvim scroll | Still **off** by default; set `disable_plugins.smooth_scroll = false` to turn it on |
 | lsp_signature.nvim | blink.cmp signature help + a built-in end-of-line parameter hint | Nothing; `<C-k>` in insert mode toggles the signature window |
 | vim-resize | Built-in edge-aware resize module | Default keys are now `<C-Left/Right/Up/Down>`; see below |
@@ -134,7 +134,7 @@ What to do:
 | `config.comment` | (none) | Comment.nvim options are no longer used (notice) |
 | `disable_plugins.comment = true` | (same flag, new meaning) | Turns off CodeArt's extra comment maps and ts-comments.nvim; built-in `gc`/`gcc` stay (notice) |
 
-If you set both the old and the new name, the new one wins. Each notice is shown once; the markers live in `stdpath("state")/codeart/notices/`.
+In 2.3–2.9, if you set both the old and the new name, the new one won, and each notice was shown once (markers in `stdpath("state")/codeart/notices/`). CodeArt 3.0 removed these old names: they are ignored, and a v2 file reports them as unknown settings. `:CodeArtMigrateV3` and `:CodeArtMigrateSettings` list them with their v3 replacements and leave them out of the v3 result, so set the replacement yourself if you relied on the old name.
 
 ## Key changes to know about
 
@@ -149,7 +149,7 @@ If you set both the old and the new name, the new one wins. Each notice is shown
 - **macOS:** Ctrl+Left and Ctrl+Right switch Spaces by default, so the terminal never sees them. Turn those shortcuts off in System Settings → Keyboard → Keyboard Shortcuts → Mission Control, or use `keys = "shift_hjkl"`.
 - **`<C-k>` in insert mode** toggles blink.cmp's signature window, which takes over Neovim's `i_CTRL-K` digraphs while blink.cmp is enabled.
 - **Smooth scrolling** hides the cursor during the animation (`config.snacks.scroll.hide_cursor`, needs `termguicolors`).
-- **lspsaga is off by default.** `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / `<leader>lgk` use Neovim's built-in LSP functions, and Neovim's own `K`, `grn`, `gra`, `grr`, `gri`, `grt`, `gO`, `]d` / `[d` and `<C-w>d` work too (see [Key maps](keymaps.md#neovims-own-lsp-keys)). Set `disable_plugins.lspsaga = false` to turn lspsaga back on. A `codeart_settings.lua` migrated from a 2.1 `lua/user_settings.lua` contains `lspsaga = false` and keeps it on.
+- **lspsaga is off by default.** `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / `<leader>lgk` use Neovim's built-in LSP functions, and Neovim's own `K`, `grn`, `gra`, `grr`, `gri`, `grt`, `gO`, `]d` / `[d` and `<C-w>d` work too (see [Key maps](keymaps.md#neovims-own-lsp-keys)). Set `disable_plugins.lspsaga = false` to turn lspsaga back on. A settings file migrated from a 2.1 `lua/user_settings.lua` contains `lspsaga = false` and keeps it on.
 
 ## Older versions
 
