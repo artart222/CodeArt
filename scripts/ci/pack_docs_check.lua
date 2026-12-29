@@ -18,6 +18,12 @@ package.path = vim.fs.joinpath(ROOT, "lua", "?.lua")
   .. ";"
   .. package.path
 
+-- `nvim -l` still puts the user's config on 'runtimepath', and Neovim's
+-- loader searches 'runtimepath' before package.path. When that config is
+-- another CodeArt checkout (an older release, say), require() would load its
+-- packs instead of this one's, so put this checkout first.
+vim.opt.rtp:prepend(ROOT)
+
 local languages = require("codeart.languages")
 local problems = {}
 local function problem(fmt, ...)
