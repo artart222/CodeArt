@@ -9,7 +9,7 @@ Every problem comes with what to do, and for a missing program the install comma
 | Section | What it checks |
 |---------|----------------|
 | Neovim | The version (0.12 or newer) and whether it is a development build |
-| Settings | `user/settings.lua` loads; unknown keys (with a "did you mean"); **wrong value types**, such as `languages = "python"` instead of `{ "python" }`, `disable_plugins.lspsaga = "yes"` or `config.resize.step_h = "3"`; a pending move of an edited `lua/user_settings.lua`; the picker |
+| Settings | `user/settings.lua` loads; unknown keys (with a "did you mean"); **wrong value types**, such as `languages = "python"` instead of `{ "python" }`, `disable_plugins.lspsaga = "yes"` or `config.resize.step_h = "3"`; whether the file is schema v2 (auto-converted in memory to v3) or v3; the picker |
 | Language packs | The active packs, tools and parsers not installed yet, and tools skipped because a runtime is missing |
 | Runtimes for your language packs | Only the programs **your** packs need: Node.js and npm, Python, Go, cargo, Java (25 or newer for the current jdtls) and dotnet, and which packs use each one |
 | External tools | git, a C compiler, ripgrep, fd and the tree-sitter CLI (0.26.1 or newer) |
@@ -42,7 +42,7 @@ Install a language server with `:LspInstall <server>` (for example `:LspInstall 
 - **(`:CodeArtUpdate stash`) Your local changes conflict with the update:** CodeArt is updated, and your edits to tracked files are kept in a git stash and in a patch under `stdpath("state")/codeart/backups/`. Restore them with the `git stash apply` or `git apply --3way` command from the message.
 - **A Mason tool or parser failed to update:** the summary lists it and the other steps still ran. Open `:Mason` or run `:TSUpdate` to see the error.
 
-Your settings belong in `user/settings.lua`, which git ignores and updates never touch. If `lua/user_settings.lua` still has edits, run `:CodeArtMigrateSettings`, then `git checkout -- lua/user_settings.lua`.
+Your settings belong in `user/settings.lua`, which git ignores and updates never touch. CodeArt 3.0 removed `lua/user_settings.lua`, so it is no longer read.
 
 ## "module 'utils' not found" (or `user_settings`, `plugins.…`) after updating to 2.5
 
@@ -58,7 +58,7 @@ Your `user/settings.lua` has a key CodeArt doesn't read, so it has no effect. Us
 
 ## A one-time notice about a renamed setting
 
-CodeArt 2.3 replaced some plugins and read your old setting under its new name. The notice explains what changed; it is not shown again. See [Migrating](migration.md).
+CodeArt 2.3 replaced some plugins and, until 3.0, read your old setting under its new name. CodeArt 3.0 removed those old names, so they are ignored and reported as unknown settings. See [Migrating](migration.md).
 
 ## Ctrl+Left / Ctrl+Right do nothing on macOS
 
@@ -72,7 +72,7 @@ While blink.cmp is enabled, `<C-k>` toggles its signature window. Use `:digraphs
 
 - Popup: `config.blink.signature.enabled = false`
 - Hint: `disable_plugins.signature_hint = true`
-- Both: the old `disable_plugins.lsp_signature = true` still does that.
+- Both: turn off both settings above. The old `disable_plugins.lsp_signature = true` was removed in 3.0 and is ignored.
 
 ## How do I turn on smooth scrolling?
 
