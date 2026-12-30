@@ -1,6 +1,6 @@
 # Extras
 
-Extras are small groups of plugins that are **off by default**. A default CodeArt install looks and behaves the same whether you have read this page or not. Turn a group on and you get its plugins and keys; every plugin in it is lazy-loaded on its keys or commands, so an extra adds nothing to startup until you use it.
+Extras are small groups of plugins that are **off by default**. A default CodeArt install looks and behaves the same whether you have read this page or not. Turn a group on and you get its plugins and keys; every plugin in it is lazy-loaded on its keys or commands, so an extra adds nothing to startup until you use it. The VimTeX extra is the one exception: VimTeX loads at startup when it is on (see below).
 
 ```lua
 M.config = {
@@ -11,11 +11,12 @@ M.config = {
     notebooks = true, -- jupytext, molten, quarto (see Notebooks)
     minimap = true, -- xmap.nvim
     android = true, -- Gradle tasks, devices, logcat, emulator (no plugin)
+    vimtex = true,  -- VimTeX for LaTeX (SyncTeX, conceal, text objects, compile)
   },
 }
 ```
 
-`:CodeArtSetup` offers all six in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
+`:CodeArtSetup` offers all seven in the optional plugins question. `:checkhealth codeart` shows which extras are on and which of their plugins are installed.
 
 ## Editing extra
 
@@ -129,6 +130,46 @@ With `module` set, the variant's tasks run as `:<module>:assembleDebug` and so o
 
 For code intelligence in Android sources add the `kotlin` and `java` packs to `languages` (`:checkhealth codeart` reminds you). Their language servers work on the Kotlin and Java code, but they do not know the Android SDK's classes the way Android Studio does, and there are no layout or resource previews.
 
+## VimTeX extra {#vimtex-extra}
+
+```lua
+return {
+  schema_version = 3,
+  extras = { vimtex = true },
+}
+```
+
+[VimTeX](https://github.com/NvimTeX/vimtex) (v3, now in the NvimTeX GitHub org) adds LaTeX editing tools to the `tex` pack: SyncTeX forward and inverse search with a PDF viewer, concealing of math and commands, text objects and commands for environments, commands and delimiters (`die`, `cse`, ...), a table of contents, and compiling and viewing from Neovim. It works in `tex`, `plaintex` and `bib` buffers.
+
+texlab stays the language server, and completion stays texlab's through blink.cmp: CodeArt turns VimTeX's own completion off (`g:vimtex_complete_enabled = 0`), so VimTeX does not replace `omnifunc` in tex buffers. VimTeX's docs say there is no known conflict between texlab and VimTeX.
+
+Unlike the other extras, VimTeX is loaded at startup when the extra is on, not on a key or command. VimTeX asks for this: it is a filetype plugin that already loads only for tex files, and inverse search from the PDF viewer runs the global `:VimtexInverseSearch` command, which lazy-loading would break. With the extra off, VimTeX is not on the plugin list and nothing changes.
+
+VimTeX's keys use its own prefix, `<localleader>l` (`<localleader>` is `\` by default), so they do not clash with CodeArt's `<leader>` keys:
+
+| Keys | What it does |
+|------|--------------|
+| `<localleader>ll` | Compile (latexmk, continuous) |
+| `<localleader>lv` | View the PDF (forward search) |
+| `<localleader>lr` | Reverse search: show the cursor position in the PDF |
+| `<localleader>le` | Show the errors (quickfix) |
+| `<localleader>lt` | Table of contents |
+| `<localleader>lk` / `<localleader>lc` | Stop compiling / clean auxiliary files |
+| `die`, `cse`, `dsc`, ... | Text objects and changes for environments, commands and delimiters |
+
+The PDF viewer is picked per system, only when it is installed: Skim on macOS, zathura on Linux, and on Windows SumatraPDF, which VimTeX already uses by default when it is on `PATH`. Without one, VimTeX's default viewer is kept (`open` on macOS, `xdg-open` on Linux). Choose another viewer with `extras.vimtex.view_method` (a value of `g:vimtex_view_method`, for example `"sioyek"` or `"general"`):
+
+```lua
+return {
+  schema_version = 3,
+  extras = { vimtex = { enabled = true, view_method = "sioyek" } },
+}
+```
+
+Other VimTeX options are `vim.g.vimtex_*` variables; set them in `hooks.after`, which runs after the plugins are set up and before a tex file is read. Setting `vim.g.vimtex_view_method` or `vim.g.vimtex_complete_enabled` there replaces CodeArt's choice. Inverse search needs a one-time setting in the PDF viewer; see `:h vimtex-synctex-inverse-search`.
+
+VimTeX needs Neovim 0.12.4 or newer, and compiling needs a TeX distribution with latexmk.
+
 ## Turning one plugin off
 
 Each plugin in an extra also has a `disable_plugins` flag. `true` drops that plugin while the rest of the extra stays on:
@@ -149,6 +190,7 @@ M.disable_plugins = {
 | notebooks | `jupytext`, `molten`, `quarto` |
 | minimap | `xmap` |
 | android | none (no plugins) |
+| vimtex | `vimtex` |
 
 ## Plugin options
 
