@@ -649,6 +649,19 @@ local plugins = {
     enabled = require("codeart.extras").enabled("quarto"),
   },
 
+  -- VimTeX extra (config.extras.vimtex, off by default): SyncTeX, conceal,
+  -- text objects, compile and view for the tex pack, next to texlab.
+  -- Not lazy-loaded: VimTeX asks for that, because inverse search from the
+  -- PDF viewer runs the global :VimtexInverseSearch (its README).
+  {
+    "NvimTeX/vimtex",
+    lazy = false,
+    init = function()
+      require("codeart.extras").vimtex_init()
+    end,
+    enabled = require("codeart.extras").enabled("vimtex"),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",

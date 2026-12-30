@@ -96,6 +96,7 @@ M.config = {
   extras = "own",
   notebooks = "own",
   android = "own",
+  vimtex = "own",
   bigfile = "own",
   multicursor = "own",
   inlay_hints = "own",

@@ -5108,11 +5108,16 @@ end)
 
 test("2.8 defaults: extras off, overseer on", function()
   local d = require("codeart.schema_v3").defaults_v2()
-  eq(
-    d.config.extras,
-    { editing = false, git = false, ai = false, sidekick = false, notebooks = false, minimap = false, android = false },
-    "config.extras"
-  )
+  eq(d.config.extras, {
+    editing = false,
+    git = false,
+    ai = false,
+    sidekick = false,
+    notebooks = false,
+    minimap = false,
+    android = false,
+    vimtex = false,
+  }, "config.extras")
   eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
   for _, k in ipairs({
     "overseer",
@@ -5786,7 +5791,7 @@ local plugins = require("lazy.core.config").plugins
 R.specs = {}
 for _, name in ipairs({
   "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim",
-  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim", "sidekick.nvim",
+  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim", "sidekick.nvim", "vimtex",
 }) do
   R.specs[name] = plugins[name] ~= nil
 end
@@ -6075,6 +6080,99 @@ end
   local r3 = boot(box3, probe)
   local all = table.concat(r3.issues, "\n")
   check(all:find("config.android.varaint", 1, true) and all:find("config.android.variant", 1, true), all)
+end)
+
+-- VimTeX extra (config.extras.vimtex): VimTeX next to texlab, off by default.
+local VIMTEX_PROBE = EXTRAS_PROBE
+  .. [[
+R.vimtex_loaded = vim.g.loaded_vimtex == 1
+R.inverse_cmd = vim.fn.exists(":VimtexInverseSearch") == 2
+R.view_method = vim.g.vimtex_view_method
+R.complete_enabled = vim.g.vimtex_complete_enabled
+R.chosen_method = require("codeart.extras").vimtex_view_method()
+]]
+
+test("extras: vimtex is off by default; VimTeX is not on the plugin list", function()
+  local d = require("codeart.schema_v3").defaults_v2()
+  eq(d.config.extras.vimtex, false, "config.extras.vimtex")
+  eq(d.disable_plugins.vimtex, false, "disable_plugins.vimtex")
+  local r = boot(new_box(), VIMTEX_PROBE)
+  eq(r.specs["vimtex"], false, "vimtex on the plugin list")
+  eq(r.vimtex_loaded, false, "VimTeX loaded")
+  eq(r.inverse_cmd, false, ":VimtexInverseSearch")
+end)
+
+test("extras: vimtex adds VimTeX, loaded at startup so inverse search works; texlab stays", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "vimtex")) then
+    error("SKIP vimtex is not installed (sync once with config.extras.vimtex = true)", 0)
+  end
+  local box = new_box()
+  write(box.user_file, "return { schema_version = 3, extras = { vimtex = true } }\n")
+  local r = boot(box, VIMTEX_PROBE)
+  eq(r.specs["vimtex"], true, "vimtex")
+  eq(r.specs["xmap.nvim"], false, "no plugins of other extras")
+  eq(r.vimtex_loaded, true, "VimTeX loaded at startup")
+  eq(r.inverse_cmd, true, ":VimtexInverseSearch (global, for inverse search)")
+  eq(r.complete_enabled, 0, "VimTeX completion off, texlab completes")
+  eq(r.view_method, r.chosen_method, "viewer method from the OS default")
+  eq(r.issues, {}, "issues")
+
+  local box2 = new_box()
+  write(
+    box2.user_file,
+    'return { schema_version = 3, extras = { vimtex = { enabled = true, view_method = "sioyek" } } }\n'
+  )
+  local r2 = boot(box2, VIMTEX_PROBE)
+  eq(r2.view_method, "sioyek", "extras.vimtex.view_method")
+  eq(r2.issues, {}, "issues")
+
+  local box3 = new_box()
+  write(box3.user_file, "return { config = { extras = { vimtex = true } }, disable_plugins = { vimtex = true } }\n")
+  local r3 = boot(box3, VIMTEX_PROBE)
+  eq(r3.specs["vimtex"], false, "disable_plugins.vimtex")
+  eq(r3.vimtex_loaded, false, "VimTeX loaded with disable_plugins.vimtex")
+
+  local box4 = new_box()
+  write(
+    box4.user_file,
+    'return { schema_version = 3, extras = { vimtex = { enabled = true, view_metod = "skim" } } }\n'
+  )
+  local r4 = boot(box4, VIMTEX_PROBE)
+  local all = table.concat(r4.issues, "\n")
+  check(all:find("extras.vimtex.view_metod", 1, true) and all:find("view_method", 1, true), all)
+end)
+
+test("extras: vimtex loads VimTeX in a .tex buffer and leaves texlab as the LSP", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "vimtex")) then
+    error("SKIP vimtex is not installed (sync once with config.extras.vimtex = true)", 0)
+  end
+  local tex = vim.fs.joinpath(TMP, "vimtex-extra.tex")
+  write(tex, "\\documentclass{article}\n\\begin{document}\nHello\n\\end{document}\n")
+  local probe = [[
+R.ft = vim.bo.filetype
+R.b_vimtex = vim.b.vimtex ~= nil
+R.omnifunc = vim.bo.omnifunc
+R.inverse_cmd = vim.fn.exists(":VimtexInverseSearch") == 2
+R.maps = vim.fn.maparg("<localleader>ll", "n") ~= ""
+]]
+  local box = new_box()
+  write(
+    box.user_file,
+    'return { schema_version = 3, languages = { enabled = { "lua", "tex" } }, extras = { vimtex = true } }\n'
+  )
+  local r = boot(box, "vim.cmd.edit(" .. string.format("%q", tex) .. ")\n" .. probe)
+  eq(r.ft, "tex", "filetype")
+  eq(r.b_vimtex, true, "b:vimtex in the tex buffer")
+  eq(r.inverse_cmd, true, ":VimtexInverseSearch")
+  eq(r.maps, true, "VimTeX <localleader>ll (compile)")
+  check(not tostring(r.omnifunc):find("vimtex", 1, true), "omnifunc is not VimTeX's: " .. tostring(r.omnifunc))
+
+  local box2 = new_box()
+  write(box2.user_file, 'return { schema_version = 3, languages = { enabled = { "lua", "tex" } } }\n')
+  local r2 = boot(box2, "vim.cmd.edit(" .. string.format("%q", tex) .. ")\n" .. probe)
+  eq(r2.ft, "tex", "filetype with the extra off")
+  eq(r2.b_vimtex, false, "no b:vimtex with the extra off")
+  eq(r2.inverse_cmd, false, "no :VimtexInverseSearch with the extra off")
 end)
 
 ---Call `fn(android)` with `config` as config.android, the given environment
