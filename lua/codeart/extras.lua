@@ -13,9 +13,13 @@
 --   minimap: xmap.nvim, a code minimap beside the window (<leader>Mm)
 --   android: Gradle tasks, devices, logcat and the emulator on <leader>A; no
 --            plugin of its own (lua/codeart/android.lua)
+--   vimtex:  VimTeX (SyncTeX forward and inverse search, conceal, text
+--            objects, compile and view) for the tex pack, next to texlab
 --
 -- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
--- nothing to startup until it is used.
+-- nothing to startup until it is used. VimTeX is the exception: it is loaded
+-- at startup when its extra is on, because VimTeX asks not to be lazy-loaded
+-- (inverse search from the PDF viewer uses the global :VimtexInverseSearch).
 
 local M = {}
 
@@ -28,8 +32,9 @@ M.groups = {
   notebooks = { "jupytext", "molten", "quarto" },
   minimap = { "xmap" },
   android = {},
+  vimtex = { "vimtex" },
 }
-M.order = { "editing", "git", "ai", "sidekick", "notebooks", "minimap", "android" }
+M.order = { "editing", "git", "ai", "sidekick", "notebooks", "minimap", "android", "vimtex" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
@@ -43,6 +48,7 @@ M.plugin_names = {
   molten = "molten-nvim",
   quarto = "quarto-nvim", -- brings otter.nvim
   xmap = "xmap.nvim",
+  vimtex = "vimtex",
 }
 
 local function settings()
@@ -322,6 +328,50 @@ function M.minimap_keys()
 end
 
 M.xmap_cmds = { "XmapToggle", "XmapOpen", "XmapClose", "XmapRefresh", "XmapFocus", "XmapDiagnose", "XmapSymbols" }
+
+-- VimTeX (vimtex extra). Runs in the plugin spec's init, before VimTeX's
+-- filetype plugin reads its options.
+local function skim_installed()
+  for _, dir in ipairs({ "/Applications/Skim.app", vim.fn.expand("~/Applications/Skim.app") }) do
+    if vim.fn.isdirectory(dir) == 1 then
+      return true
+    end
+  end
+  return false
+end
+
+---The PDF viewer method VimTeX gets: config.vimtex.view_method when set,
+---else Skim on macOS when Skim is installed, zathura on Linux when it is on
+---PATH, and nil to keep VimTeX's default (on Windows its general viewer is
+---SumatraPDF when that is on PATH).
+function M.vimtex_view_method()
+  local opts = settings().config.vimtex
+  local chosen = type(opts) == "table" and opts.view_method or nil
+  if type(chosen) == "string" and chosen ~= "" then
+    return chosen
+  end
+  if vim.fn.has("macunix") == 1 then
+    return skim_installed() and "skim" or nil
+  end
+  if vim.fn.has("win32") == 0 and vim.fn.has("linux") == 1 and vim.fn.executable("zathura") == 1 then
+    return "zathura"
+  end
+  return nil
+end
+
+function M.vimtex_init()
+  -- texlab (through blink.cmp) stays the completion; VimTeX would otherwise
+  -- set its own 'omnifunc' in tex buffers.
+  if vim.g.vimtex_complete_enabled == nil then
+    vim.g.vimtex_complete_enabled = 0
+  end
+  if vim.g.vimtex_view_method == nil then
+    local method = M.vimtex_view_method()
+    if method then
+      vim.g.vimtex_view_method = method
+    end
+  end
+end
 
 ---Merge config.<key> (a table) over `opts`.
 function M.opts(key, opts)

@@ -69,11 +69,13 @@ M.EXTRA_SUBPLUGINS = {
   molten = { extra = "notebooks", key = "molten" },
   quarto = { extra = "notebooks", key = "quarto" },
   xmap = { extra = "minimap", key = "xmap" },
+  vimtex = { extra = "vimtex", key = "vimtex" },
 }
 
 -- Extras list and option keys owned directly by extras.notebooks / extras.android.
-M.EXTRAS = { "editing", "git", "ai", "sidekick", "minimap", "notebooks", "android" }
+M.EXTRAS = { "editing", "git", "ai", "sidekick", "minimap", "notebooks", "android", "vimtex" }
 M.EXTRA_OPTION_KEYS = {
+  vimtex = { "view_method" },
   notebooks = { "format", "markdown", "python" },
   android = {
     "sdk",

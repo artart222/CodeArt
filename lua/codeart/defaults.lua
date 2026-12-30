@@ -234,6 +234,11 @@ local M = {
       gradle_tasks = {},
       emulator_args = {},
     },
+    vimtex = {
+      enabled = false,
+      vimtex = true,
+      view_method = "", -- "" = Skim on macOS, zathura on Linux, SumatraPDF on Windows (when installed)
+    },
   },
 
   keymaps = {

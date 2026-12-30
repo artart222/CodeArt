@@ -50,6 +50,7 @@ local OWN_CONFIG_KEYS = {
   extras = true,
   notebooks = true,
   android = true,
+  vimtex = true,
   other_configs = true,
 }
 

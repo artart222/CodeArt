@@ -233,6 +233,11 @@
 ---@field gradle_tasks? string[]
 ---@field emulator_args? string[]
 
+---@class codeart.VimtexExtra
+---@field enabled? boolean
+---@field vimtex? boolean
+---@field view_method? string VimTeX viewer method (g:vimtex_view_method); "" picks one per OS
+
 ---@class codeart.ExtrasConfig
 ---@field editing? boolean|codeart.EditingExtra
 ---@field git? boolean|codeart.GitExtra
@@ -241,6 +246,7 @@
 ---@field minimap? boolean|codeart.MinimapExtra
 ---@field notebooks? boolean|codeart.NotebooksExtra
 ---@field android? boolean|codeart.AndroidExtra
+---@field vimtex? boolean|codeart.VimtexExtra
 
 ---@class codeart.KeymapsConfig
 ---@field extra? table[] Additional which-key v3 specs
