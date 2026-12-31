@@ -113,7 +113,7 @@ jobs:
       - name: Sync plugins
         run: |
           mkdir -p user
-          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true } } }\n' > user/settings.lua
+          printf 'return { config = { extras = { editing = true, git = true, ai = true, notebooks = true, herald = true } } }\n' > user/settings.lua
           nvim --headless -c "Lazy! restore" -c qa
           # nvim-dap-view (config.debug.ui = "dap-view") is only installed
           # with that setting; the lock file keeps nvim-dap-ui's pin.

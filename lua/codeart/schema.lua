@@ -97,6 +97,7 @@ M.config = {
   notebooks = "own",
   android = "own",
   vimtex = "own",
+  herald = "own",
   bigfile = "own",
   multicursor = "own",
   inlay_hints = "own",
@@ -611,6 +612,8 @@ M.v3_enums = {
   ["editor.resize.keys"] = { "ctrl_arrows", "shift_hjkl" },
   ["debug.ui"] = { "dap-ui", "dap-view" },
   ["extras.notebooks.format"] = { "percent", "markdown" },
+  ["extras.herald.position"] = { "top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right" },
+  ["extras.herald.filename_mode"] = { "name", "relative", "absolute", "short_path" },
 }
 
 function M.types_v3(user, defaults)
@@ -795,6 +798,11 @@ function M.types_v3(user, defaults)
         end
         if name == "notebooks" and type(entry.format) == "string" then
           check_enum("extras.notebooks.format", entry.format, M.v3_enums["extras.notebooks.format"])
+        end
+        if name == "herald" then
+          for _, optk in ipairs({ "position", "filename_mode" }) do
+            check_enum("extras.herald." .. optk, entry[optk], M.v3_enums["extras.herald." .. optk])
+          end
         end
       end
     end

@@ -15,9 +15,11 @@
 --            plugin of its own (lua/codeart/android.lua)
 --   vimtex:  VimTeX (SyncTeX forward and inverse search, conceal, text
 --            objects, compile and view) for the tex pack, next to texlab
+--   herald:  herald.nvim, a floating file name label in each window
 --
--- Every plugin here is lazy-loaded on its keys or commands, so an extra adds
--- nothing to startup until it is used. VimTeX is the exception: it is loaded
+-- Every plugin here is lazy-loaded on its keys or commands (herald.nvim on
+-- VeryLazy), so an extra adds nothing to startup until it is used.
+-- VimTeX is the exception: it is loaded
 -- at startup when its extra is on, because VimTeX asks not to be lazy-loaded
 -- (inverse search from the PDF viewer uses the global :VimtexInverseSearch).
 
@@ -33,8 +35,9 @@ M.groups = {
   minimap = { "xmap" },
   android = {},
   vimtex = { "vimtex" },
+  herald = { "herald" },
 }
-M.order = { "editing", "git", "ai", "sidekick", "notebooks", "minimap", "android", "vimtex" }
+M.order = { "editing", "git", "ai", "sidekick", "notebooks", "minimap", "android", "vimtex", "herald" }
 
 -- disable_plugins flag -> lazy.nvim plugin name (for health).
 M.plugin_names = {
@@ -49,6 +52,7 @@ M.plugin_names = {
   quarto = "quarto-nvim", -- brings otter.nvim
   xmap = "xmap.nvim",
   vimtex = "vimtex",
+  herald = "herald.nvim",
 }
 
 local function settings()

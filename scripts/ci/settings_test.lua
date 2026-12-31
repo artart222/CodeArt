@@ -5117,6 +5117,7 @@ test("2.8 defaults: extras off, overseer on", function()
     minimap = false,
     android = false,
     vimtex = false,
+    herald = false,
   }, "config.extras")
   eq(d.config.notebooks, { format = "percent", markdown = true, python = "" }, "config.notebooks")
   for _, k in ipairs({
@@ -5791,7 +5792,7 @@ local plugins = require("lazy.core.config").plugins
 R.specs = {}
 for _, name in ipairs({
   "flash.nvim", "nvim-treesitter-textobjects", "grug-far.nvim", "diffview-plus.nvim", "codecompanion.nvim",
-  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim", "sidekick.nvim", "vimtex",
+  "jupytext.nvim", "molten-nvim", "quarto-nvim", "otter.nvim", "xmap.nvim", "sidekick.nvim", "vimtex", "herald.nvim",
 }) do
   R.specs[name] = plugins[name] ~= nil
 end
@@ -6173,6 +6174,195 @@ R.maps = vim.fn.maparg("<localleader>ll", "n") ~= ""
   eq(r2.ft, "tex", "filetype with the extra off")
   eq(r2.b_vimtex, false, "no b:vimtex with the extra off")
   eq(r2.inverse_cmd, false, "no :VimtexInverseSearch with the extra off")
+end)
+
+-- herald.nvim extra (config.extras.herald): file name labels, off by default.
+local HERALD_PROBE = EXTRAS_PROBE
+  .. [[
+local first = vim.env.CODEART_HERALD_FIRST
+local second = vim.env.CODEART_HERALD_SECOND
+vim.o.columns = 160
+vim.o.lines = 45
+local function settle()
+  vim.wait(100)
+  if package.loaded["herald"] then
+    package.loaded["herald"].refresh()
+  end
+  vim.wait(50)
+end
+local function labels()
+  local out = {}
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.w[w].is_herald_label then
+      out[#out + 1] = table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(w), 0, -1, false), " ")
+    end
+  end
+  table.sort(out)
+  return out
+end
+vim.cmd.edit(first)
+vim.wait(300)
+-- In a UI, lazy.nvim fires VeryLazy after UIEnter; headless runs trigger it here.
+R.herald_before_very_lazy = package.loaded["herald"] ~= nil
+vim.api.nvim_exec_autocmds("User", { pattern = "VeryLazy", modeline = false })
+vim.wait(100)
+local hp = require("lazy.core.config").plugins["herald.nvim"]
+R.herald_lazy = hp and hp.lazy or false
+R.herald_event = hp and hp.event or nil
+R.herald_loaded = package.loaded["herald"] ~= nil
+vim.cmd("vsplit " .. second)
+local split = vim.api.nvim_get_current_win()
+local split_buf = vim.api.nvim_get_current_buf()
+vim.b[split_buf].gitsigns_head = "herald-test-branch"
+vim.diagnostic.set(vim.api.nvim_create_namespace("CodeArtHeraldTest"), split_buf, {
+  { lnum = 0, col = 0, message = "test", severity = vim.diagnostic.severity.ERROR },
+})
+settle()
+R.herald_labels = labels()
+R.herald_position = package.loaded["herald"] and package.loaded["herald"].get_config().position or nil
+if package.loaded["herald"] then
+  local c = package.loaded["herald"].get_config()
+  R.herald_branch = c.show_git_branch
+  R.herald_diagnostics = c.show_diagnostics
+end
+R.herald_winbar = vim.wo[split].winbar
+R.herald_laststatus = vim.o.laststatus
+R.herald_lualine = package.loaded["lualine"] ~= nil
+
+if package.loaded["herald"] then
+  vim.wo[split].winbar = "test winbar"
+  settle()
+  R.herald_with_winbar = labels()
+  vim.wo[split].winbar = ""
+  settle()
+  R.herald_without_winbar = labels()
+  vim.cmd("Herald hide")
+  settle()
+  R.herald_hidden = labels()
+  vim.cmd("Herald show")
+  settle()
+  R.herald_shown = labels()
+end
+
+-- An unnamed scratch buffer gets no [No Name] label.
+vim.cmd("enew")
+settle()
+R.herald_unnamed = labels()
+]]
+
+local function herald_boot(content)
+  local box = new_box()
+  if content then
+    write(box.user_file, content .. "\n")
+  end
+  local first = vim.fs.joinpath(TMP, "herald-first.txt")
+  local second = vim.fs.joinpath(TMP, "herald-second.txt")
+  write(first, "first\n")
+  write(second, "second\n")
+  box.env = { CODEART_HERALD_FIRST = first, CODEART_HERALD_SECOND = second }
+  box.cmd =
+    [[lua vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = function() _G.__codeart_herald_at_vim_enter = package.loaded["herald"] ~= nil end })]]
+  return boot(box, HERALD_PROBE)
+end
+
+test("extras: herald is off by default; herald.nvim is not on the plugin list", function()
+  local d = require("codeart.schema_v3").defaults_v2()
+  eq(d.config.extras.herald, false, "config.extras.herald")
+  eq(d.disable_plugins.herald, false, "disable_plugins.herald")
+  for _, content in ipairs({ false, "return { schema_version = 3, extras = { herald = false } }" }) do
+    local r = herald_boot(content or nil)
+    eq(r.specs["herald.nvim"], false, "herald.nvim on the plugin list")
+    eq(r.herald_loaded, false, "herald loaded")
+    eq(r.herald_labels, {}, "no herald labels")
+  end
+end)
+
+test("extras: herald converts settings and rejects invalid options", function()
+  local v3 = require("codeart.schema_v3")
+  local schema = require("codeart.schema")
+  local user = {
+    schema_version = 3,
+    extras = { herald = { enabled = true, position = "bottom_right", show_diagnostics = true } },
+  }
+  local v2 = v3.v3_to_v2(user)
+  eq(v2.config.extras.herald, true, "v2 extras.herald")
+  eq(v2.config.herald, { position = "bottom_right", show_diagnostics = true }, "v2 config.herald")
+  local back = v3.v2_to_v3(v2)
+  eq(back.extras.herald.enabled, true, "round trip enabled")
+  eq(back.extras.herald.position, "bottom_right", "round trip position")
+  eq(back.extras.herald.show_diagnostics, true, "round trip diagnostics")
+  eq(schema.check_v3(user), {}, "valid keys")
+
+  local bad = {
+    schema_version = 3,
+    extras = { herald = { enabled = true, position = "middle", filename_mode = "full", show_icons = "yes" } },
+  }
+  local paths = {}
+  for _, issue in ipairs(schema.types_v3(bad)) do
+    paths[#paths + 1] = issue.path
+  end
+  table.sort(paths)
+  eq(
+    paths,
+    { "extras.herald.filename_mode", "extras.herald.position", "extras.herald.show_icons" },
+    "invalid types and values"
+  )
+  local unknown =
+    schema.check_v3({ schema_version = 3, extras = { herald = { enabled = true, positon = "top_left" } } })
+  eq(#unknown, 1, "unknown herald option")
+end)
+
+test("extras: herald loads on VeryLazy and labels each window with its file name", function()
+  if not exists(vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "herald.nvim")) then
+    error("SKIP herald.nvim is not installed (sync once with config.extras.herald = true)", 0)
+  end
+  local r = herald_boot("return { schema_version = 3, extras = { herald = true } }")
+  eq(r.specs["herald.nvim"], true, "herald.nvim")
+  eq(r.specs["xmap.nvim"], false, "no plugins of other extras")
+  eq(r.herald_lazy, true, "herald is lazy-loaded")
+  eq(r.herald_event, "VeryLazy", "herald loads on VeryLazy")
+  eq(r.herald_before_very_lazy, false, "herald not loaded before VeryLazy")
+  eq(r.herald_loaded, true, "herald loaded after startup")
+  eq(r.issues, {}, "issues")
+  eq(#r.herald_labels, 2, "one label per window: " .. vim.inspect(r.herald_labels))
+  for i, label in ipairs(r.herald_labels) do
+    local name = i == 1 and "herald-first.txt" or "herald-second.txt"
+    check(label:find(name, 1, true) ~= nil, "label contains " .. name .. ": " .. label)
+    check(not label:find("herald-test-branch", 1, true), "branch stays in the status line: " .. label)
+    check(not label:find("E:", 1, true), "diagnostics stay in the status line: " .. label)
+  end
+  eq(r.herald_position, "top_right", "default position")
+  eq(r.herald_branch, false, "no branch by default")
+  eq(r.herald_diagnostics, false, "no diagnostics by default")
+  eq(r.herald_laststatus, 3, "global status line")
+  eq(r.herald_lualine, true, "lualine stays the status line")
+  eq(r.herald_winbar, "", "no winbar added")
+  eq(#r.herald_with_winbar, 1, "window with a winbar has no label")
+  eq(r.herald_without_winbar, r.herald_labels, "label returns when the winbar is cleared")
+  eq(r.herald_hidden, {}, ":Herald hide")
+  eq(r.herald_shown, r.herald_labels, ":Herald show")
+  eq(#r.herald_unnamed, 1, "no label for an unnamed buffer")
+
+  local r2 = herald_boot(
+    'return { schema_version = 3, extras = { herald = { enabled = true, position = "bottom_right", show_icons = false, show_git_branch = true, show_diagnostics = true, skip_winbar = false } } }'
+  )
+  eq(r2.issues, {}, "issues with custom options")
+  eq(r2.herald_position, "bottom_right", "extras.herald.position")
+  eq(
+    r2.herald_labels,
+    { "herald-first.txt", "herald-second.txt (herald-test-branch) E:1" },
+    "custom branch and diagnostics"
+  )
+  eq(r2.herald_with_winbar, r2.herald_labels, "skip_winbar = false keeps labels with a winbar")
+
+  local r3 = herald_boot("return { config = { extras = { herald = true } }, disable_plugins = { herald = true } }")
+  eq(r3.specs["herald.nvim"], false, "disable_plugins.herald")
+  eq(r3.herald_loaded, false, "herald loaded with disable_plugins.herald")
+
+  local r4 =
+    herald_boot("return { schema_version = 3, extras = { herald = { enabled = true, positon = 'top_left' } } }")
+  local all = table.concat(r4.issues, "\n")
+  check(all:find("extras.herald.positon", 1, true) and all:find("position", 1, true), all)
 end)
 
 ---Call `fn(android)` with `config` as config.android, the given environment

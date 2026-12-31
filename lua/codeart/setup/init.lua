@@ -10,7 +10,7 @@
 --   5. optional plugins (pick several, then "Done"), with neotest,
 --      sessions (config.sessions.enabled), overseer and the opt-in extras
 --      (config.extras.editing, config.extras.git, config.extras.ai, config.extras.notebooks,
---      config.extras.minimap, config.extras.android, config.extras.vimtex)
+--      config.extras.minimap, config.extras.android, config.extras.vimtex, config.extras.herald)
 --   6. format on save
 -- Then it shows the resulting user/settings.lua and writes it only when
 -- you confirm. An existing file is copied to user/settings.lua.bak first,
@@ -83,6 +83,11 @@ M.optional_plugins = {
     key = "extras_vimtex",
     label = "vimtex extra: VimTeX, SyncTeX search, conceal, text objects, compile and view for LaTeX",
     setting = { "config", "extras", "vimtex" },
+  },
+  {
+    key = "extras_herald",
+    label = "herald extra: herald.nvim, a floating file name label in each window",
+    setting = { "config", "extras", "herald" },
   },
 }
 
