@@ -1,4 +1,4 @@
-# مهاجرت به 2.2 تا 2.8
+# مهاجرت به 3.0 (و 2.x)
 
 CodeArt 2.2 تنظیمات شما را به فایل تازه‌ای می‌برد، 2.3 چند افزونه را با جایگزین‌های کوچک‌تر یا داخلی عوض می‌کند، 2.5 ماژول‌های Lua خود CodeArt را زیر `lua/codeart/` می‌برد، 2.7 گزینه‌های rust-analyzer را به `config.rustaceanvim` منتقل می‌کند، و 2.8 تنظیمات و بسته‌های شما را به پوشهٔ `user/` می‌برد. در سری 2.x تنظیمات قدیمی شما کار می‌کردند: CodeArt آن‌ها را به نام‌های تازه نگاشت می‌کرد و هر جا چیزی تغییر کرده بود یک بار پیام می‌داد. CodeArt 3.0 این لایهٔ سازگاری (`lua/codeart/compat.lua`) را حذف کرده است؛ فایل v2 `user/settings.lua` تا پایان 3.x همچنان در زمان اجرا در حافظه به schema v3 تبدیل می‌شود. فقط کدی که ماژول‌های CodeArt را با نام قدیمی صدا می‌زند در 2.5 به تغییر نیاز دارد. همهٔ جزئیات در [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) است.
 
@@ -113,7 +113,7 @@ M.config.rustaceanvim = {
 | mkdir.nvim | autocmd داخلی که پوشه‌های والد ناموجود را هنگام `:w` می‌سازد | هیچ؛ همان پرچم (`mkdir`) |
 | nord.nvim | [nordic.nvim](https://github.com/AlexvZyl/nordic.nvim) | `colorscheme nord` هنوز `nordic` را بارگذاری می‌کند (پیام یک‌باره) |
 | true-zen.nvim | zen و zoom در [snacks.nvim](https://github.com/folke/snacks.nvim) | `<leader>bm` بزرگ‌نمایی می‌کند، `<leader>bz` حالت zen را روشن/خاموش می‌کند؛ `:TZFocus`، `:TZAtaraxis`، `:TZNarrow` و `:TZMinimalist` در 2.x منسوخ و در 3.0 حذف شدند |
-| neoscroll.nvim | scroll در snacks.nvim | همچنان به‌طور پیش‌فرض **خاموش**؛ برای روشن کردن `disable_plugins.smooth_scroll = false` را بگذارید |
+| neoscroll.nvim | scroll در snacks.nvim | همچنان به‌طور پیش‌فرض **خاموش**؛ برای روشن کردن `ui.smooth_scroll = true` را بگذارید (در v2: `disable_plugins.smooth_scroll = false` که در 3.x خودکار تبدیل می‌شود) |
 | lsp_signature.nvim | راهنمای امضای blink.cmp + راهنمای داخلی پارامتر در انتهای خط | هیچ؛ `<C-k>` در حالت insert پنجرهٔ امضا را روشن/خاموش می‌کند |
 | vim-resize | ماژول داخلی تغییر اندازه با در نظر گرفتن لبه‌ها | کلیدهای پیش‌فرض حالا `<C-Left/Right/Up/Down>` هستند؛ پایین را ببینید |
 
@@ -141,15 +141,20 @@ M.config.rustaceanvim = {
 - **کلیدهای تغییر اندازه.** `H`، `J`، `K` و `L` دوباره حرکت‌های معمول Vim هستند. پنجره‌ها با `<C-Left>`، `<C-Right>`، `<C-Up>` و `<C-Down>` در حالت normal و terminal تغییر اندازه می‌دهند. برای برگرداندن کلیدهای قدیمی Shift+h/j/k/l:
 
   ```lua
-  M.config = {
-    resize = { keys = "shift_hjkl" },
+  return {
+    schema_version = 3,
+    editor = {
+      resize = { keys = "shift_hjkl" },
+    },
   }
   ```
 
+  (در تنظیمات v2، `config.resize = { keys = "shift_hjkl" }` هنوز در 3.x به‌طور خودکار تبدیل می‌شود.)
+
 - **macOS:** Ctrl+Left و Ctrl+Right به‌طور پیش‌فرض بین Spaceها جابه‌جا می‌شوند، پس ترمینال هرگز آن‌ها را نمی‌بیند. این میان‌برها را در System Settings → Keyboard → Keyboard Shortcuts → Mission Control خاموش کنید، یا از `keys = "shift_hjkl"` استفاده کنید.
 - **`<C-k>` در حالت insert** پنجرهٔ امضای blink.cmp را روشن/خاموش می‌کند، که تا وقتی blink.cmp روشن است جای digraphهای `i_CTRL-K` خود Neovim را می‌گیرد.
-- **پیمایش نرم** مکان‌نما را هنگام انیمیشن پنهان می‌کند (`config.snacks.scroll.hide_cursor`، به `termguicolors` نیاز دارد).
-- **lspsaga به‌طور پیش‌فرض خاموش است.** `<leader>la`، `<leader>lh`، `<leader>lr`، `<leader>ld` و `<leader>lgj` / `<leader>lgk` از توابع داخلی LSP در Neovim استفاده می‌کنند، و `K`، `grn`، `gra`، `grr`، `gri`، `grt`، `gO`، `]d` / `[d` و `<C-w>d` خود Neovim هم کار می‌کنند ([کلیدهای میانبر](keymaps.md) را ببینید). برای روشن کردن دوبارهٔ lspsaga، `disable_plugins.lspsaga = false` را بگذارید. یک `codeart_settings.lua` که از `lua/user_settings.lua` نسخهٔ 2.1 مهاجرت داده شده، `lspsaga = false` دارد و آن را روشن نگه می‌دارد.
+- **پیمایش نرم** مکان‌نما را هنگام انیمیشن پنهان می‌کند (`plugins.opts.snacks.scroll.hide_cursor` یا در v2 `config.snacks.scroll.hide_cursor`؛ به `termguicolors` نیاز دارد).
+- **lspsaga به‌طور پیش‌فرض خاموش است.** `<leader>la`، `<leader>lh`، `<leader>lr`، `<leader>ld` و `<leader>lgj` / `<leader>lgk` از توابع داخلی LSP در Neovim استفاده می‌کنند، و `K`، `grn`، `gra`، `grr`، `gri`، `grt`، `gO`، `]d` / `[d` و `<C-w>d` خود Neovim هم کار می‌کنند ([کلیدهای میانبر](keymaps.md) را ببینید). برای روشن کردن دوبارهٔ lspsaga، `lsp.lspsaga = true` (در v2: `disable_plugins.lspsaga = false` که در 3.x خودکار تبدیل می‌شود) را بگذارید. یک `codeart_settings.lua` که از `lua/user_settings.lua` نسخهٔ 2.1 مهاجرت داده شده، `lspsaga = false` دارد و آن را روشن نگه می‌دارد.
 
 ## نسخه‌های قدیمی‌تر {#older-versions}
 

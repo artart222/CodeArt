@@ -1,4 +1,4 @@
-# Migrating to 2.2 – 2.8
+# Migrating to 3.0 (and 2.x)
 
 CodeArt 2.2 moves your settings to a new file, 2.3 replaces several plugins with smaller or built-in alternatives, 2.5 moves CodeArt's Lua modules under `lua/codeart/`, 2.7 moves rust-analyzer options to `config.rustaceanvim`, and 2.8 moves your settings and packs into the `user/` folder. In 2.x, your old settings kept working: CodeArt mapped them onto the new names and showed a one-time notice where something changed. CodeArt 3.0 removed that compatibility layer (`lua/codeart/compat.lua`); a v2 `user/settings.lua` is still auto-converted to schema v3 in memory through 3.x. Only code that calls CodeArt's modules by their old names needs a change in 2.5. See the [CHANGELOG](https://github.com/artart222/CodeArt/blob/main/CHANGELOG.md) for every detail.
 
@@ -113,7 +113,7 @@ What to do:
 | mkdir.nvim | Built-in autocmd that creates missing parent folders on `:w` | Nothing; same flag (`mkdir`) |
 | nord.nvim | [nordic.nvim](https://github.com/AlexvZyl/nordic.nvim) | `colorscheme nord` still loads `nordic` (one-time notice) |
 | true-zen.nvim | [snacks.nvim](https://github.com/folke/snacks.nvim) zen and zoom | `<leader>bm` zooms, `<leader>bz` toggles zen; `:TZFocus`, `:TZAtaraxis`, `:TZNarrow` and `:TZMinimalist` were deprecated in 2.x and removed in 3.0 |
-| neoscroll.nvim | snacks.nvim scroll | Still **off** by default; set `disable_plugins.smooth_scroll = false` to turn it on |
+| neoscroll.nvim | snacks.nvim scroll | Still **off** by default; set `ui.smooth_scroll = true` (v2: `disable_plugins.smooth_scroll = false`, still auto-converted in 3.x) to turn it on |
 | lsp_signature.nvim | blink.cmp signature help + a built-in end-of-line parameter hint | Nothing; `<C-k>` in insert mode toggles the signature window |
 | vim-resize | Built-in edge-aware resize module | Default keys are now `<C-Left/Right/Up/Down>`; see below |
 
@@ -141,15 +141,20 @@ In 2.3–2.9, if you set both the old and the new name, the new one won, and eac
 - **Resize keys.** `H`, `J`, `K` and `L` are stock Vim motions again. Splits resize with `<C-Left>`, `<C-Right>`, `<C-Up>` and `<C-Down>` in normal and terminal mode. To get the old Shift+h/j/k/l maps back:
 
   ```lua
-  M.config = {
-    resize = { keys = "shift_hjkl" },
+  return {
+    schema_version = 3,
+    editor = {
+      resize = { keys = "shift_hjkl" },
+    },
   }
   ```
 
+  (In v2 settings, `config.resize = { keys = "shift_hjkl" }` still auto-converts in 3.x.)
+
 - **macOS:** Ctrl+Left and Ctrl+Right switch Spaces by default, so the terminal never sees them. Turn those shortcuts off in System Settings → Keyboard → Keyboard Shortcuts → Mission Control, or use `keys = "shift_hjkl"`.
 - **`<C-k>` in insert mode** toggles blink.cmp's signature window, which takes over Neovim's `i_CTRL-K` digraphs while blink.cmp is enabled.
-- **Smooth scrolling** hides the cursor during the animation (`config.snacks.scroll.hide_cursor`, needs `termguicolors`).
-- **lspsaga is off by default.** `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / `<leader>lgk` use Neovim's built-in LSP functions, and Neovim's own `K`, `grn`, `gra`, `grr`, `gri`, `grt`, `gO`, `]d` / `[d` and `<C-w>d` work too (see [Key maps](keymaps.md#neovims-own-lsp-keys)). Set `disable_plugins.lspsaga = false` to turn lspsaga back on. A settings file migrated from a 2.1 `lua/user_settings.lua` contains `lspsaga = false` and keeps it on.
+- **Smooth scrolling** hides the cursor during the animation (`plugins.opts.snacks.scroll.hide_cursor`, or v2 `config.snacks.scroll.hide_cursor`; needs `termguicolors`).
+- **lspsaga is off by default.** `<leader>la`, `<leader>lh`, `<leader>lr`, `<leader>ld` and `<leader>lgj` / `<leader>lgk` use Neovim's built-in LSP functions, and Neovim's own `K`, `grn`, `gra`, `grr`, `gri`, `grt`, `gO`, `]d` / `[d` and `<C-w>d` work too (see [Key maps](keymaps.md#neovims-own-lsp-keys)). Set `lsp.lspsaga = true` (v2: `disable_plugins.lspsaga = false`, still auto-converted in 3.x) to turn lspsaga back on. A settings file migrated from a 2.1 `lua/user_settings.lua` contains `lspsaga = false` and keeps it on.
 
 ## Older versions
 
