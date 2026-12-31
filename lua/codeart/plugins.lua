@@ -85,7 +85,7 @@ local plugins = {
     lazy = true,
     event = (function()
       local events = {}
-      if not disable_plugins.smooth_scroll then
+      if not disable_plugins.smooth_scroll and not require("codeart.remote").smooth_scroll_off() then
         events[#events + 1] = "VeryLazy"
       end
       if require("codeart.bigfile").enabled() then
@@ -205,7 +205,7 @@ local plugins = {
     config = function()
       require("codeart.plugins.better-escape")
     end,
-    enabled = not disable_plugins.better_escape,
+    enabled = not disable_plugins.better_escape and not require("codeart.remote").better_escape_off(),
   },
 
   {

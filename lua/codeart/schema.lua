@@ -522,6 +522,7 @@ function M.check_v3(user, defaults)
     check_keys(user.editor, "editor.", {
       "autoread",
       "better_escape",
+      "remote_tuning",
       "mkdir_on_save",
       "comment_keymaps",
       "bigfile",
@@ -538,6 +539,11 @@ function M.check_v3(user, defaults)
         sorted_keys((defaults.config.multicursor or {}).keys or {})
       )
     end
+    check_keys(
+      user.editor.remote_tuning,
+      "editor.remote_tuning.",
+      { "better_escape", "enabled", "smooth_scroll", "ttimeoutlen" }
+    )
     check_keys(user.editor.sessions, "editor.sessions.", sorted_keys(defaults.config.sessions or {}))
     local resize_keys = sorted_keys(defaults.config.resize or {})
     resize_keys[#resize_keys + 1] = "enabled"
@@ -696,6 +702,15 @@ function M.types_v3(user, defaults)
   if type(user.editor) == "table" then
     add("editor.autoread", user.editor.autoread, { "boolean" })
     add("editor.better_escape", user.editor.better_escape, { "boolean" })
+    if add("editor.remote_tuning", user.editor.remote_tuning, { "boolean", "table" }) then
+      if type(user.editor.remote_tuning) == "table" then
+        local rt = user.editor.remote_tuning
+        add("editor.remote_tuning.enabled", rt.enabled, { "boolean" })
+        add("editor.remote_tuning.ttimeoutlen", rt.ttimeoutlen, { "number", "boolean" })
+        add("editor.remote_tuning.smooth_scroll", rt.smooth_scroll, { "boolean" })
+        add("editor.remote_tuning.better_escape", rt.better_escape, { "boolean" })
+      end
+    end
     add("editor.mkdir_on_save", user.editor.mkdir_on_save, { "boolean" })
     add("editor.comment_keymaps", user.editor.comment_keymaps, { "boolean" })
     if add("editor.bigfile", user.editor.bigfile, { "table" }) then
