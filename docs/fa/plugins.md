@@ -60,6 +60,7 @@
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | جست‌وجو و جایگزینی در پروژه (`<leader>fr`)؛ افزونهٔ اختیاری ویرایش | `config.extras.editing`، سپس `grug_far` |
 | [xmap.nvim](https://github.com/ivantokar/xmap.nvim) | مینی‌مپ کد کنار پنجره (`<leader>Mm`)؛ [افزونهٔ اختیاری](extras.md) مینی‌مپ، به‌طور پیش‌فرض خاموش | `config.extras.minimap`، سپس `xmap` |
 | [VimTeX](https://github.com/NvimTeX/vimtex) | جست‌وجوی SyncTeX، پنهان‌سازی، text objectها، کامپایل و نمایش برای LaTeX، کنار texlab؛ [افزونهٔ اختیاری](extras.md#vimtex-extra) VimTeX، به‌طور پیش‌فرض خاموش | `extras.vimtex`، سپس `extras.vimtex.vimtex` |
+| [herald.nvim](https://github.com/lesnik2u/herald.nvim) | برچسب شناور نام فایل در هر پنجره؛ [افزونهٔ اختیاری](extras.md#herald-extra) herald، به‌طور پیش‌فرض خاموش | `extras.herald`، سپس `extras.herald.herald` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | خروج از حالت insert با دو کلید پشت هم مثل `jk` (پیش‌فرض‌های خود افزونه؛ در CodeArt به‌طور پیش‌فرض خاموش) | `better_escape` |
 
 ## هوش مصنوعی {#ai}

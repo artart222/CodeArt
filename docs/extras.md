@@ -1,6 +1,6 @@
 # Extras
 
-Extras are small groups of plugins that are **off by default**. A default CodeArt install looks and behaves the same whether you have read this page or not. Turn a group on and you get its plugins and keys; every plugin in it is lazy-loaded on its keys or commands, so an extra adds nothing to startup until you use it. The VimTeX extra is the one exception: VimTeX loads at startup when it is on (see below).
+Extras are small groups of plugins that are **off by default**. A default CodeArt install looks and behaves the same whether you have read this page or not. Turn a group on and you get its plugins and keys; every plugin in it is lazy-loaded on its keys or commands (herald.nvim after startup, on `VeryLazy`), so an extra adds nothing to startup until you use it. The VimTeX extra is the one exception: VimTeX loads at startup when it is on (see below).
 
 ```lua
 M.config = {
@@ -12,6 +12,7 @@ M.config = {
     minimap = true, -- xmap.nvim
     android = true, -- Gradle tasks, devices, logcat, emulator (no plugin)
     vimtex = true,  -- VimTeX for LaTeX (SyncTeX, conceal, text objects, compile)
+    herald = true,  -- herald.nvim: file name label in each window
   },
 }
 ```
@@ -170,6 +171,51 @@ Other VimTeX options are `vim.g.vimtex_*` variables; set them in `hooks.after`, 
 
 VimTeX needs Neovim 0.12.4 or newer, and compiling needs a TeX distribution with latexmk.
 
+## herald extra {#herald-extra}
+
+```lua
+return {
+  schema_version = 3,
+  extras = { herald = true },
+}
+```
+
+[herald.nvim](https://github.com/lesnik2u/herald.nvim) (MIT) puts a small floating label with the file's icon and name in the top-right corner of each window. This helps tell splits apart. It loads after startup, on `VeryLazy`, and adds no keys. Restart Neovim after changing the setting; run `:Lazy install` the first time to install the plugin.
+
+CodeArt's global status line (lualine) shows the active window's file name, Git branch and diagnostics, and bufferline lists all open buffers at the top. By default, herald labels show only the file icon and name, without repeating the branch, diagnostics, modified state or read-only state. The file name identifies the file in each individual split, including inactive ones. You can add the branch or diagnostics with the options below. herald does not change the status line or bufferline.
+
+CodeArt has no winbar by default (lspsaga's `symbol_in_winbar` is off). If a window has a winbar, for example because you enabled lspsaga's winbar, herald hides the label for a buffer when every window showing that buffer has a winbar. Set `skip_winbar = false` to show labels there too. Labels are also hidden on the dashboard, in unnamed buffers, in plugin sidebars such as neo-tree, and in windows narrower than 15 columns. The label leaves two columns on the right for the scrollbar.
+
+`:Herald toggle` hides or shows the labels; `:Herald hide`, `:Herald show` and `:Herald refresh` are also available.
+
+| Option | Default | Values |
+|--------|---------|--------|
+| `position` | `"top_right"` | `top_left`, `top_center`, `top_right`, `bottom_left`, `bottom_center`, `bottom_right` |
+| `filename_mode` | `"name"` | `name`, `relative`, `absolute`, `short_path` |
+| `show_icons` | `true` | Uses nvim-web-devicons; no icons when that plugin is disabled |
+| `show_git_branch` | `false` | Adds the Git branch from gitsigns.nvim |
+| `show_diagnostics` | `false` | Adds diagnostic counts |
+| `skip_winbar` | `true` | Hides labels as described above when the buffer's windows have a winbar |
+
+```lua
+return {
+  schema_version = 3,
+  extras = {
+    herald = {
+      enabled = true,
+      position = "bottom_right",
+      filename_mode = "short_path",
+      show_git_branch = true,
+      show_diagnostics = false,
+    },
+  },
+}
+```
+
+With v2 settings, turn it on with `config.extras.herald = true` and put the same options in `config.herald`. Migration to v3 keeps these settings.
+
+herald.nvim needs Neovim 0.9 or newer; CodeArt itself needs Neovim 0.12 or newer.
+
 ## Turning one plugin off
 
 Each plugin in an extra also has a `disable_plugins` flag. `true` drops that plugin while the rest of the extra stays on:
@@ -191,6 +237,7 @@ M.disable_plugins = {
 | minimap | `xmap` |
 | android | none (no plugins) |
 | vimtex | `vimtex` |
+| herald | `herald` |
 
 ## Plugin options
 
