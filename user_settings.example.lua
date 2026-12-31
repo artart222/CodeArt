@@ -80,6 +80,7 @@ local M = {
     -- notebooks = { enabled = false, format = "percent" },
     -- android = { enabled = false },
     -- vimtex = false, -- or { enabled = true, view_method = "skim" }
+    -- herald = false, -- or { enabled = true, position = "bottom_right" }
   },
 
   keymaps = {

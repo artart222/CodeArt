@@ -662,6 +662,19 @@ local plugins = {
     enabled = require("codeart.extras").enabled("vimtex"),
   },
 
+  -- herald.nvim extra (config.extras.herald, off by default): a file name
+  -- label in each window, loaded after startup.
+  {
+    "lesnik2u/herald.nvim",
+    lazy = true,
+    event = "VeryLazy",
+    cmd = { "Herald", "HeraldShow", "HeraldHide", "HeraldToggle", "HeraldRefresh" },
+    config = function()
+      require("codeart.plugins.herald")
+    end,
+    enabled = require("codeart.extras").enabled("herald"),
+  },
+
   -- Sessions, saved when you quit and loaded only by hand (config.sessions).
   {
     "stevearc/resession.nvim",

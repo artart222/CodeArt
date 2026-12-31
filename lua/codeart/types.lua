@@ -238,6 +238,16 @@
 ---@field vimtex? boolean
 ---@field view_method? string VimTeX viewer method (g:vimtex_view_method); "" picks one per OS
 
+---@class codeart.HeraldExtra
+---@field enabled? boolean
+---@field herald? boolean
+---@field position? "top_left"|"top_center"|"top_right"|"bottom_left"|"bottom_center"|"bottom_right"
+---@field filename_mode? "name"|"relative"|"absolute"|"short_path"
+---@field show_icons? boolean
+---@field show_git_branch? boolean
+---@field show_diagnostics? boolean
+---@field skip_winbar? boolean Hide labels for buffers displayed only in windows with a winbar
+
 ---@class codeart.ExtrasConfig
 ---@field editing? boolean|codeart.EditingExtra
 ---@field git? boolean|codeart.GitExtra
@@ -247,6 +257,7 @@
 ---@field notebooks? boolean|codeart.NotebooksExtra
 ---@field android? boolean|codeart.AndroidExtra
 ---@field vimtex? boolean|codeart.VimtexExtra
+---@field herald? boolean|codeart.HeraldExtra
 
 ---@class codeart.KeymapsConfig
 ---@field extra? table[] Additional which-key v3 specs

@@ -239,6 +239,16 @@ local M = {
       vimtex = true,
       view_method = "", -- "" = Skim on macOS, zathura on Linux, SumatraPDF on Windows (when installed)
     },
+    herald = {
+      enabled = false,
+      herald = true,
+      position = "top_right",
+      filename_mode = "name",
+      show_icons = true,
+      show_git_branch = false,
+      show_diagnostics = false,
+      skip_winbar = true,
+    },
   },
 
   keymaps = {

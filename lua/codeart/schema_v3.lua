@@ -70,12 +70,14 @@ M.EXTRA_SUBPLUGINS = {
   quarto = { extra = "notebooks", key = "quarto" },
   xmap = { extra = "minimap", key = "xmap" },
   vimtex = { extra = "vimtex", key = "vimtex" },
+  herald = { extra = "herald", key = "herald" },
 }
 
 -- Extras list and option keys owned directly by extras.notebooks / extras.android.
-M.EXTRAS = { "editing", "git", "ai", "sidekick", "minimap", "notebooks", "android", "vimtex" }
+M.EXTRAS = { "editing", "git", "ai", "sidekick", "minimap", "notebooks", "android", "vimtex", "herald" }
 M.EXTRA_OPTION_KEYS = {
   vimtex = { "view_method" },
+  herald = { "position", "filename_mode", "show_icons", "show_git_branch", "show_diagnostics", "skip_winbar" },
   notebooks = { "format", "markdown", "python" },
   android = {
     "sdk",
