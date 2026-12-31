@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [3.0.0-beta.2] - 2026-12-31
+
+### Highlights
+
+- **Migration fix:** `:CodeArtMigrateV3` and `:CodeArtMigrateSettings` keep `lsp.setup` and `hooks.after` bodies when another key shares their name, a bug in `v3.0.0-beta.1`.
+- **Opt-in extras:** `extras.vimtex = true` adds VimTeX for the `tex` pack, and `extras.herald = true` adds herald.nvim window file labels.
+- **Faster remote sessions:** in SSH or remote sessions, Esc is instant, smooth scrolling and animations are off, and better-escape is skipped; `editor.remote_tuning = false` turns this off.
+- **Updated plugins:** 37 plugins updated in `lazy-lock.json`.
+- **Feedback wanted:** share your v2 to v3 migration experience in the [v3 migration discussion](https://github.com/artart222/CodeArt/discussions/115).
+
+
 ### Added
 
 - **herald.nvim extra (off by default):** `extras.herald = true` adds [herald.nvim](https://github.com/lesnik2u/herald.nvim), a floating file name label in each window, loaded on `VeryLazy`. By default labels omit the Git branch and diagnostics already shown by the status line, and are hidden when the buffer's windows have a winbar. See [Extras](docs/extras.md#herald-extra).
