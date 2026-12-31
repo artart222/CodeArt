@@ -22,6 +22,46 @@ ssh -t server nvim
 
 This works everywhere, Windows included. If the connection drops, the session is gone (unsaved changes are kept in swap files). Run it inside `tmux` on the server if you want it to survive.
 
+## Slow links {#slow-links}
+
+When CodeArt runs in a remote session, it switches to low-latency defaults. A session counts as remote when `SSH_TTY` or `SSH_CONNECTION` is set (plain `ssh -t server nvim`, tmux started over SSH, a dev container shell) or when `CODEART_REMOTE` is set (the attach recipe below). In that session CodeArt:
+
+- sets `'ttimeoutlen'` to 10 ms, so Esc and key codes such as arrow keys take effect almost at once instead of waiting for `'timeoutlen'`. `'timeoutlen'` itself stays at 200 ms, so which-key still has time to show its hints.
+- turns off snacks.nvim smooth scrolling and its animations, even if you turned smooth scrolling on with `ui.smooth_scroll = true`.
+- skips better-escape.nvim, even if you turned it on with `editor.better_escape = true`. Its `jk` / `jj` chord waits for the next key, which feels laggy on a slow link; Esc is instant instead.
+
+Nothing changes outside remote sessions.
+
+To turn all of it off, set this in `user/settings.lua`:
+
+```lua
+return {
+  schema_version = 3,
+  editor = {
+    remote_tuning = false,
+  },
+}
+```
+
+To change single parts, use a table. Each part you leave out keeps the remote default:
+
+```lua
+return {
+  schema_version = 3,
+  editor = {
+    remote_tuning = {
+      ttimeoutlen = false, -- keep your own 'ttimeoutlen' (or a number to use instead of 10)
+      smooth_scroll = true, -- keep smooth scrolling in remote sessions
+      better_escape = true, -- keep the jk / jj chord in remote sessions
+    },
+  },
+}
+```
+
+`remote_tuning = { enabled = false }` is the same as `remote_tuning = false`.
+
+On a slow connection, also consider Neovim 0.13's built-in [`:connect ssh://[user@]host[:port]`](#neovim-013-connect). Your local Neovim draws the screen and handles keys itself, so typing and scrolling do not wait for the network; the remote side runs the server.
+
 ## Built-in SSH discovery (Neovim 0.13+) {#neovim-013-connect}
 
 Neovim 0.13 adds native remote-editing helpers on top of the socket workflow below:
