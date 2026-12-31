@@ -54,7 +54,7 @@
 </p>
 
 > [!NOTE]
-> **v3.0.0-beta.1 is available to test.** It is a pre-release: schema v3 is the default, and existing v2 settings keep working. See the [v3.0.0-beta.1 release](https://github.com/artart222/CodeArt/releases/tag/v3.0.0-beta.1) and [Migrating](docs/migration.md). Share your feedback in the [v3 migration discussion](https://github.com/artart222/CodeArt/discussions/115).
+> **v3.0.0-beta.2 is available to test.** It is a pre-release: schema v3 is the default, and existing v2 settings keep working. beta.2 fixes a beta.1 bug where migration could drop `lsp.setup` and `hooks.after`. See the [v3.0.0-beta.2 release](https://github.com/artart222/CodeArt/releases/tag/v3.0.0-beta.2) and [Migrating](docs/migration.md). Share your feedback in the [v3 migration discussion](https://github.com/artart222/CodeArt/discussions/115).
 
 ## Quick start
 
