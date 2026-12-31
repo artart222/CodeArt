@@ -51,6 +51,7 @@ local M = {
   editor = {
     -- autoread = true,
     -- better_escape = false,
+    -- remote_tuning = false, -- keep local behavior in SSH / remote sessions (docs/remote.md, Slow links)
     -- sessions = { enabled = false },
     -- resize = { enabled = true, keys = "ctrl_arrows", step_h = 3, step_v = 1 },
   },
