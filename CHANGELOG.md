@@ -4,6 +4,8 @@
 
 ### Added
 
+- **herald.nvim extra (off by default):** `extras.herald = true` adds [herald.nvim](https://github.com/lesnik2u/herald.nvim), a floating file name label in each window, loaded on `VeryLazy`. By default labels omit the Git branch and diagnostics already shown by the status line, and are hidden when the buffer's windows have a winbar. See [Extras](docs/extras.md#herald-extra).
+
 - **VimTeX extra (off by default):** `extras.vimtex = true` adds [VimTeX](https://github.com/NvimTeX/vimtex) (v3, now `NvimTeX/vimtex`) for the `tex` pack: SyncTeX forward and inverse search, conceal, text objects, compile and view. It is loaded at startup when enabled, as VimTeX asks, so inverse search works. texlab stays the language server and VimTeX's own completion is off. The PDF viewer is Skim on macOS or zathura on Linux when installed (SumatraPDF on Windows is VimTeX's own default), and `extras.vimtex.view_method` overrides it. `extras.vimtex = { enabled = true, vimtex = false }` (v2: `disable_plugins.vimtex = true`) drops it again. See [Extras](docs/extras.md#vimtex-extra).
 
 ## [3.0.0-beta.1] - 2026-12-27
