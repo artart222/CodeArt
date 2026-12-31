@@ -129,6 +129,14 @@ local M = {
   editor = {
     autoread = true, -- native fs-watcher on 0.13+; FocusGained/BufEnter fallback on 0.12
     better_escape = false,
+    -- Low-latency defaults in SSH / remote sessions only (docs/remote.md,
+    -- "Slow links"). false turns them off; a table changes single parts.
+    remote_tuning = {
+      enabled = true,
+      ttimeoutlen = 10,
+      smooth_scroll = false,
+      better_escape = false,
+    },
     mkdir_on_save = true,
     comment_keymaps = true,
     bigfile = {
