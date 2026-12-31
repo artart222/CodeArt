@@ -10,6 +10,10 @@
 
 - **VimTeX extra (off by default):** `extras.vimtex = true` adds [VimTeX](https://github.com/NvimTeX/vimtex) (v3, now `NvimTeX/vimtex`) for the `tex` pack: SyncTeX forward and inverse search, conceal, text objects, compile and view. It is loaded at startup when enabled, as VimTeX asks, so inverse search works. texlab stays the language server and VimTeX's own completion is off. The PDF viewer is Skim on macOS or zathura on Linux when installed (SumatraPDF on Windows is VimTeX's own default), and `extras.vimtex.view_method` overrides it. `extras.vimtex = { enabled = true, vimtex = false }` (v2: `disable_plugins.vimtex = true`) drops it again. See [Extras](docs/extras.md#vimtex-extra).
 
+### Changed
+
+- **Plugin versions:** updated 37 plugins in `lazy-lock.json` (including `lazy.nvim`, `nvim-lspconfig`, `nvim-treesitter`, `snacks.nvim`, `conform.nvim`, `nvim-lint`, `nvim-dap`, `gitsigns.nvim`, `overseer.nvim`, `trouble.nvim`, `codecompanion.nvim`, and `rustaceanvim`) and locked 4 optional plugins (`better-escape.nvim`, `catppuccin`, `otter.nvim`, `vim-dadbod`).
+
 ## [3.0.0-beta.1] - 2026-12-27
 
 ### Highlights
