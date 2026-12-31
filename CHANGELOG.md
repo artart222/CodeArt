@@ -14,6 +14,15 @@
 
 - **Plugin versions:** updated 37 plugins in `lazy-lock.json` (including `lazy.nvim`, `nvim-lspconfig`, `nvim-treesitter`, `snacks.nvim`, `conform.nvim`, `nvim-lint`, `nvim-dap`, `gitsigns.nvim`, `overseer.nvim`, `trouble.nvim`, `codecompanion.nvim`, and `rustaceanvim`) and locked 4 optional plugins (`better-escape.nvim`, `catppuccin`, `otter.nvim`, `vim-dadbod`).
 
+### Fixed
+
+- **Migration keeps `lsp.setup` and `hooks.after`:** `:CodeArtMigrateV3` and `:CodeArtMigrateSettings` no longer replace `lsp.setup` (or `hooks.after`) with an empty TODO stub when another key in the file shares its name, such as a language-pack option like `lua = { lsp = "lua_ls" }` or a comment or string. Function bodies are matched by their table path and kept verbatim. This bug was in `v3.0.0-beta.1`; if you rewrote your settings with beta.1, compare the result with your backup `user/backup/settings-v2-<timestamp>.lua`.
+
+### Documentation
+
+- **Migration pages retitled for 3.0:** [Migrating](docs/migration.md) (English and Persian) and the docs navigation no longer say "Migrating to 2.2 – 2.8", and the examples for smooth scrolling, lspsaga and the resize keys use schema v3 syntax (v2 settings still auto-convert in 3.x). The stale 2.x notes in the stability, troubleshooting, update, configuration and keymaps pages were fixed too.
+- **v3 migration issue form:** a "v3 migration problem" issue template, and links to the [v3 migration discussion](https://github.com/artart222/CodeArt/discussions/115) for feedback.
+
 ## [3.0.0-beta.1] - 2026-12-27
 
 ### Highlights
