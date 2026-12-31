@@ -103,6 +103,7 @@ local KEY_ORDERS = {
   ["editor"] = {
     "autoread",
     "better_escape",
+    "remote_tuning",
     "mkdir_on_save",
     "comment_keymaps",
     "bigfile",

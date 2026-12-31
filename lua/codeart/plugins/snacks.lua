@@ -38,7 +38,8 @@ if config.snacks then
 end
 
 -- The disable flag wins over a config.snacks.scroll.enabled override.
-if disable_plugins.smooth_scroll then
+-- Remote tuning (docs/remote.md, "Slow links") turns it off in SSH sessions.
+if disable_plugins.smooth_scroll or require("codeart.remote").smooth_scroll_off() then
   snacks_config.scroll = snacks_config.scroll or {}
   snacks_config.scroll.enabled = false
 end

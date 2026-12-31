@@ -102,9 +102,16 @@
 ---@field step_h? integer Horizontal resize step
 ---@field step_v? integer Vertical resize step
 
+---@class codeart.RemoteTuningConfig
+---@field enabled? boolean Apply the low-latency defaults in remote sessions
+---@field ttimeoutlen? integer|false 'ttimeoutlen' in remote sessions (false leaves it alone)
+---@field smooth_scroll? boolean Keep smooth scrolling in remote sessions when true
+---@field better_escape? boolean Keep better-escape.nvim in remote sessions when true
+
 ---@class codeart.EditorConfig
 ---@field autoread? boolean Auto-reload buffers changed on disk (native fs-watcher on 0.13+)
 ---@field better_escape? boolean Enable better-escape.nvim
+---@field remote_tuning? boolean|codeart.RemoteTuningConfig Low-latency defaults in SSH / remote sessions (false turns them off)
 ---@field mkdir_on_save? boolean Create missing parent directories when saving
 ---@field comment_keymaps? boolean Enable CodeArt comment keymaps
 ---@field bigfile? codeart.BigfileConfig
