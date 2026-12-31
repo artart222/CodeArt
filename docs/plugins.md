@@ -60,6 +60,7 @@ CodeArt's plugins are declared in `lua/codeart/plugins.lua`, managed by [lazy.nv
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | Search and replace in the project (`<leader>fr`); editing extra | `config.extras.editing`, then `grug_far` |
 | [xmap.nvim](https://github.com/ivantokar/xmap.nvim) | A code minimap beside the window (`<leader>Mm`); the minimap [extra](extras.md#minimap-extra), off by default | `config.extras.minimap`, then `xmap` |
 | [VimTeX](https://github.com/NvimTeX/vimtex) | SyncTeX search, conceal, text objects, compile and view for LaTeX, next to texlab; the VimTeX [extra](extras.md#vimtex-extra), off by default | `extras.vimtex`, then `extras.vimtex.vimtex` |
+| [herald.nvim](https://github.com/lesnik2u/herald.nvim) | Floating file name label in each window; the herald [extra](extras.md#herald-extra), off by default | `extras.herald`, then `extras.herald.herald` |
 | [better-escape.nvim](https://github.com/max397574/better-escape.nvim) | Leave insert mode with a two-key sequence such as `jk` (the plugin's defaults; off in CodeArt by default) | `better_escape` |
 
 ## AI
