@@ -7616,6 +7616,101 @@ test("remote: CODEART_REMOTE quits when the last UI leaves", function()
   package.loaded["codeart.remote"] = nil
 end)
 
+test("remote tuning: low-latency defaults only in remote sessions", function()
+  local probe = [[
+    R.ttimeoutlen = vim.o.ttimeoutlen
+    R.timeoutlen = vim.o.timeoutlen
+    R.animate = vim.g.snacks_animate
+    R.detected = require("codeart.remote").detected()
+    local lazy = require("lazy.core.config").plugins
+    local be = lazy["better-escape.nvim"]
+    R.better_escape = be ~= nil and be._.enabled ~= false
+    local snacks = lazy["snacks.nvim"]
+    R.snacks_verylazy = false
+    for _, e in ipairs((snacks and snacks.event) or {}) do
+      if tostring(e):find("VeryLazy", 1, true) then
+        R.snacks_verylazy = true
+      end
+    end
+    -- Load snacks as VeryLazy would and read its scroll setting.
+    require("lazy").load({ plugins = { "snacks.nvim" } })
+    local ok, Snacks = pcall(require, "snacks")
+    R.scroll = ok and Snacks.config.scroll.enabled == true
+  ]]
+  local function run(env, settings)
+    local box = new_box()
+    box.env = vim.tbl_extend("force", { SSH_TTY = "", SSH_CONNECTION = "", CODEART_REMOTE = "" }, env or {})
+    if settings then
+      write(box.user_file, settings)
+    end
+    return boot(box, probe)
+  end
+  local smooth_on = "return { schema_version = 3, ui = { smooth_scroll = true }, editor = { better_escape = true } }\n"
+
+  local local_ = run({}, smooth_on)
+  eq(local_.detected, false, "not remote without SSH variables")
+  local plain = run({})
+  eq(plain.ttimeoutlen, local_.ttimeoutlen, "baseline ttimeoutlen")
+
+  for _, env in ipairs({
+    { SSH_TTY = "/dev/pts/0" },
+    { SSH_CONNECTION = "10.0.0.1 5 10.0.0.2 22" },
+    { CODEART_REMOTE = "1" },
+  }) do
+    local r = run(env, smooth_on)
+    local label = vim.inspect(env)
+    eq(r.detected, true, "remote detected " .. label)
+    eq(r.ttimeoutlen, 10, "ttimeoutlen lowered " .. label)
+    eq(r.timeoutlen, local_.timeoutlen, "timeoutlen unchanged " .. label)
+    eq(r.better_escape, false, "better-escape skipped " .. label)
+    eq(r.scroll, false, "smooth scroll off " .. label)
+    eq(r.animate, false, "snacks animations off " .. label)
+    eq(r.snacks_verylazy, false, "snacks not pulled in on VeryLazy " .. label)
+  end
+
+  -- Nothing changes when not remote, even with smooth scroll and better-escape on.
+  eq(local_.better_escape, true, "better-escape on locally")
+  eq(local_.scroll, true, "smooth scroll on locally")
+  check(local_.animate ~= false, "snacks animations untouched locally")
+  eq(local_.snacks_verylazy, true, "snacks loads on VeryLazy locally")
+
+  -- Opt out entirely.
+  local off = run(
+    { SSH_TTY = "/dev/pts/0" },
+    "return { schema_version = 3, ui = { smooth_scroll = true }, editor = { better_escape = true, remote_tuning = false } }\n"
+  )
+  eq(off.ttimeoutlen, local_.ttimeoutlen, "opt-out keeps ttimeoutlen")
+  eq(off.better_escape, true, "opt-out keeps better-escape")
+  eq(off.scroll, true, "opt-out keeps smooth scroll")
+  check(off.animate ~= false, "opt-out keeps snacks animations")
+  eq(#(off.issues or {}), 0, "remote_tuning = false is a known setting")
+
+  -- Per-part overrides.
+  local part = run(
+    { SSH_TTY = "/dev/pts/0" },
+    "return { schema_version = 3, ui = { smooth_scroll = true }, editor = { better_escape = true, remote_tuning = { better_escape = true, smooth_scroll = true, ttimeoutlen = 25 } } }\n"
+  )
+  eq(part.ttimeoutlen, 25, "custom ttimeoutlen")
+  eq(part.better_escape, true, "better_escape = true keeps the chord")
+  eq(part.scroll, true, "smooth_scroll = true keeps smooth scroll")
+  eq(#(part.issues or {}), 0, "remote_tuning table is a known setting")
+
+  local keep_ttl = run(
+    { SSH_TTY = "/dev/pts/0" },
+    "return { schema_version = 3, editor = { remote_tuning = { ttimeoutlen = false } } }\n"
+  )
+  eq(keep_ttl.ttimeoutlen, local_.ttimeoutlen, "ttimeoutlen = false leaves it alone")
+
+  local disabled =
+    run({ SSH_TTY = "/dev/pts/0" }, "return { schema_version = 3, editor = { remote_tuning = { enabled = false } } }\n")
+  eq(disabled.ttimeoutlen, local_.ttimeoutlen, "enabled = false keeps ttimeoutlen")
+
+  -- A v2 settings file works the same way.
+  local v2 = run({ SSH_TTY = "/dev/pts/0" }, "return { disable_plugins = { better_escape = false } }\n")
+  eq(v2.ttimeoutlen, 10, "v2 file: ttimeoutlen lowered")
+  eq(v2.better_escape, false, "v2 file: better-escape skipped")
+end)
+
 test("folding: native foldtext and Tree-sitter fallback defaults", function()
   local box = new_box()
   write(box.user_file, "return {}\n")
