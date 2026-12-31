@@ -1,0 +1,125 @@
+name: v3 migration problem
+description: Something went wrong while moving from CodeArt 2.x to 3.x or testing CodeArt 3.
+title: "[v3 migration]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test CodeArt 3. You can also share your experience in the [v3 migration feedback discussion](https://github.com/artart222/CodeArt/discussions/115). Please read the [migration guide](https://github.com/artart222/CodeArt/blob/main/docs/migration.md) and check existing issues first.
+        In v3.0.0-beta.1, migration could drop `lsp.setup` when a language pack also set `lsp = ...`; `hooks.after` could be affected similarly. This is fixed on `main` by [#112](https://github.com/artart222/CodeArt/pull/112), but not in beta.1.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area is affected?
+      options:
+        - Settings migration
+        - vim.pack backend
+        - Startup
+        - Language pack
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem, including any error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Back up your v2 `user/` folder
+        2. Start CodeArt 3
+        3. Run `:CodeArtMigrateV3`
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: migration
+    attributes:
+      label: How did you migrate?
+      options:
+        - Automatic in-memory conversion at startup
+        - ":CodeArtMigrateV3 preview only"
+        - ":CodeArtMigrateSettings rewrite"
+        - Updated with ":CodeArtUpdate"
+        - Checked out the v3.0.0-beta.1 tag
+        - Fresh install
+    validations:
+      required: false
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Plugin backend
+      options:
+        - lazy.nvim (default)
+        - vim.pack (experimental)
+    validations:
+      required: true
+  - type: input
+    id: language-packs
+    attributes:
+      label: Affected language packs
+      description: Name any built-in or custom language packs involved, for example `lua` or `python`.
+  - type: textarea
+    id: nvim-version
+    attributes:
+      label: "Output of `nvim --version`"
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: codeart-version
+    attributes:
+      label: CodeArt version or commit
+      description: "Run `git -C ~/.config/nvim log -1 --oneline` (Windows: `git -C $HOME\\AppData\\Local\\nvim log -1 --oneline`). Use the matching folder if you set `NVIM_APPNAME`."
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: Relevant `:checkhealth codeart` output
+      description: Remove anything private.
+      render: text
+  - type: textarea
+    id: settings
+    attributes:
+      label: Your original v2 user/settings.lua
+      description: Paste the relevant parts of your v2 settings or the backup in `user/backup/`, and any `user/plugins/*.lua` or `user/languages/*.lua` files that matter. Remove secrets and anything private.
+      render: lua
+  - type: textarea
+    id: migration-preview
+    attributes:
+      label: Output of `:CodeArtMigrateV3`
+      description: Paste the relevant parts of the preview buffer. Remove secrets and anything private.
+      render: lua
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed secrets and private information from everything I shared.
+          required: true

@@ -6,3 +6,6 @@ contact_links:
   - name: Documentation
     url: https://github.com/artart222/CodeArt/blob/main/docs/README.md
     about: Installation, configuration, keymaps, LSP and treesitter.
+  - name: CodeArt v3 migration feedback
+    url: https://github.com/artart222/CodeArt/discussions/115
+    about: Share your experience moving from CodeArt 2.x to 3.x.
