@@ -1,6 +1,6 @@
 # Release checklist
 
-CodeArt is released by hand. This is the flow used for 2.2.0 and 2.3.0. A release is a dated CHANGELOG section, an annotated `vX.Y.Z` tag and a GitHub release with the same notes. Aim for a small minor or patch release about once a month.
+CodeArt is released by hand. A release is a dated CHANGELOG section, an annotated `vX.Y.Z` tag and a GitHub release with the same notes. Aim for a small minor or patch release about once a month.
 
 Versions follow [Semantic Versioning](https://semver.org/): a patch for fixes only, a minor for new features and plugin swaps that keep old settings working (with one-time notices), and a major for changes that need users to edit their config.
 
@@ -13,7 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/): a patch for fixes on
 
 ## 2. Update plugins
 
-Do this in an isolated sandbox, never in your own config. Turn on the plugins that are off by default (for example `lspsaga = false`) in the sandbox's `user/settings.lua`, so their `lazy-lock.json` entries are updated rather than dropped.
+Do this in an isolated sandbox, never in your own config. Turn on the plugins that are off by default (for example `lsp = { lspsaga = true }`, `ui = { smooth_scroll = true }`, `plugins = { enabled = { catppuccin = true } }`, `editor = { better_escape = true }`, and `extras` — v2 `disable_plugins.*` still auto-converts in 3.x) in the sandbox's `user/settings.lua`, so their `lazy-lock.json` entries are updated rather than dropped.
 
 ```bash
 W=/tmp/codeart-release
@@ -21,7 +21,7 @@ rm -rf "$W" && mkdir -p "$W"/xdg/{config,data,state,cache}
 git clone -q --branch release-X.Y.Z . "$W/repo"
 ln -sfn "$W/repo" "$W/xdg/config/nvim"
 mkdir -p "$W/repo/user"
-printf 'return { disable_plugins = { lspsaga = false } }\n' > "$W/repo/user/settings.lua"
+printf 'return { schema_version = 3, lsp = { lspsaga = true } }\n' > "$W/repo/user/settings.lua"
 export XDG_CONFIG_HOME=$W/xdg/config XDG_DATA_HOME=$W/xdg/data XDG_STATE_HOME=$W/xdg/state XDG_CACHE_HOME=$W/xdg/cache
 nvim --headless -c "Lazy! restore" -c qa
 nvim --headless -c "Lazy! update" -c qa

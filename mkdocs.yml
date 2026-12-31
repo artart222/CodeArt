@@ -76,7 +76,7 @@ nav:
       - Installation: installation.md
       - Setup wizard: setup.md
       - Update: update.md
-      - Migrating to 2.2 – 2.8: migration.md
+      - Migrating: migration.md
       - Coming from another config: coming-from.md
   - Using CodeArt:
       - Configuration: configuration.md
